@@ -1,0 +1,121 @@
+{
+  "id": "recursion",
+  "level": "university",
+  "subject": "programming",
+  "title": { "en": "Recursion (Python)" },
+  "concepts": [
+    { "id": "r1", "name": { "en": "Base case" }, "description": { "en": "A recursive function needs a base case that stops the calls and returns without calling itself." } },
+    { "id": "r2", "name": { "en": "Progress toward the base case" }, "description": { "en": "Each recursive call must work on a smaller problem, so the base case is eventually reached." } },
+    { "id": "r3", "name": { "en": "Each call has its own variables" }, "description": { "en": "Every call gets its own copy of parameters and local variables on the call stack." } },
+    { "id": "r4", "name": { "en": "Returning and unwinding" }, "description": { "en": "When a call returns, execution continues in the caller right after the recursive call, so code after the call runs in reverse order." } },
+    { "id": "r5", "name": { "en": "Using return values" }, "description": { "en": "The caller must use the value returned by the recursive call to build its own result." } },
+    { "id": "r6", "name": { "en": "Infinite recursion" }, "description": { "en": "Without a reachable base case, calls never stop and Python raises RecursionError." } }
+  ],
+  "misconceptions": [
+    { "id": "rm1", "text": { "en": "All recursive calls share the same local variables." } },
+    { "id": "rm2", "text": { "en": "Recursion jumps back to the top like a loop, so code after the recursive call never runs." } },
+    { "id": "rm3", "text": { "en": "Recursion stops by itself, a base case is optional." } },
+    { "id": "rm4", "text": { "en": "The value returned by a recursive call is used automatically, even if the code ignores it." } }
+  ],
+  "gym": {
+    "name": { "en": "Stack Gym" },
+    "questions": [
+      {
+        "id": "q1",
+        "concept": "r5",
+        "text": { "en": "def f(n):\n    if n == 0:\n        return 0\n    return n + f(n - 1)\n\nWhat does f(3) return?" },
+        "options": [
+          { "id": "A", "text": { "en": "6" }, "misconception": null },
+          { "id": "B", "text": { "en": "3" }, "misconception": "rm4" },
+          { "id": "C", "text": { "en": "0" }, "misconception": null },
+          { "id": "D", "text": { "en": "It never stops" }, "misconception": null }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q2",
+        "concept": "r6",
+        "text": { "en": "def g(n):\n    return n * g(n - 1)\n\nWhat happens when you call g(3)?" },
+        "options": [
+          { "id": "A", "text": { "en": "It returns 6" }, "misconception": "rm3" },
+          { "id": "B", "text": { "en": "It returns 0" }, "misconception": "rm3" },
+          { "id": "C", "text": { "en": "Python raises RecursionError" }, "misconception": null },
+          { "id": "D", "text": { "en": "It returns 3" }, "misconception": null }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "q3",
+        "concept": "r1",
+        "text": { "en": "def p(n):\n    if n == 0:\n        return\n    print(n)\n    p(n - 1)\n\nWhat does p(3) print?" },
+        "options": [
+          { "id": "A", "text": { "en": "3 2 1" }, "misconception": null },
+          { "id": "B", "text": { "en": "1 2 3" }, "misconception": null },
+          { "id": "C", "text": { "en": "3" }, "misconception": null },
+          { "id": "D", "text": { "en": "3 2 1 0" }, "misconception": null }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q4",
+        "concept": "r4",
+        "text": { "en": "def p(n):\n    if n == 0:\n        return\n    p(n - 1)\n    print(n)\n\nWhat does p(3) print?" },
+        "options": [
+          { "id": "A", "text": { "en": "1 2 3" }, "misconception": null },
+          { "id": "B", "text": { "en": "3 2 1" }, "misconception": "rm2" },
+          { "id": "C", "text": { "en": "Nothing" }, "misconception": "rm2" },
+          { "id": "D", "text": { "en": "3" }, "misconception": null }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q5",
+        "concept": "r1",
+        "text": { "en": "What must every recursive function have so that it stops?" },
+        "options": [
+          { "id": "A", "text": { "en": "A base case that is actually reached" }, "misconception": null },
+          { "id": "B", "text": { "en": "A loop around the recursive call" }, "misconception": null },
+          { "id": "C", "text": { "en": "A global counter" }, "misconception": null },
+          { "id": "D", "text": { "en": "Nothing, Python stops it after enough calls" }, "misconception": "rm3" }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q6",
+        "concept": "r3",
+        "text": { "en": "def count(n):\n    x = n * 10\n    if n == 0:\n        return x\n    count(n - 1)\n    return x\n\nWhat does count(2) return?" },
+        "options": [
+          { "id": "A", "text": { "en": "20" }, "misconception": null },
+          { "id": "B", "text": { "en": "0" }, "misconception": "rm1" },
+          { "id": "C", "text": { "en": "10" }, "misconception": "rm1" },
+          { "id": "D", "text": { "en": "30" }, "misconception": "rm4" }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q7",
+        "concept": "r2",
+        "text": { "en": "def s(lst):\n    if not lst:\n        return 0\n    return lst[0] + s(lst[1:])\n\nWhy does s([4, 5, 6]) stop?" },
+        "options": [
+          { "id": "A", "text": { "en": "Each call gets a shorter list, until the list is empty" }, "misconception": null },
+          { "id": "B", "text": { "en": "Python stops after len(lst) calls" }, "misconception": "rm3" },
+          { "id": "C", "text": { "en": "lst[0] becomes 0 at some point" }, "misconception": null },
+          { "id": "D", "text": { "en": "The first return statement stops all the calls" }, "misconception": null }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "q8",
+        "concept": "r2",
+        "text": { "en": "def f(n):\n    if n == 0:\n        return 0\n    return f(n + 1)\n\nWhat happens when you call f(3)?" },
+        "options": [
+          { "id": "A", "text": { "en": "It returns 0" }, "misconception": "rm3" },
+          { "id": "B", "text": { "en": "It returns 3" }, "misconception": null },
+          { "id": "C", "text": { "en": "Python raises RecursionError" }, "misconception": null },
+          { "id": "D", "text": { "en": "It returns 6" }, "misconception": null }
+        ],
+        "answer": "C"
+      }
+    ]
+  }
+}
