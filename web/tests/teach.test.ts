@@ -174,6 +174,11 @@ describe("teach prompt", () => {
     expect(TEACH_SYSTEM).toContain("Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz.");
   });
 
+  it("keeps the follow-up on the step goal", () => {
+    expect(TEACH_SYSTEM).toContain("Your follow-up question must help the student answer YOUR step question (the goal).");
+    expect(TEACH_SYSTEM).toContain('"followUp": "A tú hlinu teda je, alebo nie?"');
+  });
+
   it("includes up to the given history and the new message", () => {
     const user = buildTeachUser("Otázka?", [{ role: "student", text: "ahoj" }, { role: "cat", text: "Prečo?" }], "nová");
     expect(user).toMatch(/Student: ahoj\nCat: Prečo\?/);

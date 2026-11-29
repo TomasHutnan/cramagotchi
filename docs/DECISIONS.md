@@ -43,3 +43,4 @@ One line per decision. Newest last.
 - Notes: mock filler stripping only removes emojis, "akože", stretched "nooo" and leading fillers; "lebo" and "nie" inside a sentence stay, because they change the meaning.
 - Notes: a message under 3 words is a claim when it has a verb-like word or two non-filler words ("Rastlina dýcha" yes, "ahoj mica" no).
 - Notes: `getDb` reopens its handle when `SCHEMA_VERSION` changes, so a running dev server never keeps the old tables after a hot reload.
+- Prompt: the follow-up must help answer the step goal (ask about the part of the goal not addressed yet, never other topics, even related ones); added a few-shot example where "fotosyntéza so slnkom a CO2" gets "A tú hlinu teda je, alebo nie?" instead of a question about what photosynthesis produces.
