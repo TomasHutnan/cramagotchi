@@ -80,10 +80,10 @@ describe("loadClass", () => {
     seedDemo(db);
     const live = repo.createCat(db, "Živá", getSteps(getDemoTopic()).map((s) => s.id));
     const c = loadClass(db)!;
-    expect(c.students).toHaveLength(26);
+    expect(c.students).toHaveLength(25);
     expect(c.students.find((s) => s.catId === live.id)).toMatchObject({ live: true, display: "Naživo · Živá", passed: 0 });
     expect(c.histogram.n).toBe(17);
-    expect(c.withoutExam).toBe(9);
+    expect(c.withoutExam).toBe(8); // 7 who stopped and the live cat
     expect(c.examTotal).toBe(8);
     expect(c.forTomorrow).toHaveLength(3);
     expect(c.misconceptions.length).toBeGreaterThanOrEqual(5);
@@ -92,6 +92,6 @@ describe("loadClass", () => {
     expect(c.students.some((s) => s.risk)).toBe(true);
     expect(c.activity).toHaveLength(14);
     expect(c.activity.reduce((a, d) => a + d.count, 0)).toBeGreaterThan(50);
-    expect(c.questionStats.find((q) => q.questionId === "k1a")!.students).toBe(25);
+    expect(c.questionStats.find((q) => q.questionId === "k1a")!.students).toBe(23); // every simulated student who checked step 1, and no Lea
   });
 });

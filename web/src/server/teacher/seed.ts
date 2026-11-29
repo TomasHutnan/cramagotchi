@@ -12,16 +12,19 @@ import { getDemoTopic, getSteps, localize, type Level, type Question, type StepC
 import type { Db } from "../db";
 import { DEMO_CLASS_ID } from "../db/repo";
 import { getEnv } from "../env";
+import { gradeFor } from "../game/grade";
 import { histogram } from "../game/stats";
 
 export const DEMO_CLASS = { id: DEMO_CLASS_ID, name: "8.B", subject: "Biológia" } as const;
-/** Mica keeps a fixed id, so the switch link stays the same after a re-seed. */
-export const MICA_ID = "00000000-0000-4000-8000-000000000025";
+/** Lea (exam-ready, for jurors who try the exam and the diploma) keeps a fixed id, so the switch link stays the same after a re-seed. */
+export const LEA_ID = "00000000-0000-4000-8000-000000000025";
+/** Reteach after a failed step check with this probability; otherwise the step stays done and the student moves on. */
+const RETEACH = 0.8;
 const LEVEL: Level = "older";
 const STUDENTS = 24;
 const FINISHERS = 17; // about 70% of 24
 const CAT_NAMES = [
-  "Luna", "Čierna", "Tiger", "Mica 2", "Murko", "Žofka", "Garfield", "Micka", "Ninja", "Uhlík", "Pazúrik", "Kitty",
+  "Luna", "Čierna", "Tiger", "Bodka", "Murko", "Žofka", "Garfield", "Lízka", "Ninja", "Uhlík", "Pazúrik", "Kitty",
   "Snehulienka", "Mňau", "Bublina", "Tlapka", "Felix", "Kakao", "Oreo", "Šedko", "Minca", "Pusinka", "Cica", "Batman",
 ];
 
@@ -177,14 +180,16 @@ class Writer {
     this.message(conceptId, "cat", text, null, kind);
   }
 
-  check(kind: "step" | "exam", conceptId: string | null, answers: SeedAnswer[], passOverride?: boolean): { id: string; passed: boolean; createdAt: string } {
+  /** Step checks pass when all answers are correct; exams store the grade from gradeFor and pass with a grade better than 5. */
+  check(kind: "step" | "exam", conceptId: string | null, answers: SeedAnswer[]): { id: string; passed: boolean; createdAt: string } {
     const id = randomUUID();
     const score = answers.filter((a) => a.correct).length;
-    const passed = passOverride ?? score === answers.length;
+    const grade = kind === "exam" ? gradeFor(score, answers.length).value : null;
+    const passed = grade !== null ? grade < 5 : score === answers.length;
     const createdAt = this.tick();
     this.db
-      .prepare("INSERT INTO checks (id, cat_id, kind, concept_id, score, total, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, this.catId, kind, conceptId, score, answers.length, passed ? 1 : 0, createdAt);
+      .prepare("INSERT INTO checks (id, cat_id, kind, concept_id, grade, score, total, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, this.catId, kind, conceptId, grade, score, answers.length, passed ? 1 : 0, createdAt);
     const ins = this.db.prepare(
       "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)",
     );
@@ -214,6 +219,11 @@ class Writer {
     this.db
       .prepare("UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, ?) WHERE cat_id = ? AND concept_id = ?")
       .run(at, this.catId, step.id);
+  }
+
+  /** Checked with errors and not retaught: the step stays done, the next one opens anyway. */
+  doneStep(step: StepConcept): void {
+    this.db.prepare("UPDATE step_progress SET status = 'done' WHERE cat_id = ? AND concept_id = ?").run(this.catId, step.id);
   }
 }
 
@@ -271,13 +281,14 @@ interface StudentPlan {
   name: string;
   skill: number;
   finishes: boolean;
-  stopAt: number; // index of the step where a non-finisher stops
+  stopAt: number; // index of the step where a non-finisher stopped studying (mid-step)
 }
 
 function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: () => number, now: number, p: StudentPlan): number | null {
   const catId = randomUUID();
   const steps = getSteps(topic);
-  const lastDay = p.finishes ? int(rng, 0, 2) : pick(rng, [0, 1, 2, 4, 5, 6, 8]);
+  // Students who stop have stopped studying: no activity in the last 4 to 9 days.
+  const lastDay = p.finishes ? int(rng, 0, 2) : int(rng, 4, 9);
   const passes = p.finishes ? steps.length : p.stopAt;
   const streak = lastDay <= 1 ? (passes === 0 ? 0 : int(rng, 1, 9)) : 0;
   const { passDays, reviewDays } = scheduleDays(rng, passes, streak, lastDay);
@@ -292,6 +303,7 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
   const w = new Writer(db, catId, now, rng);
   const lines = readJson<{ ready: { sk: string }[] }>(path.resolve(getEnv().contentDir, "..", "cat-lines.json"));
 
+  const passedSteps: number[] = [];
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
     const slots = slotsFor(step, LEVEL);
@@ -300,22 +312,20 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
     const stopsHere = !p.finishes && i === p.stopAt;
 
     // Teach: one message per slot; the first note is correct with p = skill.
-    // A non-finisher who stops here with no wrong note stops mid-step: the last slot stays open, no check.
+    // A student who stopped studying stops mid-step: some slots taught, the rest open, no check.
     const picks = slots.map((slot) => (rng() < p.skill ? null : pick(rng, texts.get(slot.id)!.wrong)));
-    const midStep = stopsHere && picks.every((x) => x === null);
-    const taught = midStep ? slots.length - 1 : slots.length;
+    const taught = stopsHere ? int(rng, 1, Math.max(1, slots.length - 1)) : slots.length;
     for (let k = 0; k < taught; k++) {
       const wt = picks[k];
       w.teach(step, slots[k].id, localize(slots[k].ask), wt ? wt.text : texts.get(slots[k].id)!.correct, {
         correct: wt === null, misconception: wt?.misconception ?? null, option: wt?.option ?? null,
       });
     }
-    if (midStep) break;
+    if (stopsHere) break;
     w.catLine(step.id, lines.ready[0].sk);
 
     let check = w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
-    if (!check.passed) {
-      if (stopsHere) break; // did not reteach: stays on this step
+    if (!check.passed && rng() < RETEACH) {
       // Reteach: "Nauč ma to znova" crosses out the cited wrong notes, the student teaches the slot again.
       const wrongIds = w.notes.filter((n) => n.active && !n.correct && n.conceptId === step.id).map((n) => n.id);
       w.crossOut(wrongIds);
@@ -326,15 +336,21 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
       w.catLine(step.id, lines.ready[0].sk);
       check = w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
     }
-    w.passStep(step, check.createdAt);
+    if (check.passed) {
+      w.passStep(step, check.createdAt);
+      passedSteps.push(i);
+    } else {
+      w.doneStep(step);
+    }
     if (i === passes - 1) review(reviewDays);
   }
   if (passes === 0) review(reviewDays);
 
   // Review re-checks of passed steps keep the streak going on days without a new step (in time order).
   function review(days: number[]): void {
+    if (passedSteps.length === 0) return;
     for (const d of days) {
-      const step = steps[int(rng, 0, Math.max(0, passes - 1))];
+      const step = steps[pick(rng, passedSteps)];
       w.day(d);
       w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
     }
@@ -345,7 +361,7 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
   // Later revisits: some students add a second, wrong explanation to a passed step.
   // The step check never saw it; the final exam does.
   w.day(lastDay);
-  const late = (1 - p.skill) * 0.45;
+  const late = (1 - p.skill) * 0.35;
   for (const step of steps) {
     for (const slot of slotsFor(step, LEVEL)) {
       if (rng() >= late) continue;
@@ -377,9 +393,8 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
     return a;
   });
   const filled = fillLines(exam, w.notes);
-  const score = filled.filter((a) => a.correct).length;
-  w.check("exam", null, filled, score >= Math.ceil(0.75 * filled.length));
-  return score;
+  w.check("exam", null, filled);
+  return filled.filter((a) => a.correct).length;
 }
 
 function fillLines(answers: SeedAnswer[], notes: NoteState[]): SeedAnswer[] {
@@ -391,15 +406,15 @@ function fillLines(answers: SeedAnswer[], notes: NoteState[]): SeedAnswer[] {
   });
 }
 
-/** Žiak 25 · Mica: every step passed with correct notes, a 5-day streak, no exam yet. */
-function seedMica(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: () => number, now: number): void {
+/** Lea: every step passed with correct notes, a 5-day streak, no exam yet. Not in any class, so the teacher app never shows her. */
+function seedLea(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: () => number, now: number): void {
   const steps = getSteps(topic);
   db.prepare(
-    "INSERT INTO cats (id, name, level, created_at, class_id, seeded, student_label, leaderboard_opt_in) VALUES (?, 'Mica', ?, ?, ?, 1, 'Žiak 25', 0)",
-  ).run(MICA_ID, LEVEL, new Date(now - 6 * 86_400_000).toISOString(), DEMO_CLASS.id);
+    "INSERT INTO cats (id, name, level, created_at, class_id, seeded, student_label, leaderboard_opt_in) VALUES (?, 'Lea', ?, ?, NULL, 1, NULL, 0)",
+  ).run(LEA_ID, LEVEL, new Date(now - 6 * 86_400_000).toISOString());
   const prog = db.prepare("INSERT INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, 'locked')");
-  for (const s of steps) prog.run(MICA_ID, s.id);
-  const w = new Writer(db, MICA_ID, now, rng);
+  for (const s of steps) prog.run(LEA_ID, s.id);
+  const w = new Writer(db, LEA_ID, now, rng);
   const days = [4, 3, 2, 1, 0, 0];
   steps.forEach((step, i) => {
     const slots = slotsFor(step, LEVEL);
@@ -413,7 +428,7 @@ function seedMica(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: () =
 
 export interface SeedResult {
   classId: string;
-  micaId: string;
+  leaId: string;
   students: number;
   examScores: number[];
   histogram: string;
@@ -446,7 +461,7 @@ export function seedDemo(db: Db, now = Date.now()): SeedResult {
       });
       if (score !== null) scores.push(score);
     }
-    seedMica(db, topic, texts, rng, now);
+    seedLea(db, topic, texts, rng, now);
   })();
 
   const total = questionsFor(topic, LEVEL).length;
@@ -455,8 +470,8 @@ export function seedDemo(db: Db, now = Date.now()): SeedResult {
   const chart = h.bins.map((n, score) => `${String(score).padStart(2)} | ${"#".repeat(Math.round((n / width) * 20)).padEnd(20)} ${n}`).join("\n");
   return {
     classId: DEMO_CLASS.id,
-    micaId: MICA_ID,
-    students: STUDENTS + 1,
+    leaId: LEA_ID,
+    students: STUDENTS,
     examScores: scores,
     histogram: `${chart}\nmean ${h.mean.toFixed(2)}, median ${h.median}, sd ${h.sd.toFixed(2)}, n ${scores.length}`,
   };

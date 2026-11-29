@@ -4,7 +4,7 @@ import { resetDbForTests, type Db } from "@/server/db";
 import * as repo from "@/server/db/repo";
 import { rankBoard, type BoardEntry } from "@/server/game/leaderboard";
 import { getLeaderboardView, setLeaderboardOptIn } from "@/server/leaderboardView";
-import { MICA_ID, seedDemo } from "@/server/teacher/seed";
+import { LEA_ID, seedDemo } from "@/server/teacher/seed";
 
 const e = (catId: string, value: number, optIn = true): BoardEntry => ({ catId, name: catId, value, optIn });
 
@@ -47,20 +47,33 @@ describe("leaderboard view", () => {
     expect(getLeaderboardView(db, cat.id, "week")).toEqual({ inClass: false, className: "", board: null });
   });
 
-  it("Mica is hidden until she opts in; the switch saves it", () => {
+  /** A cat made in the app joins 8.B with leaderboard_opt_in 0, like the stage demo's Lea. */
+  function liveCat(): string {
+    const cat = repo.createCat(db, "Lea", steps);
+    db.prepare("UPDATE cats SET class_id = '8b', leaderboard_opt_in = 0 WHERE id = ?").run(cat.id);
+    return cat.id;
+  }
+
+  it("the seeded Lea is in no class and sees no board", () => {
     seedDemo(db);
-    const off = getLeaderboardView(db, MICA_ID, "streak");
+    expect(getLeaderboardView(db, LEA_ID, "streak").board).toBeNull();
+  });
+
+  it("a live cat is hidden until it opts in; the switch saves it", () => {
+    seedDemo(db);
+    const me = liveCat();
+    const off = getLeaderboardView(db, me, "streak");
     expect(off.className).toBe("8.B");
-    expect(off.board!.top.some((r) => r.catId === MICA_ID)).toBe(false);
+    expect(off.board!.top.some((r) => r.catId === me)).toBe(false);
     expect(off.board!.myRank).toBeGreaterThan(0);
-    setLeaderboardOptIn(db, MICA_ID, true);
-    const on = getLeaderboardView(db, MICA_ID, "streak").board!;
-    expect([...on.top, ...(on.pinned ? [on.pinned] : [])].find((r) => r.isMe)).toMatchObject({ value: 5 });
+    setLeaderboardOptIn(db, me, true);
+    const on = getLeaderboardView(db, me, "streak").board!;
+    expect([...on.top, ...(on.pinned ? [on.pinned] : [])].find((r) => r.isMe)).toMatchObject({ value: 0 });
   });
 
   it("week counts steps passed in the last 7 days and never shows labels", () => {
     seedDemo(db);
-    const b = getLeaderboardView(db, MICA_ID, "week").board!;
+    const b = getLeaderboardView(db, liveCat(), "week").board!;
     expect(b.top.length).toBe(10);
     expect(b.top.every((r) => !r.name.startsWith("Žiak"))).toBe(true);
     expect(b.top[0].value).toBeGreaterThan(0);
