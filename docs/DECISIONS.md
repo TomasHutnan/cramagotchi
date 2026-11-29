@@ -78,3 +78,4 @@ One line per decision. Newest last.
 - TASK6: the header progress bar is (passed steps + 1 if the latest exam passed) / (steps + 1).
 - TASK6: the `pet` and `home` pools load through `getScreenLines()`, separate from the dialogue pools, so the dialogue code and its tests do not change.
 - TASK6: the notebook back arrow uses browser history (Home, Topics or Path) and falls back to /home; done in part 3 so the notebook icon round-trips from all three screens.
+- TASK8 part 3: teacher strings live in src/lib/i18n/teacher.ts (not sk.ts), so the teacher session never conflicts with the student strings. The teacher layout widens the root 440 px column with a body:has(.teacher-app) rule in its own CSS instead of changing the root layout.

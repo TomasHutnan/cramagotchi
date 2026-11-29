@@ -1,0 +1,26 @@
+/* The teacher app is desktop (1440 wide): drop the 440 px phone column of the root layout on these pages. */
+body:has(.teacher-app) {
+  background: var(--sheet);
+}
+body:has(.teacher-app) .app-column {
+  max-width: none;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+  box-shadow: none;
+  background: var(--sheet);
+}
+
+.teacher-app .tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-card {
+  background: #fff;
+  border: 1px solid #f0e2c4;
+  border-radius: 20px;
+}
+
+.teacher-app table.tt tbody tr {
+  height: 44px;
+}

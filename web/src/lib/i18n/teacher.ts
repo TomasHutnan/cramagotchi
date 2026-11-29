@@ -1,0 +1,56 @@
+/** Teacher app strings (desktop, Slovak). Kept apart from the student strings in sk.ts. */
+export const teacherSk = {
+  appTitle: "Učiteľ · Nauč mačku",
+  simulatedBadge: "simulovaná trieda",
+  live: "Naživo",
+  liveBadge: "naživo",
+  nav: [
+    { href: "/teacher", label: "Prehľad" },
+    { href: "/teacher/students", label: "Žiaci" },
+    { href: "/teacher/misconceptions", label: "Chyby triedy" },
+    { href: "/teacher/questions", label: "Otázky" },
+    { href: "/teacher/assignments", label: "Úlohy" },
+  ],
+  noClass: "Trieda zatiaľ neexistuje. Spusti npm run seed:demo.",
+
+  kpiStudents: "Žiaci",
+  kpiLive: (n: number) => `${n} naživo`,
+  kpiExamMean: "Priemer skúšky",
+  kpiMedian: (m: string) => `medián ${m}`,
+  kpiStepsDone: "Hotové kroky",
+  kpiStepsDetail: (passed: number, all: number) => `${passed} z ${all} krokov`,
+  kpiSelf: "Opravili sa sami",
+  kpiSelfDetail: (pct: string) => `${pct} zlých poznámok`,
+  kpiRisk: "Potrebujú pomoc",
+  kpiRiskLink: "zobraziť žiakov",
+
+  histTitle: "Záverečná skúška",
+  histNoExam: (n: number) => `Bez skúšky: ${n}`,
+  histMean: "priemer",
+  histMedian: "medián",
+  histHint: "Klikni na stĺpec a uvidíš žiakov s týmto výsledkom.",
+
+  wrongTitle: "Čo trieda naučila zle",
+  all: "Všetky",
+  affected: (n: number) => `${n} ${n === 1 ? "žiak" : n < 5 ? "žiaci" : "žiakov"}`,
+  fixed: "opravené",
+  open: "otvorené",
+  fixedCount: (n: number) => `${n} opravili`,
+  openCount: (n: number) => `${n} otvorené`,
+  none: "Zatiaľ nič.",
+
+  tomorrowTitle: "Na zajtra",
+  tomorrowOpener: "Otázka na úvod hodiny:",
+  tomorrowOpen: (n: number) => `${n} ${n === 1 ? "žiak to má" : n < 5 ? "žiaci to majú" : "žiakov to má"} stále zle`,
+
+  heatTitle: "Pokrytie krokov",
+  heatStudent: "Žiak",
+  heatExam: "Skúška",
+  heatLegendPassed: "prejdený",
+  heatLegendCurrent: "aktuálny",
+  heatLegendLocked: "zamknutý",
+  heatLegendFails: "číslo = neúspešné kontroly pred prejdením",
+
+  activityTitle: "Aktivita",
+  activityDetail: "prejdené kroky za deň, posledných 14 dní",
+};
