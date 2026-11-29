@@ -1,6 +1,7 @@
 /** What the graded paper and the result sheet show. Never includes the correct answer of a missed question. */
-import { findQuestion } from "./content/levels";
-import { getDemoTopic, getStep, localize } from "./content/topics";
+import { questionSlotIds } from "./ai/answer";
+import { askFor, DEFAULT_LEVEL, findQuestion } from "./content/levels";
+import { getDemoTopic, getStep, localize, type Question } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { getSwitches } from "./debug/switches";
@@ -18,6 +19,11 @@ export interface CheckRow {
   cited: { entryId: string; note: string; active: boolean; sourceMessageId: string; sourceText: string }[];
   /** Debug only ("Show answer keys", DEBUG_TOOLS=1): the keyed option. Null otherwise, always on real use. */
   debugKey: string | null;
+  /**
+   * Unknown rows: the question of the slot nobody answered, in the cat's level wording ("Na toto mi nikto
+   * neodpovedal:"). For a question with several slots, the first one that is open or skipped. Null otherwise.
+   */
+  unknownAsk: string | null;
 }
 
 export interface CheckView {
@@ -42,6 +48,19 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
   const entries = new Map(repo.listEntries(db, check.catId).map((e) => [e.id, e]));
   const step = check.conceptId ? getStep(topic, check.conceptId) : undefined;
   const showKeys = getSwitches().showKeys;
+  const cat = repo.getCat(db, check.catId);
+  const level = cat?.level ?? DEFAULT_LEVEL;
+  const slotStatus = new Map<string, repo.SlotStatus>();
+  for (const c of topic.concepts) for (const r of repo.getSlotProgress(db, check.catId, c.id)) slotStatus.set(r.slotId, r.status);
+
+  /** The slot question an unknown row shows: the first of the question's slots that is open or skipped. */
+  const unknownAsk = (q: Question): string | null => {
+    const concept = getStep(topic, q.concept);
+    const ids = questionSlotIds(q, level);
+    const id = ids.find((s) => slotStatus.get(s) === "open" || slotStatus.get(s) === "skipped") ?? ids[0];
+    const slot = concept?.slots.find((s) => s.id === id);
+    return slot ? localize(askFor(slot, level)) : null;
+  };
 
   const rows: CheckRow[] = check.answers.map((a) => {
     const q = findQuestion(topic, a.questionId)!;
@@ -51,6 +70,7 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     const key = showKeys ? q.options.find((o) => o.id === q.answer) : undefined;
     return {
       debugKey: key ? `${key.id}) ${localize(key.text)}` : null,
+      unknownAsk: status === "unknown" ? unknownAsk(q) : null,
       questionId: q.id,
       question: localize(q.text),
       status,

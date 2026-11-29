@@ -93,6 +93,7 @@ export const sk = {
   fromYou: "Toto mám od teba:",
   teachAgain: "Nauč ma to znova",
   nobodyTaught: (concept: string) => `To ma nikto nenaučil: ${concept}`,
+  nobodyAnswered: "Na toto mi nikto neodpovedal:",
   teachMe: "Nauč ma to",
   close: "Zavrieť",
   rowCorrect: "Správne",

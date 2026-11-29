@@ -41,12 +41,15 @@ export function saveSlots(db: Db, catId: string, conceptId: string, before: Dial
   }
 }
 
-/** After notes were crossed out: an answered slot with no active note left goes back to open. */
+/**
+ * Reteach: a slot with no active note goes back to open, so the cat asks it again. That covers answered slots
+ * whose notes were crossed out, and skipped slots ("Nauč ma to" on an unknown row).
+ */
 export function reopenEmptySlots(db: Db, catId: string, conceptId: string): string[] {
   const active = new Set(repo.listActiveStepEntries(db, catId, conceptId).map((e) => e.slotId));
   const reopened: string[] = [];
   for (const row of repo.getSlotProgress(db, catId, conceptId)) {
-    if ((row.status === "answered" || row.status === "probing") && !active.has(row.slotId)) {
+    if ((row.status === "answered" || row.status === "probing" || row.status === "skipped") && !active.has(row.slotId)) {
       repo.updateSlot(db, catId, conceptId, row.slotId, { status: "open" });
       reopened.push(row.slotId);
     }

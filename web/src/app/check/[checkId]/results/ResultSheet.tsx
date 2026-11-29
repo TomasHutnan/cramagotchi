@@ -74,7 +74,11 @@ export function ResultSheet({ view }: { view: CheckView }) {
               </div>
               <p className="text-lg leading-snug font-semibold">{row.question}</p>
               {row.debugKey && <p className="text-xs text-stone-400" data-testid="debug-key">key: {row.debugKey}</p>}
-              {row.status === "unknown" && <p className="mt-1 text-base text-stone-600">{s.nobodyTaught(row.conceptName)}</p>}
+              {row.status === "unknown" && (
+                <p className="mt-1 text-base text-stone-600" data-testid="nobody-answered">
+                  {s.nobodyAnswered} {row.unknownAsk ?? row.conceptName}
+                </p>
+              )}
             </button>
           </li>
         ))}
@@ -119,16 +123,20 @@ export function ResultSheet({ view }: { view: CheckView }) {
               <>
                 <div className="flex flex-col items-center gap-2">
                   <Cat expression="shrug" size={120} />
+                  <p className="text-center text-xl leading-snug font-bold text-stone-600">{s.nobodyAnswered}</p>
                   <p className="text-center text-2xl leading-snug font-extrabold" data-testid="nobody-taught">
-                    {s.nobodyTaught(open.conceptName)}
+                    {open.unknownAsk ?? open.conceptName}
                   </p>
                 </div>
-                <Link
-                  href={`/step/${open.conceptId}`}
-                  className="rounded-2xl border-4 border-foreground bg-accent py-4 text-center text-2xl font-extrabold text-white shadow-[0_5px_0_0_var(--foreground)]"
+                {/* Reteach route: a skipped slot reopens, so the cat asks this question again. */}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void teachAgain(open)}
+                  className="rounded-2xl border-4 border-foreground bg-accent py-4 text-center text-2xl font-extrabold text-white shadow-[0_5px_0_0_var(--foreground)] disabled:opacity-50"
                 >
                   {s.teachMe}
-                </Link>
+                </button>
               </>
             )}
             <button type="button" onClick={() => setOpen(null)} className="py-1 text-lg font-bold text-stone-500">
