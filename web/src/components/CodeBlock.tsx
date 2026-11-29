@@ -1,4 +1,4 @@
-/** A code block (TASK9 part 2): dark, monospace 13 px, line numbers, horizontal scroll, never wrapped. */
+/** A code block: dark, monospace 13 px, line numbers, horizontal scroll, never wrapped. */
 export function CodeBlock({ code, className = "" }: { code: string; className?: string }) {
   const lines = code.replace(/\n$/, "").split("\n");
   return (

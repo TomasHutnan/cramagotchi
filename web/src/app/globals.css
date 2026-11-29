@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design tokens: design/tokens.md. Every color is a CSS variable and a Tailwind color (bg-header, text-name, ...). */
+/* Design tokens. Every color is a CSS variable and a Tailwind color (bg-header, text-name, ...). */
 :root {
   --header: #f2d06c;
   --avatar-ring: #fcf0d8;
@@ -38,7 +38,7 @@
 
   --background: var(--sheet);
   --foreground: var(--outline);
-  /* Old orange accent: only the screens TASK6 part 4 restyles still use it. */
+  /* Old orange accent: only a few older screens still use it. */
   --accent: #ff7a45;
 }
 
@@ -97,7 +97,7 @@ body {
   background-position: center;
 }
 
-/* 3D buttons (design/tokens.md "Shapes"). Pressed: 4 px down, the edge shrinks to 2 px. */
+/* 3D buttons. Pressed: 4 px down, the edge shrinks to 2 px. */
 .btn-3d { transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
 .btn-primary { background: var(--primary); color: var(--primary-text); box-shadow: 0 6px 0 var(--primary-side); }
 .btn-primary:not(:disabled):active { transform: translateY(4px); box-shadow: 0 2px 0 var(--primary-side); }
@@ -136,7 +136,7 @@ body {
   0% { box-shadow: 0 0 0 0 rgb(182 241 91 / 0.7); }
   100% { box-shadow: 0 0 0 18px rgb(182 241 91 / 0); }
 }
-/* Cat motions: one PNG (idle) plus a motion per expression, so every state still looks different (TASK6 part 2). */
+/* Cat motions: one PNG (idle) plus a motion per expression, so every state still looks different. */
 @keyframes breathe {
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.012, 0.988); }

@@ -1,4 +1,4 @@
-/** TASK11 part 4: "Pošli späť na opravu" crosses out the cited notes and reopens the slot, like the student's reteach. */
+/** "Pošli späť na opravu" crosses out the cited notes and reopens the slot, like the student's reteach. */
 import { expect, it } from "vitest";
 import { stepQuestions } from "@/server/checks";
 import { getDemoTopic } from "@/server/content/topics";

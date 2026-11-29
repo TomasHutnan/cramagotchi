@@ -1,5 +1,5 @@
 /**
- * Debug menu API (TASK4). Every route here answers 404 unless DEBUG_TOOLS=1.
+ * Debug menu API. Every route here answers 404 unless DEBUG_TOOLS=1.
  * GET  /api/debug/state | /api/debug/calls
  * POST /api/debug/reset-all | reset-step | new-cat | goto-step | goto-exam | set-level | inject | switches | clock
  */

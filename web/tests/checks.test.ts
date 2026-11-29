@@ -1,5 +1,5 @@
 /**
- * The quick check (TASK5 part 2): one check question per slot, so each slot's notes are tested on their own.
+ * The quick check: one check question per slot, so each slot's notes are tested on their own.
  * The answer model is replaced by a spy with fixed choices, so the outcome is deterministic.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -72,7 +72,7 @@ describe("quick check", () => {
     expect(r).toMatchObject({ passed: false, score: 0, total: 3 });
     expect(getCheckView(db, r.checkId)!.rows.map((x) => x.status)).toEqual(["unknown", "unknown", "unknown"]);
     expect(spy).not.toHaveBeenCalled();
-    expect(status("c1")).toBe("done"); // a failed check no longer blocks (TASK7 part 2)
+    expect(status("c1")).toBe("done"); // a failed check no longer blocks
     expect(status("c2")).toBe("current");
   });
 

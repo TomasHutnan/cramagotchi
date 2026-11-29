@@ -19,7 +19,7 @@ export function examPassed(score: number, total: number): boolean {
   return total > 0 && gradeFor(score, total).value < 5;
 }
 
-/** Checks and exams use the class's level for the topic when the teacher set one (TASK11), else the cat's own. */
+/** Checks and exams use the class's level for the topic when the teacher set one, else the cat's own. */
 export function checkLevel(db: Db, cat: repo.Cat, topic: Topic): Level {
   return levelIn(topic, (repo.classLevelForCat(db, cat.id, topic.id) as Level | null) ?? cat.level);
 }
@@ -66,7 +66,7 @@ export async function runStepCheck(db: Db, catId: string, conceptId: string): Pr
   const sum = totals(answers);
   const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, topicId: topic.id, level, score: sum.score, total: sum.total, passed: sum.passed, answers });
 
-  // Any finished check unlocks the next step (TASK7 part 2): passed when all correct, else done.
+  // Any finished check unlocks the next step: passed when all correct, else done.
   const steps = getSteps(topic);
   const next = steps[steps.findIndex((s) => s.id === conceptId) + 1];
   repo.finishStep(db, catId, conceptId, sum.passed, next?.id);

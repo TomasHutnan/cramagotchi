@@ -1,4 +1,4 @@
-/** TASK7 part 1: several topics, subjects, the level fallback, cross-topic ids, code fields, progress views. */
+/** Several topics, subjects, the level fallback, cross-topic ids, code fields, progress views. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { questionSlotIds } from "@/server/ai/answer";
 import { buildClassifyUser } from "@/server/ai/classify";

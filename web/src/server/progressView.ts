@@ -1,5 +1,5 @@
 /**
- * Read-only progress views over all topics (TASK7 part 1), for the student screens (TASK9):
+ * Read-only progress views over all topics, for the student screens:
  * subjects with their topics, one topic's steps and exam state, and the current topic.
  * Everything is computed in code from the DB and the content; no LLM.
  */
@@ -23,7 +23,7 @@ export interface StepProgressView {
   name: string;
   goal: string;
   status: StepViewStatus;
-  /** The worst freshness of the step's slots (TASK7 part 4). */
+  /** The worst freshness of the step's slots. */
   freshness: Freshness;
   /** Step checks of this step that were not all correct. */
   failedChecks: number;

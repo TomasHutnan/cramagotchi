@@ -53,7 +53,7 @@ export interface NotebookEntryWithSource extends NotebookEntry {
 
 // ---- cats and progress ----
 
-/** The class level for a topic (TASK11), or null. */
+/** The class level for a topic, or null. */
 export function getClassTopicLevel(db: Db, classId: string, topicId: string): string | null {
   return (db.prepare("SELECT level FROM class_topic_level WHERE class_id = ? AND topic_id = ?").pluck().get(classId, topicId) as string | undefined) ?? null;
 }
@@ -72,7 +72,7 @@ export function classLevelForCat(db: Db, catId: string, topicId: string): string
   );
 }
 
-/** The demo class (TASK8). A cat created in the app joins it when it exists, so live work shows up in the teacher app. */
+/** The demo class. A cat created in the app joins it when it exists, so live work shows up in the teacher app. */
 export const DEMO_CLASS_ID = "8b";
 export const LIVE_STUDENT_LABEL = "Naživo";
 
@@ -264,7 +264,7 @@ export function passStep(db: Db, catId: string, conceptId: string, nextConceptId
 }
 
 /**
- * A finished check (TASK7 part 2): the step becomes `passed` (all correct) or `done` (errors), and either way
+ * A finished check: the step becomes `passed` (all correct) or `done` (errors), and either way
  * the next locked step becomes current. passed_at keeps the first pass.
  */
 export function finishStep(db: Db, catId: string, conceptId: string, passed: boolean, nextConceptId: string | undefined): void {

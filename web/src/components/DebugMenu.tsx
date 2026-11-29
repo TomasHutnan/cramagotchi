@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Hidden debug panel (TASK4). Rendered only with NEXT_PUBLIC_DEBUG_TOOLS=1; its API 404s without DEBUG_TOOLS=1.
+ * Hidden debug panel. Rendered only with NEXT_PUBLIC_DEBUG_TOOLS=1; its API 404s without DEBUG_TOOLS=1.
  * Opens by typing "debug" outside a text field, tapping the cat 5 times within 2 s, or ?debug=1. Esc closes.
  * Team tool, so it is in English and deliberately looks nothing like the app.
  */

@@ -1,4 +1,4 @@
-/** TASK9 part 2: code from the content reaches the chat, the paper and the result sheet. */
+/** Code from the content reaches the chat, the paper and the result sheet. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { getCheckView } from "@/server/checkView";
 import { resetDbForTests, type Db } from "@/server/db";

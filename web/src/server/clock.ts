@@ -1,5 +1,5 @@
 /**
- * The app clock (TASK7 part 4): real time plus a debug offset in days, stored in the `settings` table.
+ * The app clock: real time plus a debug offset in days, stored in the `settings` table.
  * New rows (messages, notes, checks, passes), freshness, streaks and "last activity" all use it, so "+7 dní"
  * in the debug menu ages every note by a week without touching any row.
  */

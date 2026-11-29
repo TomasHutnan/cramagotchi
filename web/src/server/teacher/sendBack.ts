@@ -1,5 +1,5 @@
 /**
- * "Pošli späť na opravu" (TASK11 part 4): for each student whose latest answer to the misconception's question
+ * "Pošli späť na opravu": for each student whose latest answer to the misconception's question
  * is still wrong, cross out the cited notes and reopen their slots, exactly like the student's own reteach.
  */
 import { findStep } from "../content/topics";

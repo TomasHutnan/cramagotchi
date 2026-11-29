@@ -111,7 +111,7 @@ const TRAILING_CONNECTORS = new Set([
 ]);
 
 /**
- * Code rule (docs/DIALOGUE.md): a message looks unfinished when it has at most 3 words, ends with "..", "…",
+ * Code rule: a message looks unfinished when it has at most 3 words, ends with "..", "…",
  * "," or "-", or its last word is a connector. Only such a message may get "A? Dokonči to."
  */
 export function looksUnfinished(text: string): boolean {

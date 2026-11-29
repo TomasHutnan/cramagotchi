@@ -1,4 +1,4 @@
-/** The student's class leaderboard (TASK8 part 5). SQL plus the pure ranking; no exam scores, no student labels. */
+/** The student's class leaderboard. SQL plus the pure ranking; no exam scores, no student labels. */
 import type { Db } from "./db";
 import { rankBoard, type Board } from "./game/leaderboard";
 import { now as clockNow } from "./clock";

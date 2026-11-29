@@ -1,4 +1,4 @@
-/** TASK11 part 2: first-try scores, item difficulty, the verdict, and the class level for checks. */
+/** First-try scores, item difficulty, the verdict, and the class level for checks. */
 import { describe, expect, it } from "vitest";
 import { checkLevel } from "@/server/checks";
 import { getDemoTopic } from "@/server/content/topics";

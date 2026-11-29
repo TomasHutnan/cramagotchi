@@ -1,4 +1,4 @@
-/** The class the teacher app shows (TASK11): a cookie set by the sidebar switcher, default 8.B. */
+/** The class the teacher app shows: a cookie set by the sidebar switcher, default 8.B. */
 import { cookies } from "next/headers";
 import { DEMO_CLASS_ID } from "../db/repo";
 

@@ -14,7 +14,7 @@ export function hashString(s: string): number {
 }
 
 export interface LineSeed {
-  /** `seedKey(cat.name)`, not the cat id: a new cat with the same name says the same lines (TASK5 part 3). */
+  /** `seedKey(cat.name)`, not the cat id: a new cat with the same name says the same lines. */
   catKey: string;
   conceptId: string;
   /** Messages already in this step (student and cat). */

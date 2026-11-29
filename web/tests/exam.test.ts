@@ -1,4 +1,4 @@
-/** TASK7 parts 2 and 3: progression, the final exam per topic with a grade, the diploma. The answer model is a spy. */
+/** Progression, the final exam per topic with a grade, the diploma. The answer model is a spy. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as reteach } from "@/app/api/cats/[id]/reteach/route";
 import { POST as examRoute } from "@/app/api/cats/[id]/topics/[topicId]/exam/route";

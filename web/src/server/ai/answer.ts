@@ -13,7 +13,7 @@ import { cosineSimilarity, llm, mockEmbedding } from "./client";
 import { forgottenSlotIds } from "../freshness";
 import { ANSWER_SYSTEM, buildAnswerUser } from "./prompts";
 
-/** Most recent notes first, at most 6 (docs/DIALOGUE.md, "Answering with slots"). */
+/** Most recent notes first, at most 6. */
 export const MAX_SLOT_NOTES = 6;
 
 export const AnswerReplySchema = z.object({
@@ -50,7 +50,7 @@ export function questionSlotIds(q: Question, level: Level): string[] {
 
 /**
  * The slot gate: active notes filed under the question's slots, most recent first, at most 6. No embeddings.
- * A forgotten slot (newest note 7 or more days old, no finished exam) counts as empty (TASK7 part 4).
+ * A forgotten slot (newest note 7 or more days old, no finished exam) counts as empty.
  */
 export function slotNotes(db: Db, catId: string, q: Question, level: Level): RetrievedNote[] {
   const topic = topicOfConcept(q.concept);

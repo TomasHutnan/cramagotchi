@@ -16,7 +16,7 @@ const VERDICT = {
   tooHard: { chip: "Príliš ťažké", cls: "bg-wrong text-white" },
 } as const;
 
-/** Prehľad (TASK11 part 2): first-try scores of the class, a verdict, and the material level for this topic. */
+/** Prehľad: first-try scores of the class, a verdict, and the material level for this topic. */
 export function DifficultyCard({ data }: { data: ClassData }) {
   const d = data.difficulty;
   const pct = Math.round(d.mean * 100);

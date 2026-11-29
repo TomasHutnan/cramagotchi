@@ -1,5 +1,5 @@
 /**
- * The teach flow (docs/DIALOGUE.md): validate, store the raw message, classify (one LLM call),
+ * The teach flow: validate, store the raw message, classify (one LLM call),
  * deterministic overrides, the pure state machine, store notes and slot states, reply.
  * The LLM never writes the cat's lines and never decides the flow.
  */
@@ -35,7 +35,7 @@ export interface SlotState {
   code?: string;
 }
 
-/** The reply shape from docs/DIALOGUE.md, plus the stored student message. */
+/** The reply shape, plus the stored student message. */
 export interface TeachReply {
   ok: true;
   kind: ReplyKind | "skip";

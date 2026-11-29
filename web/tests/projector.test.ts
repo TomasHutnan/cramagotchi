@@ -1,4 +1,4 @@
-/** TASK11 part 3: projector mode has the question, 2 wrong + 2 right sentences, counts, and no names. */
+/** Projector mode has the question, 2 wrong + 2 right sentences, counts, and no names. */
 import { expect, it } from "vitest";
 import { resetDbForTests } from "@/server/db";
 import { loadClass } from "@/server/teacher/classData";

@@ -1,4 +1,4 @@
-/** The diploma of a final exam (TASK7 part 3), for the `/diploma/:checkId` screen. Exam checks only, never answers. */
+/** The diploma of a final exam, for the `/diploma/:checkId` screen. Exam checks only, never answers. */
 import { getSteps, getTopic, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";

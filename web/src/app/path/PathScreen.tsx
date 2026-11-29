@@ -11,7 +11,7 @@ import type { NavStep } from "@/server/homeView";
 // Gentle zigzag, like a trail (px from the center).
 const OFFSETS = [0, 70, 100, 60, -10, -70, -90, -40];
 
-/** A 3D disc: face ellipse 88 × 58 on a 10 px side (design/tokens.md). */
+/** A 3D disc: face ellipse 88 × 58 on a 10 px side. */
 function Disc({
   face,
   side,

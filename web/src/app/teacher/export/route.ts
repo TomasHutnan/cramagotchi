@@ -3,7 +3,7 @@ import { getDb } from "@/server/db";
 import { loadClass } from "@/server/teacher/classData";
 import { teacherClassId } from "@/server/teacher/current";
 
-/** "Export známok (CSV)" for EduPage (TASK11 part 5): ziak;znamka;tema;datum, UTF-8 with a BOM. */
+/** "Export známok (CSV)" for EduPage: ziak;znamka;tema;datum, UTF-8 with a BOM. */
 export async function GET() {
   const data = loadClass(getDb(), await teacherClassId());
   if (!data) return new Response("no class", { status: 404 });

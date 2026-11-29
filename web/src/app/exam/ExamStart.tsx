@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/lib/i18n";
 
-/** "ŠTART" calls `POST /api/cats/:id/exam` (TASK7) and opens the graded paper. Locked: a disabled-looking button to the path. */
+/** "ŠTART" calls `POST /api/cats/:id/exam` and opens the graded paper. Locked: a disabled-looking button to the path. */
 export function ExamStart({ catId, topicId, unlocked, retry = false }: { catId: string; topicId: string; unlocked: boolean; retry?: boolean }) {
   const s = t();
   const router = useRouter();

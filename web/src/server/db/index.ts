@@ -15,7 +15,7 @@ const TABLES = [
 ];
 
 const SCHEMA = `
--- A school class (TASK8). The demo class "8b" is written by the seed and labeled as simulated.
+-- A school class. The demo class "8b" is written by the seed and labeled as simulated.
 CREATE TABLE IF NOT EXISTS classes (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS checks (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
--- The teacher's material level for a class and topic (TASK11 part 2).
+-- The teacher's material level for a class and topic.
 CREATE TABLE IF NOT EXISTS class_topic_level (
   class_id  TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   topic_id  TEXT NOT NULL,
@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS class_topic_level (
   PRIMARY KEY (class_id, topic_id)
 );
 
--- "Pošli späť na opravu" (TASK11 part 4): one row per student sent back.
+-- "Pošli späť na opravu": one row per student sent back.
 CREATE TABLE IF NOT EXISTS send_backs (
   class_id          TEXT NOT NULL,
   misconception_id  TEXT NOT NULL,
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS send_backs (
   created_at        TEXT NOT NULL
 );
 
--- App settings, for example the debug clock offset (TASK7 part 4).
+-- App settings, for example the debug clock offset.
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL

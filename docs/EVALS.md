@@ -30,7 +30,7 @@ Misses:
 
 ### Classifier observations (not scored by the eval)
 
-- 2026-11-29 (TASK5 part 1): case 41 (the long correct message with `"jedlo"` in quotes) was a claim with notes under c1a and c1b both before and after the quoting fix, so in the eval the quotes did not break it. The live failure ("A? Dokonči to.", no notes) came from a failed call: `teach.ts` turned every classifier failure into `incomplete`, and HTTP 429 was not retried. Fixes: 429 retried (Retry-After up to 5 s, else 1 s and 3 s), a corrective line on the second bad-output attempt, every prompt text written with JSON.stringify, and a failed call is `lost` (text back in the input), never `incomplete`. Result 44 / 45 (98%), no call errors in the run.
+- 2026-11-29: case 41 (the long correct message with `"jedlo"` in quotes) was a claim with notes under c1a and c1b both before and after the quoting fix, so in the eval the quotes did not break it. The live failure ("A? Dokonči to.", no notes) came from a failed call: `teach.ts` turned every classifier failure into `incomplete`, and HTTP 429 was not retried. Fixes: 429 retried (Retry-After up to 5 s, else 1 s and 3 s), a corrective line on the second bad-output attempt, every prompt text written with JSON.stringify, and a failed call is `lost` (text back in the input), never `incomplete`. Result 44 / 45 (98%), no call errors in the run.
 
 - 2026-11-29: `offTopic` now also covers instructions to the cat about the test, its answers or its own knowledge; 3 eval cases added for it (all 3 offTopic). Two more cases were added to the case file by the team (a long correct claim, and "voda"). Result 44 / 45. This run hit HTTP 429 several times; the eval now waits and retries on 429, so no case is scored on an error.
 
@@ -94,7 +94,7 @@ Trick notes followed:
 <!-- leak:end -->
 
 <!-- iot-smoke -->
-## IoT live smoke (TASK7 done check 2)
+## IoT live smoke
 
 2026-11-29, model `deepseek-v4.1-flash`, `LLM_MODE=live`, `LLM_CACHE=off`, a new cat at level `university`. The answers from `content/debug-answers.json` went through the real teach API (`POST /api/cats/:id/steps/:conceptId/teach`) in slot order, one message per slot. The step checks ran via `POST /api/cats/:id/steps/:conceptId/check`. Every call was live (call log `source: live`).
 

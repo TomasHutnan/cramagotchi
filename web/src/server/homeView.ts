@@ -35,7 +35,7 @@ export interface NavView {
   /** The best exam grade of the topic so far (exam hall). */
   bestGrade: { value: number; word: string } | null;
   homeLine: string;
-  /** The cat forgets (TASK7 part 4): sad on Home, the button goes straight to the step. */
+  /** The cat forgets: sad on Home, the button goes straight to the step. */
   mood: "ok" | "fading" | "forgetting";
   remindHref: string | null;
 }
@@ -51,7 +51,7 @@ export type CardRow =
   | { kind: "step"; status: repo.StepStatus | "done"; order: number; name: string }
   | { kind: "exam" };
 
-/** Three rows around the current step for the topic card (TASK6 part 3). */
+/** Three rows around the current step for the topic card. */
 export function topicCardRows(steps: { status: repo.StepStatus | "done"; order: number; name: string }[]): CardRow[] {
   const row = (s: { status: repo.StepStatus | "done"; order: number; name: string }): CardRow => ({ kind: "step", status: s.status, order: s.order, name: s.name });
   if (steps.length === 0) return [];

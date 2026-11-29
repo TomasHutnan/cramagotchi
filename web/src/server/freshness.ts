@@ -1,5 +1,5 @@
 /**
- * Forgetting (TASK7 part 4): the freshness of each slot from its newest active note and the app clock.
+ * Forgetting: the freshness of each slot from its newest active note and the app clock.
  * A forgotten slot counts as empty in checks and the exam; the teach screen reopens it. A topic with a
  * finished exam never forgets.
  */

@@ -1,4 +1,4 @@
-/** TASK4 debug menu: the 404 gate, jumps, inject, step reset, switches and the call log. */
+/** The 404 gate, jumps, inject, step reset, switches and the call log. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "@/app/api/debug/[action]/route";
 import { clearCallLog, lastCalls } from "@/server/ai/callLog";

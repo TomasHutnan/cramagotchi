@@ -93,7 +93,7 @@ describe("slot schema rules", () => {
   });
 });
 
-describe("check question rules (TASK5 part 2)", () => {
+describe("check question rules", () => {
   const k = (t: ReturnType<typeof clone>, id: string) => t.checks!.questions.find((q) => q.id === id)!;
 
   it("a path topic without checks is rejected", () => {

@@ -1,4 +1,4 @@
-/** TASK8 part 1: the demo seed writes the class like the app does, deterministically and idempotently. */
+/** The demo seed writes the class like the app does, deterministically and idempotently. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET as useCat } from "@/app/api/debug/use-cat/[id]/route";
 import { getDemoTopic, getSteps } from "@/server/content/topics";

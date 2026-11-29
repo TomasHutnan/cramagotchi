@@ -24,10 +24,10 @@ export const CatLinesSchema = z.object({
   incomplete: Pool,
   lost: Pool,
   repeat: Pool,
-  // Screen lines for Home (TASK6): optional, so the dialogue code never depends on them.
+  // Screen lines for Home: optional, so the dialogue code never depends on them.
   pet: Pool.optional(),
   home: z.object({ new: LocalizedText, inProgress: LocalizedText, ready: LocalizedText, done: LocalizedText }).optional(),
-  // Home when the cat forgets (TASK7 part 4); homeForgetting has {ask}.
+  // Home when the cat forgets; homeForgetting has {ask}.
   homeFading: Pool.optional(),
   homeForgetting: Pool.optional(),
 });

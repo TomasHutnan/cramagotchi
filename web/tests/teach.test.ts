@@ -184,7 +184,7 @@ describe("step view", () => {
   });
 });
 
-describe("line seed (TASK5 part 3)", () => {
+describe("line seed", () => {
   it("a new cat with the same name says the same lines, so the classifier prompt is the same and replay hits", async () => {
     const spy = vi.spyOn(llm, "chatJson");
     const other = repo.createCat(db, " mica ", steps.map((s) => s.id)).id;

@@ -1,4 +1,4 @@
-/** TASK5 part 4: unknown rows name the slot nobody answered; "Nauč ma to" reopens skipped slots. */
+/** Unknown rows name the slot nobody answered; "Nauč ma to" reopens skipped slots. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as reteach } from "@/app/api/cats/[id]/reteach/route";
 import { skip } from "@/server/ai/teach";
@@ -80,7 +80,7 @@ describe("Nauč ma to (reteach on an unknown row)", () => {
   });
 });
 
-describe("Vďaka tebe (TASK5 part 6)", () => {
+describe("Vďaka tebe", () => {
   it("a correct row carries the raw message of the most recent cited note; other rows none", async () => {
     injectAnswer(db, catId, "c1", "c1a", "correct");
     injectAnswer(db, catId, "c1", "c1b", "correct");

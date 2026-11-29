@@ -93,7 +93,7 @@ export const sk = {
   back: "Späť",
   catThinking: "Hmm…",
 
-  // Cat lines (voice from docs/GAME.md)
+  // Cat lines
   dizzy: "Príliš veľa veľkých slov naraz. Zatočila sa mi hlava. Povedz to po svojom?",
   gotIt: "Zapísané.",
   emptyMessage: "Hm? Nič som nepočula.",
@@ -135,7 +135,7 @@ export const sk = {
   rowUnknown: "Nevedela",
   catChose: "Vybrala som:",
 
-  // 8. Leaderboard (TASK8)
+  // 8. Leaderboard
   leaderboard: "Rebríček",
   leaderboardTitle: (className: string) => `Rebríček triedy · ${className}`,
   boardTabWeek: "Tento týždeň",

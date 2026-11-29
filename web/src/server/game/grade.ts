@@ -1,4 +1,4 @@
-/** The exam grade (pure). Computed in code from the score, never by the model (docs/DIALOGUE.md "Final exam"). */
+/** The exam grade (pure). Computed in code from the score, never by the model. */
 
 export type GradeValue = 1 | 2 | 3 | 4 | 5;
 

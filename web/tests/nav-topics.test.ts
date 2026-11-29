@@ -1,4 +1,4 @@
-/** TASK9 part 3: navigation views per topic. */
+/** Navigation views per topic. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDbForTests, type Db } from "@/server/db";
 import * as repo from "@/server/db/repo";

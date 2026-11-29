@@ -1,4 +1,4 @@
-/** TASK8: the teacher app's data comes from SQL and game/stats.ts only, never from the LLM. */
+/** The teacher app's data comes from SQL and game/stats.ts only, never from the LLM. */
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";

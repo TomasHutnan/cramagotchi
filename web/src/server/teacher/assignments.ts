@@ -1,4 +1,4 @@
-/** Assignments (TASK8 part 6): a teacher gives the class a topic with a due date. Plain SQL. */
+/** Assignments: a teacher gives the class a topic with a due date. Plain SQL. */
 import { randomUUID } from "node:crypto";
 import { getSteps, getTopic, localize } from "../content/topics";
 import type { Db } from "../db";

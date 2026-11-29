@@ -1,5 +1,5 @@
 /**
- * Debug menu actions (TASK4). Plain DB operations, so tests can run them on an in-memory database.
+ * Debug menu actions. Plain DB operations, so tests can run them on an in-memory database.
  * Everything they create keeps the invariants: every note has a stored student message as its source.
  */
 import { ensureOpening } from "../ai/teach";
@@ -30,7 +30,7 @@ function deleteCatData(db: Db, catId: string): void {
   db.prepare("DELETE FROM cats WHERE id = ?").run(catId);
 }
 
-/** Deletes every cat and all its data. Seeded class cats (TASK8), once that column exists, are kept. */
+/** Deletes every cat and all its data. Seeded class cats, once that column exists, are kept. */
 export function resetEverything(db: Db): number {
   const where = hasColumn(db, "cats", "seeded") ? "WHERE seeded = 0" : "";
   const ids = (db.prepare(`SELECT id FROM cats ${where}`).all() as { id: string }[]).map((r) => r.id);

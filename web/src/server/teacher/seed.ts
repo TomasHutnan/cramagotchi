@@ -1,5 +1,5 @@
 /**
- * Demo class seed (TASK8 part 1). No LLM calls, deterministic (seeded random, seed 42), idempotent.
+ * Demo class seed. No LLM calls, deterministic (seeded random, seed 42), idempotent.
  * It writes rows exactly like the app does: messages, notes with slot_id and source_message_id, step_progress,
  * slot_progress, checks and their answers with cited entry ids and misconception ids.
  * Only the simulated students are random; ids are random UUIDs (they do not change any number).
@@ -85,7 +85,7 @@ function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, "utf8")) as T;
 }
 
-/** The check question of one slot at a level (one per slot; TASK5). */
+/** The check question of one slot at a level (one per slot). */
 export function checkQuestionOf(topic: Topic, slotId: string, level: Level): Question | undefined {
   return (topic.checks?.questions ?? []).find((q) => q.slots?.includes(slotId) && (!q.levels || q.levels.includes(level)));
 }
@@ -465,7 +465,7 @@ export function seedDemo(db: Db, now = Date.now()): SeedResult {
     }
     seedLea(db, topic, texts, rng, now);
 
-    // Class 8.A (TASK11): 16 strong students, almost every first try correct, so the material is too easy.
+    // Class 8.A: 16 strong students, almost every first try correct, so the material is too easy.
     db.prepare(
       "INSERT INTO classes (id, name, subject, simulated) VALUES (?, ?, ?, 1) ON CONFLICT(id) DO UPDATE SET name = excluded.name, subject = excluded.subject, simulated = 1",
     ).run(CLASS_8A.id, CLASS_8A.name, CLASS_8A.subject);

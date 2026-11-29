@@ -1,5 +1,5 @@
 /**
- * Debug switches (TASK4 section 5). Kept in server memory only: a server restart resets them.
+ * Debug switches. Kept in server memory only: a server restart resets them.
  * They only take effect when DEBUG_TOOLS=1; with the flag off every switch reads as its default.
  */
 export type LlmModeOverride = "live" | "mock";

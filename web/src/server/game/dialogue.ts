@@ -1,6 +1,6 @@
 /**
  * The teach dialogue state machine (pure, no I/O). Code runs the conversation; the LLM only labels
- * the student message. Spec: docs/DIALOGUE.md, "Message kinds", "Claims", "Retractions".
+ * the student message.
  */
 import type { CatLines, PoolName } from "../content/catLines";
 import type { Probe } from "../content/topics";
@@ -8,7 +8,7 @@ import { fillLine, pickLine, type LineSeed } from "./lines";
 
 export const MESSAGE_KINDS = ["claim", "extra", "guess", "dontKnow", "confused", "incomplete", "retraction", "offTopic"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
-/** The model labels with MESSAGE_KINDS only; code adds lost and repeat (docs/DIALOGUE.md). Stored in messages.kind. */
+/** The model labels with MESSAGE_KINDS only; code adds lost and repeat. Stored in messages.kind. */
 export const REPLY_KINDS = [...MESSAGE_KINDS, "lost", "repeat"] as const;
 export type ReplyKind = (typeof REPLY_KINDS)[number];
 /** The probe rule: only a short answer (at most this many words) for one slot is probed. */

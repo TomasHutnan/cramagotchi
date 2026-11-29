@@ -1,7 +1,7 @@
 /**
  * The teach classifier: one LLM call per student message. It only labels the message and turns claims
  * into clean notes. It never sees the source text, concept descriptions, exam questions or answer keys.
- * Code then applies the deterministic overrides (docs/DIALOGUE.md) before the state machine runs.
+ * Code then applies the deterministic overrides before the state machine runs.
  */
 import { z } from "zod";
 import type { Level } from "../content/topics";
@@ -186,7 +186,7 @@ export function mockClassify(input: ClassifyInput): ClassifierOutput {
 export type DropReason = "notInStep" | "tooShort" | "duplicate";
 
 /**
- * Code rules after the classifier (docs/DIALOGUE.md, "Code rules after the classifier"):
+ * Code rules after the classifier:
  * - a message ending with "?" can never be a claim or retraction: it becomes a guess, notes dropped;
  * - the model says incomplete: kept only if the message looks unfinished, otherwise lost;
  * - notes are kept only for claim and retraction, only for slots of this step, tidied, deduplicated

@@ -1,4 +1,4 @@
-/** TASK7 part 4, TASK9 part 6, TASK10 part 4: the app clock, freshness, the forgotten-slot gate, reopening, no forgetting after the exam. */
+/** The app clock, freshness, the forgotten-slot gate, reopening, no forgetting after the exam. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { llm, type ChatJsonRequest } from "@/server/ai/client";
 import { runExam, runStepCheck } from "@/server/checks";

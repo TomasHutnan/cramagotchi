@@ -71,7 +71,7 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
   const cat = repo.getCat(db, catId);
   const progress = repo.getStepProgress(db, catId, conceptId);
   if (!step || !cat || !progress) return undefined;
-  // Loading the teach screen reopens forgotten slots, so the cat asks them again (TASK7 part 4).
+  // Loading the teach screen reopens forgotten slots, so the cat asks them again.
   reopenForgottenSlots(db, catId, conceptId);
   const slots = loadSlots(db, cat, step);
   const entries = repo.listEntries(db, catId).filter((e) => e.conceptId === conceptId);

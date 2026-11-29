@@ -32,7 +32,7 @@ function Row({ row }: { row: CardRow }) {
   );
 }
 
-/** The topic card (design/screens/topics.png): head with title and subject, three rows on a rail, "ŠTART". */
+/** The topic card: head with title and subject, three rows on a rail, "ŠTART". */
 export function TopicCard({
   title,
   subject,

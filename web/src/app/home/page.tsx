@@ -11,9 +11,9 @@ import { HomeScreen } from "./HomeScreen";
 
 export const dynamic = "force-dynamic";
 
-/** The newest assignment of the cat's class (TASK8 part 6): "Úloha: Fotosyntéza · do 4. 12." */
+/** The newest assignment of the cat's class: "Úloha: Fotosyntéza · do 4. 12." */
 function assignmentLine(catId: string): string | null {
-  // A teacher's send-back (TASK11 part 4) comes first, until the step check passes again.
+  // A teacher's send-back comes first, until the step check passes again.
   const step = openSendBackStep(getDb(), catId);
   if (step !== null) return `Úloha od učiteľky: oprav krok ${step}`;
   const a = latestAssignmentForCat(getDb(), catId);

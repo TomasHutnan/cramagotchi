@@ -10,7 +10,7 @@ import { OptInSwitch } from "./OptInSwitch";
 
 export const dynamic = "force-dynamic";
 
-/** Class leaderboard (docs/GAME.md section 8): steps passed this week or the streak. Never exam scores or student labels. */
+/** Class leaderboard: steps passed this week or the streak. Never exam scores or student labels. */
 export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const cat = await getCurrentCat();
   if (!cat) redirect("/");

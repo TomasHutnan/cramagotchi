@@ -199,7 +199,7 @@ export async function rawChat(system: string, user: string, temperature: number)
 /** Added to the user message on the second attempt after bad output (not JSON, wrong shape, empty). */
 export const BAD_OUTPUT_RETRY_LINE = "Your previous reply was not valid JSON in the required shape. Reply again with JSON only.";
 
-/** The LLM mode in effect: the debug override first (TASK4), then LLM_MODE. */
+/** The LLM mode in effect: the debug override first, then LLM_MODE. */
 export function effectiveLlmMode(): LlmMode {
   return getSwitches().llmMode ?? getEnv().llmMode;
 }

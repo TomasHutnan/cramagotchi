@@ -84,7 +84,7 @@ export const TopicSchema = z.object({
   concepts: z.array(ConceptSchema).min(1),
   misconceptions: z.array(z.object({ id: z.string().min(1), text: LocalizedText })),
   gym: z.object({ name: LocalizedText, questions: z.array(QuestionSchema).min(1) }),
-  /** Per-slot quick-check questions (docs/DIALOGUE.md): one question per slot. Required for topics whose steps have slots. */
+  /** Per-slot quick-check questions: one question per slot. Required for topics whose steps have slots. */
   checks: z.object({ questions: z.array(QuestionSchema) }).optional(),
 });
 
@@ -240,7 +240,7 @@ export function topicOfConcept(conceptId: string): Topic | undefined {
   return getVisibleTopics().find((t) => t.concepts.some((c) => c.id === conceptId));
 }
 
-/** The topic of the teacher app, the seed and the stage demo (TASK10: the teacher app covers photosynthesis only). */
+/** The topic of the teacher app, the seed and the stage demo. */
 export const DEMO_TOPIC_ID = "photosynthesis";
 
 export function getDemoTopic(): Topic {

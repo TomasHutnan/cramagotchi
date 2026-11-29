@@ -1,4 +1,4 @@
-/** Projector mode "Rozbor chýb" (TASK11 part 3): one misconception as a lesson starter. No names, no labels, no LLM. */
+/** Projector mode "Rozbor chýb": one misconception as a lesson starter. No names, no labels, no LLM. */
 import { localize } from "../content/topics";
 import type { Db } from "../db";
 import { makeRng } from "./seed";

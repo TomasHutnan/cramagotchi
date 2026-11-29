@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Topics now live under subjects (TASK9 part 3). */
+/** Topics now live under subjects. */
 export default function TopicsRedirect() {
   redirect("/subjects");
 }

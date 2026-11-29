@@ -1,4 +1,4 @@
-/** Class statistics for the teacher app (TASK8). Pure functions, no I/O, no LLM. */
+/** Class statistics for the teacher app. Pure functions, no I/O, no LLM. */
 
 // ---- histogram ----
 
@@ -252,7 +252,7 @@ export function coverage(students: CoverageStudent[], steps: string[]): Coverage
   });
 }
 
-// ---- difficulty (TASK11 part 2) ----
+// ---- difficulty ----
 
 /** Per student: the share of correct answers over the first attempt at each step check (retakes do not count). */
 export function firstTryScores(answers: AnswerRow[]): { catId: string; score: number }[] {
