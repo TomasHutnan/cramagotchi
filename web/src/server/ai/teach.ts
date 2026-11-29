@@ -2,6 +2,7 @@ import { z } from "zod";
 import { t } from "@/lib/i18n";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
+import { finalizeNotes, isDontKnow, isNoClaim, stripFiller } from "../game/notes";
 import { llm } from "./client";
 import { embedTexts } from "./embeddings";
 import { buildTeachUser, TEACH_SYSTEM } from "./prompts";
@@ -12,31 +13,26 @@ const HISTORY_MESSAGES = 6;
 export const TEACH_MOODS = ["gotIt", "curious", "confused"] as const;
 export type TeachMood = (typeof TEACH_MOODS)[number];
 
+// Loose on purpose: the limits (3 notes, 140 chars) are applied in code by finalizeNotes, not by rejecting the reply.
 export const TeachReplySchema = z.object({
-  understood: z.array(z.string().trim().min(1).max(200)).max(3),
-  followUp: z.string().trim().min(1).max(200),
+  understood: z.array(z.string()).max(8),
+  followUp: z.string().trim().min(1).max(300),
   mood: z.enum(TEACH_MOODS),
 });
 export type TeachReply = z.infer<typeof TeachReplySchema>;
 
-/** First sentence of the message, so a mock note reads like a note and still keeps the claim. */
-export function firstSentence(text: string): string {
-  const trimmed = text.trim().replace(/\s+/g, " ");
-  const match = trimmed.match(/^.*?[.!?](?=\s|$)/);
-  return (match ? match[0] : trimmed).trim();
-}
-
 /**
- * Deterministic offline reply: the note is the student's own first sentence (faithful, never corrected),
- * the follow-up rotates through a fixed Slovak list.
+ * Deterministic offline reply that behaves like the live prompt: no note for a message without a claim
+ * ("neviem" points to the reading), otherwise one note = the message without filler words.
+ * The claim itself is never changed. Follow-ups rotate through a fixed Slovak list.
  */
 export function mockTeachReply(studentText: string, turn: number): TeachReply {
-  const followUps = t().followUps;
-  return {
-    understood: [firstSentence(studentText)],
-    followUp: followUps[turn % followUps.length],
-    mood: "gotIt",
-  };
+  const s = t();
+  if (isDontKnow(studentText)) return { understood: [], followUp: s.dontKnowFollowUp, mood: "confused" };
+  const followUp = s.followUps[turn % s.followUps.length];
+  if (isNoClaim(studentText)) return { understood: [], followUp, mood: "curious" };
+  const note = stripFiller(studentText);
+  return note ? { understood: [note], followUp, mood: "gotIt" } : { understood: [], followUp, mood: "curious" };
 }
 
 export type TeachRefusal = "empty" | "tooLong" | "pasted" | "locked";
@@ -50,6 +46,8 @@ export type TeachResult =
       followUp: string;
       mood: TeachMood;
       activeEntries: number;
+      /** The cat pointed to "Pripomeň mi"; the client makes that button pulse. */
+      pointToReading: boolean;
     };
 
 export interface TeachInput {
@@ -104,14 +102,23 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
     reply = { understood: [], followUp: t().fallbackFollowUp, mood: "confused" };
   }
 
-  const embeddings = await embedTexts(db, reply.understood);
+  // "neviem": the cat only points to the reading. A fixed line keeps live and mock identical.
+  if (isDontKnow(text) && reply.understood.length === 0) {
+    reply = { understood: [], followUp: t().dontKnowFollowUp, mood: "confused" };
+  }
+  const existing = repo
+    .listEntries(db, input.catId)
+    .filter((e) => e.conceptId === input.conceptId && e.active)
+    .map((e) => e.text);
+  const notes = finalizeNotes(reply.understood, existing);
+  const embeddings = await embedTexts(db, notes);
   const entries = db.transaction(() => {
     const stored = repo.insertEntries(
       db,
       input.catId,
       input.conceptId,
       studentMessage.id,
-      reply.understood.map((note, i) => ({ text: note, embedding: embeddings[i] })),
+      notes.map((note, i) => ({ text: note, embedding: embeddings[i] })),
     );
     repo.insertMessage(db, input.catId, input.conceptId, "cat", reply.followUp);
     return stored;
@@ -124,5 +131,6 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
     followUp: reply.followUp,
     mood: entries.length > 0 ? "gotIt" : reply.mood === "gotIt" ? "curious" : reply.mood,
     activeEntries: repo.countActiveEntries(db, input.catId, input.conceptId),
+    pointToReading: reply.followUp.includes(t().remindMe),
   };
 }

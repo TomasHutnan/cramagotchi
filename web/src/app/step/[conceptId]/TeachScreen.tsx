@@ -13,6 +13,7 @@ const MAX_CHARS = 300;
 const PASTE_JUMP = 40;
 const MIC_MAX_MS = 20_000;
 const FOLLOW_UP_DELAY_MS = 1100;
+const REMIND_PULSE_MS = 4000;
 
 type Phase = "idle" | "thinking" | "gotit" | "curious" | "dizzy";
 type LocalItem = ChatItem | { kind: "refusal"; id: string; text: string } | { kind: "typing"; id: string };
@@ -86,6 +87,7 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [micSupported, setMicSupported] = useState(false);
   const [recording, setRecording] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
+  const [remindPulse, setRemindPulse] = useState(false);
   // Once there is a conversation, the header shrinks so the chat gets the room.
   const compact = items.length > 0;
 
@@ -207,6 +209,11 @@ export function TeachScreen({ view }: { view: StepView }) {
     }
 
     const ok = result;
+    if (ok.pointToReading) {
+      // The cat only points to the reading ("Pripomeň mi"); it explains nothing itself.
+      setRemindPulse(true);
+      setTimeout(() => setRemindPulse(false), REMIND_PULSE_MS);
+    }
     if (ok.entries.length > 0) {
       setItems((prev) => [
         ...withoutTyping(prev),
@@ -238,7 +245,10 @@ export function TeachScreen({ view }: { view: StepView }) {
             type="button"
             onClick={openSheet}
             data-testid="remind-me"
-            className="shrink-0 rounded-full border-2 border-foreground bg-white px-3 py-2 text-sm font-bold active:translate-y-0.5"
+            data-pulse={remindPulse}
+            className={`shrink-0 rounded-full border-2 border-foreground px-3 py-2 text-sm font-bold active:translate-y-0.5 ${
+              remindPulse ? "pulse-ring bg-amber-300" : "bg-white"
+            }`}
           >
             {s.remindMe}
           </button>

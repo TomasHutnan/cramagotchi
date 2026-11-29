@@ -36,3 +36,10 @@ One line per decision. Newest last.
 - Live: embeddings are normalized, stored as Float32 blobs and cached in `embedding_cache` by sha256 of (mode, model, text).
 - Live: `PRAGMA user_version` holds the schema version; a mismatch drops and recreates the dev tables (no migrations, dev data only).
 - Live: the client's live path is tested offline against a fake OpenAI-compatible server on 127.0.0.1 (no network, no key).
+- Notes: the teach prompt adds cleaning rules (standard Slovak, no filler, one claim per note, resolve pronouns, keep the meaning exactly) and the TASK2 few-shot examples, each as a full JSON reply so the model sees the output shape.
+- Notes: the teach reply schema is loose (up to 8 notes of any length); `finalizeNotes` applies the real limits in code (tidy, >= 8 chars, <= 140 chars, max 3, dedupe against active notes of the step).
+- Notes: a note over 140 characters is cut at a word boundary with "…" instead of being dropped, so a claim is never silently lost.
+- Notes: "neviem"-type messages always get the fixed line "Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz." (live and mock), and the API returns `pointToReading` so the client pulses the button for 4 s.
+- Notes: mock filler stripping only removes emojis, "akože", stretched "nooo" and leading fillers; "lebo" and "nie" inside a sentence stay, because they change the meaning.
+- Notes: a message under 3 words is a claim when it has a verb-like word or two non-filler words ("Rastlina dýcha" yes, "ahoj mica" no).
+- Notes: `getDb` reopens its handle when `SCHEMA_VERSION` changes, so a running dev server never keeps the old tables after a hot reload.

@@ -75,10 +75,15 @@ export function openDb(file: string): Db {
 }
 
 // Survives Next.js dev hot reloads, so we do not open a new handle on every edit.
-const g = globalThis as unknown as { __catDb?: Db };
+// A schema change during a dev session reopens the handle, so a hot reload never runs on old tables.
+const g = globalThis as unknown as { __catDb?: Db; __catDbVersion?: number };
 
 export function getDb(): Db {
-  if (!g.__catDb) g.__catDb = openDb(getEnv().databasePath);
+  if (!g.__catDb || g.__catDbVersion !== SCHEMA_VERSION) {
+    g.__catDb?.close();
+    g.__catDb = openDb(getEnv().databasePath);
+    g.__catDbVersion = SCHEMA_VERSION;
+  }
   return g.__catDb;
 }
 

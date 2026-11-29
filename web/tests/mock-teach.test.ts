@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { firstSentence, mockTeachReply, TeachReplySchema } from "@/server/ai/teach";
+import { mockTeachReply, TeachReplySchema } from "@/server/ai/teach";
+import { t } from "@/lib/i18n";
 
 describe("mock teach reply", () => {
   it("keeps the student's claim as the note, even when it is wrong", () => {
@@ -9,15 +10,25 @@ describe("mock teach reply", () => {
     expect(TeachReplySchema.safeParse(reply).success).toBe(true);
   });
 
-  it("shortens to one sentence", () => {
-    expect(firstSentence("Prvá veta. Druhá veta!")).toBe("Prvá veta.");
-    expect(firstSentence("  bez bodky  ")).toBe("bez bodky");
+  it("removes filler words but not the claim", () => {
+    expect(mockTeachReply("nooo akože rastlina je hlinu 😀", 0).understood).toEqual(["rastlina je hlinu"]);
+  });
+
+  it("'neviem' gives no note and points to the reading", () => {
+    const r = mockTeachReply("neviem", 0);
+    expect(r).toEqual({ understood: [], followUp: t().dontKnowFollowUp, mood: "confused" });
+    expect(r.followUp).toContain(t().remindMe);
+  });
+
+  it("'lebo..' gives no note", () => {
+    const r = mockTeachReply("lebo..", 0);
+    expect(r.understood).toEqual([]);
+    expect(r.mood).toBe("curious");
   });
 
   it("rotates follow-ups deterministically", () => {
-    const a = mockTeachReply("x", 0).followUp;
-    const b = mockTeachReply("x", 1).followUp;
-    expect(a).not.toBe(b);
-    expect(mockTeachReply("x", 0).followUp).toBe(a);
+    const a = mockTeachReply("rastlina je hlinu", 0).followUp;
+    expect(mockTeachReply("rastlina je hlinu", 1).followUp).not.toBe(a);
+    expect(mockTeachReply("rastlina je hlinu", 0).followUp).toBe(a);
   });
 });

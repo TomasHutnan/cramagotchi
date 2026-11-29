@@ -113,7 +113,67 @@ describe("teach: accepted message", () => {
   });
 });
 
+describe("teach: clean notes, raw message", () => {
+  it("stores the raw message unchanged (only trimmed) and a cleaned note", async () => {
+    const raw = "  nooo rastlina je hlinu cez korene 🌱 ";
+    const res = await teach(db, { catId, conceptId: "c1", goal, text: raw, pasted: false });
+    if (!res.ok) throw new Error("expected ok");
+    expect(repo.getMessage(db, res.studentMessage.id)?.text).toBe(raw.trim());
+    expect(res.entries.map((e) => e.text)).toEqual(["Rastlina je hlinu cez korene."]);
+    expect(repo.listEntries(db, catId)[0].sourceText).toBe(raw.trim());
+  });
+
+  it("'neviem' stores the message, writes no note and points to the reading", async () => {
+    const res = await teach(db, { catId, conceptId: "c1", goal, text: "neviem", pasted: false });
+    if (!res.ok) throw new Error("expected ok");
+    expect(res.entries).toEqual([]);
+    expect(res.pointToReading).toBe(true);
+    expect(res.followUp).toBe(t().dontKnowFollowUp);
+    expect(stored()).toEqual({ messages: 2, entries: 0 });
+  });
+
+  it("'lebo..' writes no note and does not point to the reading", async () => {
+    const res = await teach(db, { catId, conceptId: "c1", goal, text: "lebo..", pasted: false });
+    if (!res.ok) throw new Error("expected ok");
+    expect(res.entries).toEqual([]);
+    expect(res.pointToReading).toBe(false);
+  });
+
+  it("the same claim taught twice is written once", async () => {
+    await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: false });
+    const again = await teach(db, { catId, conceptId: "c1", goal, text: "rastlina berie jedlo z hliny cez korene", pasted: false });
+    if (!again.ok) throw new Error("expected ok");
+    expect(again.entries).toEqual([]);
+    expect(repo.countActiveEntries(db, catId, "c1")).toBe(1);
+  });
+
+  it("live 'neviem' is forced to the pointer line even if the model answers differently", async () => {
+    vi.spyOn(llm, "chatJson").mockResolvedValue({ understood: [], followUp: "Prečo?", mood: "curious" });
+    const res = await teach(db, { catId, conceptId: "c1", goal, text: "netuším", pasted: false });
+    if (!res.ok) throw new Error("expected ok");
+    expect(res.followUp).toBe(t().dontKnowFollowUp);
+    expect(res.pointToReading).toBe(true);
+  });
+
+  it("model notes go through the code limits", async () => {
+    vi.spyOn(llm, "chatJson").mockResolvedValue({
+      understood: ["listy berú oxid uhličitý", "ok", "Korene berú vodu", "Rastlina rastie", "Svetlo je energia"],
+      followUp: "A ako?",
+      mood: "gotIt",
+    });
+    const res = await teach(db, { catId, conceptId: "c1", goal, text: "listy berú oxid a korene vodu", pasted: false });
+    if (!res.ok) throw new Error("expected ok");
+    expect(res.entries.map((e) => e.text)).toEqual(["Listy berú oxid uhličitý.", "Korene berú vodu.", "Rastlina rastie."]);
+  });
+});
+
 describe("teach prompt", () => {
+  it("has the cleaning rules and the few-shot examples", () => {
+    expect(TEACH_SYSTEM).toMatch(/Keep the meaning exactly/);
+    expect(TEACH_SYSTEM).toContain("Rastlina sa živí oxidom uhličitým, nie zeminou.");
+    expect(TEACH_SYSTEM).toContain("Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz.");
+  });
+
   it("includes up to the given history and the new message", () => {
     const user = buildTeachUser("Otázka?", [{ role: "student", text: "ahoj" }, { role: "cat", text: "Prečo?" }], "nová");
     expect(user).toMatch(/Student: ahoj\nCat: Prečo\?/);

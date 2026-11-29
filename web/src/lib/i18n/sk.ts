@@ -35,6 +35,7 @@ export const sk = {
   emptyMessage: "Hm? Nič som nepočula.",
   stepLocked: "Tam ešte nemôžeme. Najprv tento krok.",
   fallbackFollowUp: "Hm. Povedz mi to ešte raz, inak?",
+  dontKnowFollowUp: "Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz.",
   networkError: "Niečo sa pokazilo. Skús to znova.",
   followUps: [
     "Dobre. Ale prečo?",
