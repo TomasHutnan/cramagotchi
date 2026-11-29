@@ -10,7 +10,8 @@ import type { Db } from "./db";
 import type * as repo from "./db/repo";
 import { getLatestExam, type ExamSummary } from "./db/viewQueries";
 import { getPathView, type PathStep } from "./path";
-import { currentTopicId } from "./progressView";
+import { gradeWord } from "./game/grade";
+import { currentTopicId, topicProgress as topicProgressView } from "./progressView";
 
 export interface NavStep extends PathStep {
   goal: string;
@@ -30,6 +31,8 @@ export interface NavView {
   examUnlocked: boolean;
   exam: ExamSummary | null;
   examQuestionCount: number;
+  /** The best exam grade of the topic so far (exam hall). */
+  bestGrade: { value: number; word: string } | null;
   homeLine: string;
 }
 
@@ -96,6 +99,10 @@ export function getNavView(db: Db, cat: repo.Cat, topicId?: string): NavView {
     examUnlocked: path.examUnlocked,
     exam,
     examQuestionCount: questionsFor(topic, level).length,
+    bestGrade: (() => {
+      const best = topicProgressView(db, cat.id, topic.id)?.exam.bestGrade ?? null;
+      return best ? { value: best, word: gradeWord(best) } : null;
+    })(),
     homeLine: homeLine(getScreenLines().home, { topic: path.topicTitle, passed, total: steps.length, exam }),
   };
 }

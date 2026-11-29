@@ -113,9 +113,18 @@ export function GradedPaper({ view }: { view: CheckView }) {
 
         {done && (
           <div className="pop-in mt-5 flex flex-col items-center gap-1 rounded-[28px] bg-sheet px-4 py-4 shadow-[0_6px_18px_rgb(0_0_0/0.15)]" data-testid="score">
-            <span className={`stamp text-6xl font-black ${view.passed ? "text-primary-side" : "text-wrong"}`}>{s.score(view.score, view.total)}</span>
+            {view.grade ? (
+              <>
+                <span className="stamp text-6xl leading-none font-black text-card-title" data-testid="grade">
+                  {s.gradeLabel(view.grade.value, view.grade.word)}
+                </span>
+                <span className="text-2xl font-black text-text-muted">{s.score(view.score, view.total)}</span>
+              </>
+            ) : (
+              <span className={`stamp text-6xl font-black ${view.passed ? "text-primary-side" : "text-wrong"}`}>{s.score(view.score, view.total)}</span>
+            )}
             <p className="text-xl font-extrabold text-outline" data-testid="verdict">
-              {view.passed ? s.passedLine : s.failedLine}
+              {view.kind === "exam" ? s.examDoneLine : view.passed ? s.passedLine : s.failedLine}
             </p>
           </div>
         )}
@@ -124,14 +133,12 @@ export function GradedPaper({ view }: { view: CheckView }) {
       <footer className="flex shrink-0 flex-col gap-3 px-4 pt-2 pb-4">
         {done && view.kind === "exam" && (
           <div className="pop-in flex flex-col gap-3" data-testid="exam-actions">
-            <Button href={`/share/${view.id}`} block data-testid="share">
-              {s.share}
+            <Button href={`/diploma/${view.id}`} block data-testid="diploma">
+              {s.diploma}
             </Button>
-            {view.rows.some((r) => r.status !== "correct") && (
-              <Button href={`/check/${view.id}/results`} variant="secondary" block data-testid="see-mistakes">
-                {s.seeMistakes}
-              </Button>
-            )}
+            <Button href={`/check/${view.id}/results`} variant="secondary" block data-testid="see-mistakes">
+              {s.seeMistakes}
+            </Button>
           </div>
         )}
         {done &&

@@ -94,3 +94,4 @@ One line per decision. Newest last.
 - TASK9 part 3: the "+ PRIDAJ" sheet on Topics is gone; coming-soon topics are greyed cards on Témy instead. SCHEMA_VERSION 7 (the dev DB had version 6 without checks.topic_id).
 - TASK7 part 2: a step of a later topic in a subject is not blocked in the step APIs; the lock is shown by progressView (both demo topics are first in their subjects, so no topic is locked in the demo).
 - TASK7 part 3: an exam counts as passed (checks.passed) with any grade better than 5; the grade itself is stored in checks.grade. The old POST /api/cats/:id/exam is removed; the exam runs at /api/cats/:id/topics/:topicId/exam.
+- TASK9 part 5: the diploma replaces the earlier share card (/share and shareView are gone); the exam paper's primary button is DIPLOM and POZRI CHYBY is always shown for an exam.

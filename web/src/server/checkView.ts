@@ -6,6 +6,7 @@ import { findSlot, getStep, getSteps, getTopic, localize, type Question } from "
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { getSwitches } from "./debug/switches";
+import { gradeFor, gradeWord, type GradeValue } from "./game/grade";
 
 export interface CheckRow {
   questionId: string;
@@ -46,7 +47,11 @@ export interface CheckView {
   rows: CheckRow[];
   /** Where "Ďalší krok" goes after a pass: the next step's teach screen, or the path at the end. */
   nextHref: string;
+  /** "POKRAČOVAŤ" after a failed step check: the step after this one, or the path at the end. */
+  continueHref: string;
   topicId: string;
+  /** Exams: the grade from gradeFor. */
+  grade: { value: number; word: string } | null;
 }
 
 export function getCheckView(db: Db, checkId: string): CheckView | undefined {
@@ -122,5 +127,19 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     passed: check.passed,
     rows,
     nextHref: current ? `/step/${current.conceptId}` : `/path/${topic.id}`,
+    continueHref: (() => {
+      const steps = getSteps(topic);
+      const next = check.conceptId ? steps[steps.findIndex((s) => s.id === check.conceptId) + 1] : undefined;
+      const open = next && progress.find((p) => p.conceptId === next.id)?.status !== "locked";
+      return next && open ? `/step/${next.id}` : `/path/${topic.id}`;
+    })(),
+    grade:
+      check.kind === "exam"
+        ? (() => {
+            const g = gradeFor(check.score, check.total);
+            const value = check.grade ?? g.value;
+            return { value, word: gradeWord(value as GradeValue) };
+          })()
+        : null,
   };
 }

@@ -41,11 +41,16 @@ export default async function ExamPage({ params }: { params: Promise<{ topicId: 
           <p className="mt-2 text-lg leading-snug font-bold text-text" data-testid="exam-info">
             {s.examHallInfo(view.examQuestionCount, view.catName)}
           </p>
+          {view.bestGrade && (
+            <p className="mt-2 inline-block rounded-full bg-card-head px-3 py-1 text-base font-black text-card-title" data-testid="exam-best">
+              {s.examBest(view.bestGrade.value, view.bestGrade.word)}
+            </p>
+          )}
         </section>
       </div>
 
       <div className="relative z-10 mt-auto px-6 pb-9">
-        <ExamStart catId={view.catId} topicId={topic.id} unlocked={view.examUnlocked} />
+        <ExamStart catId={view.catId} topicId={topic.id} unlocked={view.examUnlocked} retry={view.bestGrade !== null} />
       </div>
     </main>
   );

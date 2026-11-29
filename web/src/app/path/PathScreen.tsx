@@ -94,6 +94,13 @@ export function PathScreen({ topicId, steps, examUnlocked }: { topicId: string; 
                   <Disc face="var(--primary)" side="var(--primary-side)">
                     <CheckIcon className="size-9 text-primary-side" />
                   </Disc>
+                ) : step.status === "done" ? (
+                  // Checked with errors: orange, with a "!".
+                  <Disc face="var(--stage-horizon)" side="var(--card-title)">
+                    <span className="text-4xl leading-none font-black text-card-title" data-testid="done-mark">
+                      !
+                    </span>
+                  </Disc>
                 ) : step.status === "current" ? (
                   <Disc face="var(--primary)" side="var(--primary-side)" glow />
                 ) : (
@@ -117,6 +124,11 @@ export function PathScreen({ topicId, steps, examUnlocked }: { topicId: string; 
                     <Button href={`/step/${step.conceptId}`} block className="mt-5">
                       {step.status === "current" ? s.teachStep : s.repeatStep}
                     </Button>
+                    {step.status === "done" && step.latestCheckId && (
+                      <Button href={`/check/${step.latestCheckId}/results`} variant="secondary" block className="mt-3" data-testid="popover-mistakes">
+                        {s.seeMistakes}
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}

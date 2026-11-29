@@ -93,6 +93,22 @@ export function ResultSheet({ view }: { view: CheckView }) {
         ))}
       </ul>
 
+      {view.kind === "step" && !view.passed && (
+        // After a failed step check: fix the mistakes now, or go on (the next step is open anyway).
+        <footer className="flex shrink-0 flex-col gap-3 border-t-2 border-black/5 px-4 pt-3 pb-4" data-testid="result-footer">
+          <Button
+            block
+            onClick={() => setOpen(view.rows.find((r) => r.status === "wrong") ?? view.rows.find((r) => r.status === "unknown") ?? null)}
+            data-testid="fix-mistakes"
+          >
+            {s.fixMistakes}
+          </Button>
+          <Button href={view.continueHref} variant="secondary" block data-testid="continue">
+            {s.continueOn}
+          </Button>
+        </footer>
+      )}
+
       <Sheet open={open !== null} onClose={() => !busy && setOpen(null)} testId="result-detail">
         {open && (
           <div className="flex flex-col gap-4">
