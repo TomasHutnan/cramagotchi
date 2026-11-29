@@ -21,6 +21,15 @@ export interface ChatJsonRequest<T> {
 export const MOCK_EMBED_DIM = 256;
 
 let openaiClient: OpenAI | null = null;
+let modeLogged = false;
+
+/** The mode is logged on the server, never shown on a screen. */
+function logModeOnce(): void {
+  if (modeLogged || process.env.VITEST) return;
+  modeLogged = true;
+  const env = getEnv();
+  console.info(`[llm] LLM_MODE=${env.llmMode}${env.llmMode === "live" ? ` chat=${env.chatModel} embed=${env.embedModel}` : ""}`);
+}
 
 function getOpenAI(): OpenAI {
   if (openaiClient) return openaiClient;
@@ -41,6 +50,7 @@ function extractJson(text: string): unknown {
 }
 
 async function chatJson<T>(req: ChatJsonRequest<T>): Promise<T> {
+  logModeOnce();
   const env = getEnv();
   if (env.llmMode === "mock") return req.schema.parse(req.mock());
 
@@ -88,7 +98,7 @@ function hashWord(word: string): number {
 export function mockEmbedding(text: string): number[] {
   const v = new Array<number>(MOCK_EMBED_DIM).fill(0);
   for (const word of tokenize(text)) {
-    // crude stemming so "falls" and "fall" share a bucket
+    // crude stemming so "korene" and "koreňmi" share a bucket
     const stem = word.length > 4 ? word.slice(0, 5) : word;
     v[hashWord(stem) % MOCK_EMBED_DIM] += 1;
   }
@@ -98,6 +108,7 @@ export function mockEmbedding(text: string): number[] {
 
 async function embed(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
+  logModeOnce();
   const env = getEnv();
   if (env.llmMode === "mock") return texts.map(mockEmbedding);
 

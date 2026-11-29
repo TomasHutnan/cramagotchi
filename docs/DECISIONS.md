@@ -10,3 +10,10 @@ One line per decision. Newest last.
 - M0: Topic validation uses zod for shape plus `checkTopicIntegrity` for cross-references; the correct option must not carry a misconception, and the file name must equal the topic id.
 - M0: Topics are read from `../content/topics` (override with `CONTENT_DIR`); commands run from `web/`.
 - M0: tsx scripts load `.env.local` via `scripts/load-env.ts` (Node's `process.loadEnvFile`), keeping fs-on-dynamic-path out of the Next bundle.
+- Migration: `en.ts` removed; the student UI is Slovak only, all strings in `sk.ts`. Topic text still falls back to `en` via `localize`.
+- Migration: step fields must be all set or all missing on a concept; a partial set is an integrity error, not a silent "hidden" topic.
+- Migration: the DB schema is created on open (`CREATE TABLE IF NOT EXISTS`); schema changes in dev mean deleting `web/data/app.db`. Embeddings are stored as JSON text.
+- Migration: `messages` and `notebook_entries` carry a global `seq` column for stable ordering within the same millisecond.
+- Migration: the LLM mode is logged once on the server (`[llm] LLM_MODE=...`), never shown on screen.
+- Migration: mock teach notes are the student's first sentence; follow-ups rotate by the number of cat replies already in the step.
+- Repo: `PRIVATE-*.md` is git-ignored (pitch notes are marked "do not put in the repo").

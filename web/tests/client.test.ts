@@ -12,7 +12,7 @@ describe("ai client in mock mode", () => {
     const out = await llm.chatJson({
       system: "s",
       user: "u",
-      schema: z.object({ mood: z.enum(["happy", "confused", "curious"]) }),
+      schema: z.object({ mood: z.enum(["gotIt", "curious", "confused"]) }),
       mock: () => ({ mood: "curious" as const }),
     });
     expect(out).toEqual({ mood: "curious" });
@@ -25,16 +25,16 @@ describe("ai client in mock mode", () => {
   });
 
   it("embeddings are deterministic and unit length", async () => {
-    const [a, b] = await llm.embed(["Heavier things fall faster", "Heavier things fall faster"]);
+    const [a, b] = await llm.embed(["Rastlina berie jedlo z hliny", "Rastlina berie jedlo z hliny"]);
     expect(a).toEqual(b);
     expect(Math.hypot(...a)).toBeCloseTo(1, 6);
   });
 
-  it("related texts are more similar than unrelated ones", async () => {
+  it("texts that share words score higher than unrelated texts", async () => {
     const [q, related, unrelated] = await llm.embed([
-      "Which lands first, a hammer or a feather?",
-      "A hammer and a feather land at the same time",
-      "A recursive function needs a base case",
+      "Z čoho je väčšina hmoty duba?",
+      "Hmota duba je hlavne z oxidu uhličitého a vody",
+      "Mačky v noci spia na gauči",
     ]);
     expect(cosineSimilarity(q, related)).toBeGreaterThan(cosineSimilarity(q, unrelated));
   });

@@ -1,9 +1,8 @@
-import { en, type Strings } from "./en";
-import { sk } from "./sk";
+import { sk, type Strings } from "./sk";
 
-export type Locale = "sk" | "en";
-export const DEFAULT_LOCALE: Locale = "sk";
+export type { Strings };
+export const LOCALE = "sk";
 
-export function t(locale: Locale = DEFAULT_LOCALE): Strings {
-  return locale === "en" ? en : sk;
+export function t(): Strings {
+  return sk;
 }

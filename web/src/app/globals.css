@@ -20,4 +20,4 @@ body {
   0%, 100% { transform: translateY(0) scale(1, 1); }
   50% { transform: translateY(-10px) scale(1.03, 0.97); }
 }
-.creature-bob { animation: bob 2.4s ease-in-out infinite; }
+.cat-bob { animation: bob 2.4s ease-in-out infinite; }

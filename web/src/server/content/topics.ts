@@ -23,18 +23,45 @@ const QuestionSchema = z.object({
   answer: z.enum(OPTION_IDS),
 });
 
+/** `order`, `goal` and `source` are the step fields. A concept with all three is one step of the path. */
+const ConceptSchema = z.object({
+  id: z.string().min(1),
+  name: LocalizedText,
+  description: LocalizedText,
+  order: z.number().int().positive().optional(),
+  goal: LocalizedText.optional(),
+  source: LocalizedText.optional(),
+});
+
 export const TopicSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   level: z.string().min(1),
   subject: z.string().min(1),
   title: LocalizedText,
-  concepts: z.array(z.object({ id: z.string().min(1), name: LocalizedText, description: LocalizedText })).min(1),
+  concepts: z.array(ConceptSchema).min(1),
   misconceptions: z.array(z.object({ id: z.string().min(1), text: LocalizedText })),
   gym: z.object({ name: LocalizedText, questions: z.array(QuestionSchema).min(1) }),
 });
 
 export type Topic = z.infer<typeof TopicSchema>;
 export type Question = Topic["gym"]["questions"][number];
+export type Concept = Topic["concepts"][number];
+export type StepConcept = Concept & { order: number; goal: LocalizedText; source: LocalizedText };
+
+export function isStepConcept(c: Concept): c is StepConcept {
+  return c.order !== undefined && c.goal !== undefined && c.source !== undefined;
+}
+
+/** A path topic has the step fields on every concept. Only path topics reach the student UI. */
+export function isPathTopic(topic: Topic): boolean {
+  return topic.concepts.every(isStepConcept);
+}
+
+/** The steps of a path topic, sorted by `order`. Empty for a topic that is not a path topic. */
+export function getSteps(topic: Topic): StepConcept[] {
+  if (!isPathTopic(topic)) return [];
+  return (topic.concepts as StepConcept[]).slice().sort((a, b) => a.order - b.order);
+}
 
 function duplicates(ids: string[]): string[] {
   return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
@@ -65,6 +92,21 @@ export function checkTopicIntegrity(topic: Topic): string[] {
       if (o.id === q.answer && o.misconception !== null) {
         problems.push(`${where}: the correct option ${o.id} must not carry a misconception`);
       }
+    }
+  }
+
+  const stepConcepts = topic.concepts.filter(isStepConcept);
+  for (const c of topic.concepts) {
+    const set = [c.order, c.goal, c.source].filter((f) => f !== undefined).length;
+    if (set !== 0 && set !== 3) problems.push(`concept ${c.id}: order, goal and source must all be set or all be missing`);
+  }
+  if (stepConcepts.length > 0) {
+    const orders = stepConcepts.map((c) => c.order).sort((a, b) => a - b);
+    if (orders.some((o, i) => o !== i + 1)) {
+      problems.push(`step order must run 1..${orders.length} without gaps or repeats (found ${orders.join(",")})`);
+    }
+    for (const c of stepConcepts) {
+      if (!topic.gym.questions.some((q) => q.concept === c.id)) problems.push(`step concept ${c.id} has no question`);
     }
   }
   return problems;
@@ -103,10 +145,20 @@ export function getTopic(id: string): Topic | undefined {
   return getTopics().find((t) => t.id === id);
 }
 
-export type { Locale } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n";
+/** The one path topic of the demo build. */
+export const DEMO_TOPIC_ID = "photosynthesis";
 
-/** Slovak first, English fallback. */
-export function localize(text: LocalizedText, locale: Locale): string {
-  return (locale === "sk" ? text.sk : undefined) ?? text.en;
+export function getDemoTopic(): Topic {
+  const topic = getTopic(DEMO_TOPIC_ID);
+  if (!topic || !isPathTopic(topic)) throw new Error(`demo topic "${DEMO_TOPIC_ID}" is missing or is not a path topic`);
+  return topic;
+}
+
+export function getStep(topic: Topic, conceptId: string): StepConcept | undefined {
+  return getSteps(topic).find((c) => c.id === conceptId);
+}
+
+/** The UI is Slovak; topic text falls back to English when `sk` is missing. */
+export function localize(text: LocalizedText): string {
+  return text.sk ?? text.en;
 }
