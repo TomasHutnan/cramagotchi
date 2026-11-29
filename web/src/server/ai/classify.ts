@@ -14,6 +14,8 @@ export interface ClassifySlot {
   /** The question in the cat's level wording. */
   ask: string;
   current: boolean;
+  /** The cat's last line was a follow-up (why, how, example) about this question. */
+  probing?: boolean;
 }
 
 export interface ClassifyNote {
@@ -62,6 +64,7 @@ Notes (only for claim and retraction):
 - One claim per note, a complete sentence in standard Slovak with correct diacritics, at most 120 characters.
 - File each note under the slot id of the question it answers.
 - Use the conversation to resolve "it", "that", "lebo".
+- When the cat's last line is a follow-up (why, how, an example) about the current question, the answer belongs to the current question: file it there, even if it mentions things from other questions.
 - Keep the meaning exactly. A wrong claim stays wrong. Never add a fact the student did not say. Fix only the language.
 - Reading level: younger = very simple words; older = normal school language; advanced = may keep technical terms the student used.
 
@@ -83,6 +86,9 @@ existing note n7 (c1b) "Rastlina berie jedlo z pôdy."  message "zabudni na tu p
 step 1, message "a rastliny aj dychaju"
 -> {"kind":"extra","notes":[],"retracts":[]}
 
+current slot c5b "Kedy rastlina dýcha a kedy robí fotosyntézu?" (the cat asked a follow-up), cat's last line "Daj mi príklad."  message "no ze v noci ked je tma"
+-> {"kind":"claim","notes":[{"slot":"c5b","text":"Rastlina dýcha napríklad v noci, keď je tma."}],"retracts":[]}
+
 message "lebo"  -> {"kind":"incomplete","notes":[],"retracts":[]}
 message "nevim" -> {"kind":"dontKnow","notes":[],"retracts":[]}
 message "kedy mas narodeniny" -> {"kind":"offTopic","notes":[],"retracts":[]}`;
@@ -94,7 +100,8 @@ function aliases(notes: ClassifyNote[]): Map<string, string> {
 
 export function buildClassifyUser(input: ClassifyInput): string {
   const alias = [...aliases(input.notes).keys()];
-  const slots = input.slots.map((s) => `- ${s.id}${s.current ? " (current)" : ""}: "${s.ask}"`).join("\n");
+  const mark = (s: ClassifySlot) => (s.current ? (s.probing ? " (current; the cat asked a follow-up about it)" : " (current)") : "");
+  const slots = input.slots.map((s) => `- ${s.id}${mark(s)}: "${s.ask}"`).join("\n");
   const notes =
     input.notes.length === 0
       ? "(none)"

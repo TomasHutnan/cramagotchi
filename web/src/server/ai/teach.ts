@@ -105,7 +105,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   try {
     classified = await classify({
       level: cat.level,
-      slots: before.map((s) => ({ id: s.id, ask: s.ask, current: s.id === cur?.id })),
+      slots: before.map((s) => ({ id: s.id, ask: s.ask, current: s.id === cur?.id, probing: s.id === cur?.id && s.status === "probing" })),
       previousCatLine,
       notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId, text: n.text })),
       message: text,
