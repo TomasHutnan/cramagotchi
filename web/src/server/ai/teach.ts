@@ -57,9 +57,14 @@ export interface TeachInput {
   pasted: boolean;
 }
 
+/** A step can be taught and checked once it is open: current, passed, or done (checked with errors). */
+export function stepOpen(status: repo.StepStatus | undefined): boolean {
+  return status === "current" || status === "passed" || status === "done";
+}
+
 /** Pure validation: what the cat refuses before anything is stored. */
 export function validateTeach(text: string, pasted: boolean, status: repo.StepStatus | undefined): TeachRefusal | null {
-  if (status !== "current" && status !== "passed") return "locked";
+  if (!stepOpen(status)) return "locked";
   if (pasted) return "pasted";
   if (text.trim().length === 0) return "empty";
   if (text.length > MAX_TEACH_CHARS) return "tooLong";
@@ -164,7 +169,7 @@ export function skip(db: Db, catId: string, conceptId: string): TeachResult {
   const cat = repo.getCat(db, catId);
   const step = findStep(conceptId)?.step;
   const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
-  if (!cat || !step || (status !== "current" && status !== "passed")) {
+  if (!cat || !step || !stepOpen(status)) {
     return { ok: false, refusal: "locked", line: t().stepLocked };
   }
   const before = loadSlots(db, cat, step);

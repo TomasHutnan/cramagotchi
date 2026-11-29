@@ -4,7 +4,8 @@ import type { Db } from "./index";
 import { DEMO_TOPIC_ID, topicOfConcept } from "../content/topics";
 import { blobToVector, vectorToBlob } from "./vectors";
 
-export type StepStatus = "locked" | "current" | "passed";
+/** `passed`: the latest check of the step is all correct. `done`: checked, but the latest check has errors. */
+export type StepStatus = "locked" | "current" | "passed" | "done";
 export type MessageRole = "student" | "cat";
 export type CatLevel = "younger" | "older" | "advanced" | "university";
 export type SlotStatus = "open" | "probing" | "answered" | "skipped";
@@ -238,10 +239,22 @@ export function deactivateEntries(db: Db, catId: string, entryIds: string[]): nu
 
 /** Marks the step passed (keeps the first passed_at) and makes the next locked step current. */
 export function passStep(db: Db, catId: string, conceptId: string, nextConceptId: string | undefined): void {
+  finishStep(db, catId, conceptId, true, nextConceptId);
+}
+
+/**
+ * A finished check (TASK7 part 2): the step becomes `passed` (all correct) or `done` (errors), and either way
+ * the next locked step becomes current. passed_at keeps the first pass.
+ */
+export function finishStep(db: Db, catId: string, conceptId: string, passed: boolean, nextConceptId: string | undefined): void {
   db.transaction(() => {
-    db.prepare(
-      "UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE cat_id = ? AND concept_id = ?",
-    ).run(catId, conceptId);
+    if (passed) {
+      db.prepare(
+        "UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE cat_id = ? AND concept_id = ?",
+      ).run(catId, conceptId);
+    } else {
+      db.prepare("UPDATE step_progress SET status = 'done' WHERE cat_id = ? AND concept_id = ?").run(catId, conceptId);
+    }
     if (nextConceptId) {
       db.prepare("UPDATE step_progress SET status = 'current' WHERE cat_id = ? AND concept_id = ? AND status = 'locked'").run(catId, nextConceptId);
     }
@@ -269,6 +282,8 @@ export interface StoredCheck {
   conceptId: string | null;
   /** The topic of the check: the step's topic, or the topic of the exam. */
   topicId: string;
+  /** The exam grade 1..5 from gradeFor (exams only). */
+  grade: number | null;
   score: number;
   total: number;
   passed: boolean;
@@ -284,6 +299,7 @@ export function insertCheck(
     conceptId: string | null;
     /** Default: the topic of `conceptId`, else the demo topic. */
     topicId?: string;
+    grade?: number | null;
     score: number;
     total: number;
     passed: boolean;
@@ -296,8 +312,8 @@ export function insertCheck(
     "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   db.transaction(() => {
-    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
-      id, c.catId, c.kind, c.conceptId, topicId, c.score, c.total, c.passed ? 1 : 0,
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+      id, c.catId, c.kind, c.conceptId, topicId, c.grade ?? null, c.score, c.total, c.passed ? 1 : 0,
     );
     c.answers.forEach((a, i) =>
       ins.run(id, i, a.questionId, a.choice, a.unknown ? 1 : 0, a.correct ? 1 : 0, a.misconceptionId, JSON.stringify(a.citedEntryIds), a.line),
@@ -312,7 +328,7 @@ export type CheckSummary = Omit<StoredCheck, "answers">;
 export function listChecks(db: Db, catId: string, filter: { topicId?: string; kind?: CheckKind } = {}): CheckSummary[] {
   const rows = db
     .prepare(
-      `SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, score, total, passed, created_at AS createdAt
+      `SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, grade, score, total, passed, created_at AS createdAt
        FROM checks WHERE cat_id = ? AND (? IS NULL OR topic_id = ?) AND (? IS NULL OR kind = ?) ORDER BY created_at, rowid`,
     )
     .all(catId, filter.topicId ?? null, filter.topicId ?? null, filter.kind ?? null, filter.kind ?? null) as (Omit<CheckSummary, "passed"> & {
@@ -330,7 +346,7 @@ export function lastMessageTimes(db: Db, catId: string): { conceptId: string; at
 
 export function getCheck(db: Db, id: string): StoredCheck | undefined {
   const row = db
-    .prepare("SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, score, total, passed, created_at AS createdAt FROM checks WHERE id = ?")
+    .prepare("SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, grade, score, total, passed, created_at AS createdAt FROM checks WHERE id = ?")
     .get(id) as (Omit<StoredCheck, "passed" | "answers"> & { passed: number }) | undefined;
   if (!row) return undefined;
   const answers = (

@@ -73,14 +73,18 @@ function topicsOfSubject(subjectId: string): Topic[] {
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
-/** A topic opens when it is the first of its subject or the topic before it has a finished exam (any grade). */
-function topicStatus(db: Db, catId: string, topic: Topic): TopicStatus {
-  const exams = repo.listChecks(db, catId, { topicId: topic.id, kind: "exam" });
-  if (exams.length > 0) return "examDone";
+/** Pure: a topic opens when it is the first of its subject or the topic before it has a finished exam (any grade). */
+export function topicStatusFrom(x: { index: number; ownExams: number; previousExams: number }): TopicStatus {
+  if (x.ownExams > 0) return "examDone";
+  if (x.index <= 0) return "open";
+  return x.previousExams > 0 ? "open" : "locked";
+}
+
+export function topicStatus(db: Db, catId: string, topic: Topic): TopicStatus {
   const siblings = topicsOfSubject(topic.subject);
-  const i = siblings.findIndex((t) => t.id === topic.id);
-  if (i <= 0) return "open";
-  return repo.listChecks(db, catId, { topicId: siblings[i - 1].id, kind: "exam" }).length > 0 ? "open" : "locked";
+  const index = siblings.findIndex((t) => t.id === topic.id);
+  const exams = (id: string) => repo.listChecks(db, catId, { topicId: id, kind: "exam" }).length;
+  return topicStatusFrom({ index, ownExams: exams(topic.id), previousExams: index > 0 ? exams(siblings[index - 1].id) : 0 });
 }
 
 export function topicProgress(db: Db, catId: string, topicId: string): TopicProgress | undefined {
@@ -107,7 +111,7 @@ export function topicProgress(db: Db, catId: string, topicId: string): TopicProg
   });
 
   const exams = checks.filter((c) => c.kind === "exam");
-  const graded = exams.map((c) => ({ id: c.id, grade: gradeFor(c.score, c.total).value }));
+  const graded = exams.map((c) => ({ id: c.id, grade: (c.grade ?? gradeFor(c.score, c.total).value) as GradeValue }));
   const best = bestGrade(graded.map((g) => g.grade));
   const finished = steps.filter((s) => s.status === "passed" || s.status === "done").length;
   const stalest = steps.find((s) => s.freshness === "forgotten") ?? steps.find((s) => s.freshness === "fading");

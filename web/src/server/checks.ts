@@ -6,17 +6,17 @@ import { DEMO_TOPIC_ID, getSteps, getTopic, topicOfConcept, type Level, type Que
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { openStep } from "./dialogueState";
+import { gradeFor } from "./game/grade";
 import { gradeAnswer, totals } from "./game/grading";
+import { stepOpen } from "./ai/teach";
 
 export type RunCheckResult =
-  | { ok: true; checkId: string; passed: boolean; score: number; total: number }
+  | { ok: true; checkId: string; passed: boolean; score: number; total: number; grade?: number }
   | { ok: false; error: "locked" | "noQuestions" };
 
-/** The final exam passes at 75% of its questions (docs/DECISIONS.md). Computed in code, never by the model. */
-export const EXAM_PASS_SHARE = 0.75;
-
+/** An exam counts as passed with any grade better than 5 (nedostatočný). Computed in code, never by the model. */
 export function examPassed(score: number, total: number): boolean {
-  return total > 0 && score >= EXAM_PASS_SHARE * total;
+  return total > 0 && gradeFor(score, total).value < 5;
 }
 
 /** The quick check of a step: the step's check questions at the cat's level, in slot order. */
@@ -52,7 +52,7 @@ export async function runStepCheck(db: Db, catId: string, conceptId: string): Pr
   const topic = topicOfConcept(conceptId);
   const cat = repo.getCat(db, catId);
   const status = repo.getStepProgress(db, catId, conceptId)?.status;
-  if (!topic || !cat || (status !== "current" && status !== "passed")) return { ok: false, error: "locked" };
+  if (!topic || !cat || !stepOpen(status)) return { ok: false, error: "locked" };
   const level = levelIn(topic, cat.level);
   const questions = stepQuestions(topic, conceptId, level);
   if (questions.length === 0) return { ok: false, error: "noQuestions" };
@@ -61,22 +61,21 @@ export async function runStepCheck(db: Db, catId: string, conceptId: string): Pr
   const sum = totals(answers);
   const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, topicId: topic.id, score: sum.score, total: sum.total, passed: sum.passed, answers });
 
-  if (sum.passed) {
-    const steps = getSteps(topic);
-    const next = steps[steps.findIndex((s) => s.id === conceptId) + 1];
-    repo.passStep(db, catId, conceptId, next?.id);
-    if (next) openStep(db, catId, next.id);
-  }
+  // Any finished check unlocks the next step (TASK7 part 2): passed when all correct, else done.
+  const steps = getSteps(topic);
+  const next = steps[steps.findIndex((s) => s.id === conceptId) + 1];
+  repo.finishStep(db, catId, conceptId, sum.passed, next?.id);
+  if (next) openStep(db, catId, next.id);
   return { ok: true, checkId, passed: sum.passed, score: sum.score, total: sum.total };
 }
 
-/** Every step is passed: only then the exam hall opens. */
+/** Every step is passed or done: only then the exam hall opens. */
 export function examUnlocked(db: Db, catId: string, topicId: string = DEMO_TOPIC_ID): boolean {
   const topic = getTopic(topicId);
   if (!topic) return false;
   const progress = new Map(repo.getProgress(db, catId).map((p) => [p.conceptId, p.status]));
   const steps = getSteps(topic);
-  return steps.length > 0 && steps.every((s) => progress.get(s.id) === "passed");
+  return steps.length > 0 && steps.every((s) => progress.get(s.id) === "passed" || progress.get(s.id) === "done");
 }
 
 /**
@@ -94,7 +93,8 @@ export async function runExam(db: Db, catId: string, topicId: string = DEMO_TOPI
   const answers = await answerAll(db, catId, questions, level);
   const score = answers.filter((a) => a.correct).length;
   const total = answers.length;
-  const passed = examPassed(score, total);
-  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, topicId, score, total, passed, answers });
-  return { ok: true, checkId, passed, score, total };
+  const grade = gradeFor(score, total);
+  const passed = grade.value < 5;
+  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, topicId, grade: grade.value, score, total, passed, answers });
+  return { ok: true, checkId, passed, score, total, grade: grade.value };
 }

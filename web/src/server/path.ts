@@ -45,6 +45,6 @@ export function getPathView(db: Db, cat: repo.Cat, topicId: string = DEMO_TOPIC_
     topicTitle: localize(topic.title),
     streak: catStreak(db, cat.id),
     steps,
-    examUnlocked: steps.every((s) => s.status === "passed"),
+    examUnlocked: steps.length > 0 && steps.every((s) => s.status === "passed" || s.status === "done"),
   };
 }

@@ -72,7 +72,8 @@ describe("quick check", () => {
     expect(r).toMatchObject({ passed: false, score: 0, total: 3 });
     expect(getCheckView(db, r.checkId)!.rows.map((x) => x.status)).toEqual(["unknown", "unknown", "unknown"]);
     expect(spy).not.toHaveBeenCalled();
-    expect(status("c1")).toBe("current");
+    expect(status("c1")).toBe("done"); // a failed check no longer blocks (TASK7 part 2)
+    expect(status("c2")).toBe("current");
   });
 
   it("the k1c prompt contains the c1c note and none of the c1a or c1b notes", async () => {
@@ -96,7 +97,7 @@ describe("quick check", () => {
     const r = await runStepCheck(db, catId, "c1");
     if (!r.ok) throw new Error("expected ok");
     expect(r).toMatchObject({ passed: false, score: 2, total: 3 });
-    expect(status("c1")).toBe("current");
+    expect(status("c1")).toBe("done");
 
     const view = getCheckView(db, r.checkId)!;
     const row = view.rows.find((x) => x.questionId === "k1a")!;
