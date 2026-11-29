@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BackIcon, FlameIcon, NotebookIcon } from "@/components/icons";
+import { BackIcon, FlameIcon, NotebookIcon, TrophyIcon } from "@/components/icons";
 import { t } from "@/lib/i18n";
 
 /**
@@ -89,8 +89,18 @@ export function HeaderActions({ streak }: { streak: number }) {
   return (
     <>
       <StreakBadge streak={streak} />
+      <TrophyButton />
       <NotebookButton />
     </>
+  );
+}
+
+export function TrophyButton() {
+  const s = t();
+  return (
+    <Link href="/leaderboard" aria-label={s.leaderboard} data-testid="leaderboard-link" className="flex size-12 items-center justify-center rounded-full text-name active:bg-black/10">
+      <TrophyIcon className="size-8" />
+    </Link>
   );
 }
 

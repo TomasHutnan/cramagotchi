@@ -99,6 +99,22 @@ export const sk = {
   rowWrong: "Zle",
   rowUnknown: "Nevedela",
   catChose: "Vybrala som:",
+
+  // 8. Leaderboard (TASK8)
+  leaderboard: "Rebríček",
+  leaderboardTitle: (className: string) => `Rebríček triedy · ${className}`,
+  boardTabWeek: "Tento týždeň",
+  boardTabStreak: "Séria",
+  boardTabSchool: "Škola",
+  boardSoon: "Čoskoro",
+  boardWeekValue: (n: number) => `${n} ${n === 1 ? "krok" : n >= 2 && n <= 4 ? "kroky" : "krokov"}`,
+  boardStreakValue: (n: number) => `${n} ${n === 1 ? "deň" : n >= 2 && n <= 4 ? "dni" : "dní"}`,
+  boardShowMe: "Zobraziť ma v rebríčku",
+  boardMyPlace: (rank: number) => `Tvoje miesto: ${rank}.`,
+  boardOnlyYou: "(vidíš ho len ty)",
+  boardYou: "ty",
+  boardEmpty: "Zatiaľ tu nikto nie je.",
+  notInClass: "Zatiaľ nie si v triede.",
 };
 
 export type Strings = typeof sk;
