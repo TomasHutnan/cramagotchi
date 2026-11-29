@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { t } from "@/lib/i18n";
 
 /** "ŠTART" calls `POST /api/cats/:id/exam` (TASK7) and opens the graded paper. Locked: a disabled-looking button to the path. */
-export function ExamStart({ catId, unlocked }: { catId: string; unlocked: boolean }) {
+export function ExamStart({ catId, topicId, unlocked }: { catId: string; topicId: string; unlocked: boolean }) {
   const s = t();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -14,7 +14,7 @@ export function ExamStart({ catId, unlocked }: { catId: string; unlocked: boolea
 
   if (!unlocked) {
     return (
-      <Button href="/path" block disabledLook className="text-xl" data-testid="exam-locked">
+      <Button href={`/path/${topicId}`} block disabledLook className="text-xl" data-testid="exam-locked">
         {s.examLocked}
       </Button>
     );
@@ -24,7 +24,7 @@ export function ExamStart({ catId, unlocked }: { catId: string; unlocked: boolea
     if (busy) return;
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/cats/${catId}/exam`, { method: "POST" }).catch(() => null);
+    const res = await fetch(`/api/cats/${catId}/topics/${topicId}/exam`, { method: "POST" }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { checkId?: string } | null;
     if (res?.ok && body?.checkId) {
       router.push(`/check/${body.checkId}`);

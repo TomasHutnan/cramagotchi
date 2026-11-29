@@ -37,7 +37,7 @@ function Disc({
   );
 }
 
-export function PathScreen({ steps, examUnlocked }: { steps: NavStep[]; examUnlocked: boolean }) {
+export function PathScreen({ topicId, steps, examUnlocked }: { topicId: string; steps: NavStep[]; examUnlocked: boolean }) {
   const s = t();
   const [open, setOpen] = useState<string | null>(null);
   const [shaking, setShaking] = useState<string | null>(null);
@@ -125,7 +125,7 @@ export function PathScreen({ steps, examUnlocked }: { steps: NavStep[]; examUnlo
         })}
         <li className="flex justify-center pt-4" data-testid="exam-node" data-unlocked={examUnlocked}>
           {examUnlocked ? (
-            <Link href="/exam" aria-label={s.finalExam}>
+            <Link href={`/exam/${topicId}`} aria-label={s.finalExam}>
               <Disc face="var(--exam-face)" side="var(--exam-side)" width={110}>
                 <SchoolIcon className="size-10 text-exam-side" />
               </Disc>

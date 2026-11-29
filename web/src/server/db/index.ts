@@ -9,7 +9,7 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 const TABLES = [
   "assignments", "slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats", "classes",
 ];

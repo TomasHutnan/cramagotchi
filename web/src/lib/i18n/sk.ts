@@ -18,7 +18,11 @@ export const sk = {
   startTeaching: "Začať učiť",
 
   // 2b. Topics
-  subjects: { biology: "Biológia", programming: "Programovanie" } as Record<string, string>,
+  subjects: { biology: "Biológia", iot: "Internet vecí", programming: "Programovanie" } as Record<string, string>,
+  subjectsTitle: "Predmety",
+  topicsTitle: "Témy",
+  openTopics: (n: number) => (n === 1 ? "1 téma" : n >= 2 && n <= 4 ? `${n} témy` : `${n} tém`),
+  gradeBadge: (grade: number) => `Známka ${grade}`,
   topicStart: "Štart",
   addTopic: "+ Pridaj",
   moreTopics: "Ďalšie témy",

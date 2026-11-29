@@ -143,7 +143,7 @@ export function GradedPaper({ view }: { view: CheckView }) {
               {s.seeMistakes}
             </Button>
           ))}
-        <Link href="/path" className="py-1 text-center text-lg font-extrabold text-outline/70">
+        <Link href={`/path/${view.topicId}`} className="py-1 text-center text-lg font-extrabold text-outline/70">
           {s.toPath}
         </Link>
       </footer>

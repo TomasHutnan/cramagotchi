@@ -121,6 +121,6 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     total: check.total,
     passed: check.passed,
     rows,
-    nextHref: current ? `/step/${current.conceptId}` : "/path",
+    nextHref: current ? `/step/${current.conceptId}` : `/path/${topic.id}`,
   };
 }

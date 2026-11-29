@@ -230,6 +230,11 @@ export function getVisibleTopics(): Topic[] {
     .sort((a, b) => a.subject.localeCompare(b.subject) || (a.order ?? 0) - (b.order ?? 0));
 }
 
+/** A visible topic by id (hidden topics never reach the student UI). */
+export function findTopic(id: string): Topic | undefined {
+  return getVisibleTopics().find((t) => t.id === id);
+}
+
 /** The visible topic a step (concept) belongs to. Concept ids are unique across topics. */
 export function topicOfConcept(conceptId: string): Topic | undefined {
   return getVisibleTopics().find((t) => t.concepts.some((c) => c.id === conceptId));

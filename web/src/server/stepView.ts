@@ -21,6 +21,7 @@ export interface StepSlotView {
 export interface StepView {
   catId: string;
   conceptId: string;
+  topicId: string;
   order: number;
   name: string;
   /** Level wording. */
@@ -54,7 +55,8 @@ export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[
 }
 
 export function getStepView(db: Db, catId: string, conceptId: string): StepView | undefined {
-  const step = findStep(conceptId)?.step;
+  const found = findStep(conceptId);
+  const step = found?.step;
   const cat = repo.getCat(db, catId);
   const progress = repo.getStepProgress(db, catId, conceptId);
   if (!step || !cat || !progress) return undefined;
@@ -66,6 +68,7 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
   return {
     catId,
     conceptId,
+    topicId: found!.topic.id,
     order: step.order,
     name: localize(step.name),
     goal: localize(goalFor(step, stepLevel(cat, step.id))),

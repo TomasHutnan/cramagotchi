@@ -91,3 +91,4 @@ One line per decision. Newest last.
 - TASK7 part 1: recursion.json is hidden: true and its question ids became rq1..rq8, so question ids are unique across all topics.
 - TASK7 part 1: checks store topic_id (default photosynthesis, so the seed's direct inserts keep working). A new cat starts every visible topic at its first step; topic locking (next topic after the first finished exam) is derived in progressView, not stored.
 - TASK7 part 1: gradeFor (game/grade.ts) landed with part 1 because progressView shows the best grade; part 3 stores it on the check.
+- TASK9 part 3: the "+ PRIDAJ" sheet on Topics is gone; coming-soon topics are greyed cards on Témy instead. SCHEMA_VERSION 7 (the dev DB had version 6 without checks.topic_id).

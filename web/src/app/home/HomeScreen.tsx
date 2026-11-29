@@ -48,7 +48,7 @@ export function HomeScreen({ homeLine, petLines, assignment }: { homeLine: strin
             {assignment}
           </p>
         )}
-        <Button href="/topics" block icon={<CapIcon className="size-8" />}>
+        <Button href="/subjects" block icon={<CapIcon className="size-8" />}>
           {s.startTeaching}
         </Button>
       </div>

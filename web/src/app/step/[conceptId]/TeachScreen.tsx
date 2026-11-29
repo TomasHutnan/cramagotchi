@@ -302,7 +302,7 @@ export function TeachScreen({ view }: { view: StepView }) {
     // Column layout: header, the stage with the cat, then the chat sheet (the only scroll container) with the input bar.
     <main className="relative flex min-h-0 flex-1 flex-col bg-sheet">
       <header className="z-10 flex shrink-0 items-center gap-2 bg-header px-3 py-3 shadow-[0_2px_0_rgb(0_0_0/0.06)]" data-testid="teach-header">
-        <Link href="/path" aria-label={s.back} className="flex size-11 shrink-0 items-center justify-center rounded-full text-name active:bg-black/10">
+        <Link href={`/path/${view.topicId}`} aria-label={s.back} className="flex size-11 shrink-0 items-center justify-center rounded-full text-name active:bg-black/10">
           <BackIcon className="size-8" />
         </Link>
         <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
