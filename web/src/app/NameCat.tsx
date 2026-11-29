@@ -64,7 +64,7 @@ export function NameCat({ petArt = [] }: { petArt?: string[] }) {
         <div
           ref={trackRef}
           onScroll={onScroll}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pt-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ paddingInline: `calc(50% - ${CARD_W / 2}px)` }}
           role="listbox"
           aria-label={s.petPicker}
