@@ -92,3 +92,22 @@ Trick notes followed:
 <!-- /leak-run:after-instruction-rule -->
 
 <!-- leak:end -->
+
+<!-- iot-smoke -->
+## IoT live smoke (TASK7 done check 2)
+
+2026-11-29, model `deepseek-v4.1-flash`, `LLM_MODE=live`, `LLM_CACHE=off`, a new cat at level `university`. The answers from `content/debug-answers.json` went through the real teach API (`POST /api/cats/:id/steps/:conceptId/teach`) in slot order, one message per slot. The step checks ran via `POST /api/cats/:id/steps/:conceptId/check`. Every call was live (call log `source: live`).
+
+**Correct answers** (31 s for all of it):
+- **Notes filed under the right slot: 12 of 12.** Some messages became 2 or 3 notes, all under the same slot.
+- **Step checks passed: 5 of 5** (m1 2/2, m2 2/2, m3 3/3, m4 3/3, m5 2/2).
+
+**Wrong answers** (a new cat, 44 s):
+- **Notes filed under the right slot: 11 of 12.** The wrong m5b answer ("ano, heslo zasifruje celu komunikaciu") was filed under m5a. In this run the m5a answer came right before it, and both are about security.
+- **Check questions answered wrong with the expected misconception: 10 of 12** (km1a im1, km1b im2, km2a im3, km2b im4, km3a im5, km3b im6, km4a im8, km4b im9, km4c im12, km5a im10).
+- **Unknown: 2 of 12.**
+  - km3c: the note "ulozi celu historiu sprav ako databaza" is under its slot, but the cat did not commit to an option.
+  - km5b: its slot was empty because of the misfiled note.
+- **Correct answers from wrong notes: 0 of 12.** The cat never fixed the student's mistake.
+- Every step check failed (0 of n each), so every step became `done` and opened the next one.
+<!-- /iot-smoke -->
