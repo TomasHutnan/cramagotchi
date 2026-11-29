@@ -19,7 +19,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={LOCALE} className="h-full antialiased">
-      <body className="min-h-full bg-stone-200">
+      {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla adds cz-shortcut-listen) write attributes on <body>. */}
+      <body className="min-h-full bg-stone-200" suppressHydrationWarning>
         <div className="app-column relative mx-auto flex h-dvh w-full max-w-[440px] flex-col overflow-hidden bg-background shadow-xl">
           {children}
           {process.env.NEXT_PUBLIC_DEBUG_TOOLS === "1" && <DebugMenu />}
