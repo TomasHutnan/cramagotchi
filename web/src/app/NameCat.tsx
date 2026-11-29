@@ -61,6 +61,7 @@ export function NameCat({ petArt = [] }: { petArt?: string[] }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <Stage className="flex min-h-0 flex-1 flex-col justify-end gap-3 pb-4">
+        <Image src="/wordmark.png" alt="Cramagotchi" width={220} height={71} priority className="mx-auto" data-testid="wordmark" />
         <div
           ref={trackRef}
           onScroll={onScroll}

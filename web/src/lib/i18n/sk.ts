@@ -1,6 +1,6 @@
 /** Every student-facing string. The student UI is Slovak only. */
 export const sk = {
-  appName: "Nauč mačku",
+  appName: "Cramagotchi",
   tagline: "Tvoja mačka nevie nič. Nauč ju.",
 
   // 1. Name your cat

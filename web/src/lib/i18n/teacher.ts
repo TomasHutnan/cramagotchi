@@ -1,6 +1,6 @@
 /** Teacher app strings (desktop, Slovak). Kept apart from the student strings in sk.ts. */
 export const teacherSk = {
-  appTitle: "Učiteľ · Nauč mačku",
+  appTitle: "Cramagotchi · Učiteľ",
   simulatedBadge: "simulovaná trieda",
   live: "Naživo",
   liveBadge: "naživo",
