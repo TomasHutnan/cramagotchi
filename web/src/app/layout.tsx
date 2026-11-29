@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource/caveat/500.css";
+import "@fontsource/caveat/700.css";
 import "./globals.css";
 import { LOCALE, t } from "@/lib/i18n";
 
@@ -7,12 +9,17 @@ export const metadata: Metadata = {
   description: t().tagline,
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff8ec" };
 
+/** Student screens are designed for 440 x 956 (iPhone 16 Pro Max); wider windows get a centered 440 px column. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={LOCALE} className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full bg-stone-200">
+        <div className="app-column relative mx-auto flex h-dvh w-full max-w-[440px] flex-col overflow-hidden bg-background shadow-xl">
+          {children}
+        </div>
+      </body>
     </html>
   );
 }

@@ -1,12 +1,11 @@
-import { Cat } from "@/components/Cat";
-import { t } from "@/lib/i18n";
+import { redirect } from "next/navigation";
+import { getCurrentCat } from "@/server/session";
+import { NameCat } from "./NameCat";
 
-export default function Home() {
-  const s = t();
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6">
-      <Cat size={220} />
-      <h1 className="text-3xl font-extrabold">{s.appName}</h1>
-    </main>
-  );
+export const dynamic = "force-dynamic";
+
+/** Screen 1, or straight to the path when this browser already has a cat. */
+export default async function Home() {
+  if (await getCurrentCat()) redirect("/path");
+  return <NameCat />;
 }

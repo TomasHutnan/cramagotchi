@@ -46,7 +46,7 @@ export const sk = {
 
   // 6. Notebook
   notebookTitle: "Mačací zošit",
-  yourWords: (text: string) => `Tvoje slová: „${text}“`,
+  yourWords: (text: string) => `Tvoje slová: '${text}'`,
   lockedPage: "???",
   emptyPage: "Zatiaľ prázdne.",
 

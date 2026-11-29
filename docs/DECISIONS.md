@@ -17,3 +17,11 @@ One line per decision. Newest last.
 - Migration: the LLM mode is logged once on the server (`[llm] LLM_MODE=...`), never shown on screen.
 - Migration: mock teach notes are the student's first sentence; follow-ups rotate by the number of cat replies already in the step.
 - Repo: `PRIVATE-*.md` is git-ignored (pitch notes are marked "do not put in the repo").
+- M1: the current cat id lives in a `catId` cookie (set by `POST /api/cats`), so server pages redirect `/` to `/path` on reload.
+- M1: teach refusal order is locked, pasted, empty, too long; refusals return 422 (403 for a locked step) with the cat's line and store nothing.
+- M1: the 300-character limit is checked in `teach()` (not only in the zod body), so a too-long message gets the dizzy reply.
+- M1: the chat is rebuilt from messages plus notebook entries joined on `source_message_id`; no extra link column for cat replies.
+- M1: passed steps stay tappable on the path (reteach is allowed); locked steps are not links.
+- M1: after a pasted or too-long refusal the field is cleared, so the student restarts in their own words.
+- M1: Caveat comes from `@fontsource/caveat` (served locally, latin-ext), so the app needs no network for fonts.
+- M1: React effects use block bodies; Chrome's `scrollIntoView` now returns a Promise, which crashed React when returned as an effect cleanup.
