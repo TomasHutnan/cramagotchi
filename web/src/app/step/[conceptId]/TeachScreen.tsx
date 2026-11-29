@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Cat, type CatExpression } from "@/components/Cat";
+import { CodeBlock } from "@/components/CodeBlock";
 import { BackIcon, MicIcon, NotebookIcon, SendIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -85,9 +86,9 @@ function SlotDots({ slots }: { slots: StepSlotView[] }) {
   );
 }
 
-function CatBubble({ text, tone = "normal" }: { text: string; tone?: "normal" | "dizzy" }) {
+function CatBubble({ text, tone = "normal", code }: { text: string; tone?: "normal" | "dizzy"; code?: string }) {
   return (
-    <div className="pop-in relative mr-10 self-start">
+    <div className={`pop-in relative self-start ${code ? "mr-0 w-full" : "mr-10"}`}>
       <span className="absolute -left-2 top-3 size-4 rotate-45 border-b-2 border-l-2 border-outline bg-white" aria-hidden />
       <p
         className={`relative rounded-[20px] border-2 border-outline bg-white px-4 py-3 text-lg leading-snug font-bold text-outline ${
@@ -97,9 +98,13 @@ function CatBubble({ text, tone = "normal" }: { text: string; tone?: "normal" | 
       >
         {text}
       </p>
+      {code && <CodeBlock code={code} className="mt-2" />}
     </div>
   );
 }
+
+/** The slot the cat asks now (open or in a follow-up). */
+const askedSlot = (slots: StepSlotView[]) => slots.find((x) => x.status === "open" || x.status === "probing");
 
 export function TeachScreen({ view }: { view: StepView }) {
   const s = t();
@@ -128,6 +133,14 @@ export function TeachScreen({ view }: { view: StepView }) {
   const compact = items.some((i) => i.kind === "student");
 
   const pastedRef = useRef(false);
+  // A code block goes under the cat's bubble only when the question moves to a slot with code.
+  const askedRef = useRef<string | null>(askedSlot(view.slots)?.id ?? null);
+  function codeFor(next: StepSlotView[]): string | undefined {
+    const cur = askedSlot(next);
+    const code = cur && cur.id !== askedRef.current ? cur.code : undefined;
+    askedRef.current = cur?.id ?? null;
+    return code;
+  }
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const micTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -252,6 +265,7 @@ export function TeachScreen({ view }: { view: StepView }) {
       setTimeout(() => setRemindPulse(false), REMIND_PULSE_MS);
     }
     const bubble = ok.lines.join(" ");
+    const code = codeFor(ok.slots);
     if (ok.retracted.length > 0) {
       // The cat crosses out the notes the student took back; they stay visible, struck through.
       const gone = new Set(ok.retracted);
@@ -266,10 +280,10 @@ export function TeachScreen({ view }: { view: StepView }) {
       ]);
       setPhase("gotit");
       await new Promise((r) => setTimeout(r, FOLLOW_UP_DELAY_MS));
-      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: bubble }]);
+      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: bubble, code }]);
       setPhase("curious");
     } else {
-      setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: bubble }]);
+      setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: bubble, code }]);
       setPhase(ok.expression === "gotit" ? "curious" : ok.expression === "idle" ? "idle" : ok.expression);
     }
     // "lost": the cat could not use the message; the text goes back into the input, so one tap sends it again.
@@ -288,7 +302,7 @@ export function TeachScreen({ view }: { view: StepView }) {
     const res = await fetch(`/api/cats/${view.catId}/steps/${view.conceptId}/skip`, { method: "POST" }).catch(() => null);
     const result = res ? ((await res.json().catch(() => null)) as TeachResult | null) : null;
     if (result?.ok) {
-      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: result.lines.join(" ") }]);
+      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: result.lines.join(" "), code: codeFor(result.slots) }]);
       setSlots(result.slots);
       setReady(result.actions.includes("ready"));
       setPhase("curious");
@@ -358,7 +372,7 @@ export function TeachScreen({ view }: { view: StepView }) {
                 </p>
               );
             if (item.kind === "notes") return <NotesStrip key={item.id} notes={item.notes} />;
-            if (item.kind === "cat") return <CatBubble key={item.id} text={item.text} />;
+            if (item.kind === "cat") return <CatBubble key={item.id} text={item.text} code={item.code} />;
             if (item.kind === "refusal") return <CatBubble key={item.id} text={item.text} tone="dizzy" />;
             return (
               <p key={item.id} className="self-start rounded-[20px] border-2 border-outline/30 bg-white px-4 py-3 text-lg text-text-muted">

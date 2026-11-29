@@ -32,6 +32,7 @@ export type TeachRefusal = "empty" | "tooLong" | "pasted" | "locked";
 export interface SlotState {
   id: string;
   status: repo.SlotStatus;
+  code?: string;
 }
 
 /** The reply shape from docs/DIALOGUE.md, plus the stored student message. */
@@ -71,7 +72,7 @@ function refusalLine(r: TeachRefusal, seed: LineSeed): string {
   return pickLine(getCatLines().pools.refusedPaste, seed, "refusedPaste");
 }
 
-const slotStates = (slots: DialogueSlot[]): SlotState[] => slots.map((s) => ({ id: s.id, status: s.status }));
+const slotStates = (slots: DialogueSlot[]): SlotState[] => slots.map((s) => ({ id: s.id, status: s.status, ...(s.code ? { code: s.code } : {}) }));
 
 /** Before the first message of a step, the opening question is stored so the chat history reads in order. */
 export function ensureOpening(db: Db, catId: string, conceptId: string, slots: DialogueSlot[]): void {

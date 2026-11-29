@@ -23,8 +23,8 @@ const fail = (message: string, status = 400) => Response.json({ ok: false, messa
 const Fill = z.enum(["none", "correct", "wrong"]).default("none");
 const Bodies = {
   "new-cat": z.object({ name: z.string().max(30).default("Mica"), level: LevelSchema.default("older") }),
-  "goto-step": z.object({ n: z.number().int().min(1), fill: Fill }),
-  "goto-exam": z.object({ fill: Fill }),
+  "goto-step": z.object({ n: z.number().int().min(1), fill: Fill, topicId: z.string().optional() }),
+  "goto-exam": z.object({ fill: Fill, topicId: z.string().optional() }),
   "set-level": z.object({ level: LevelSchema }),
   inject: z.object({ slotId: z.string().min(1), variant: z.enum(["correct", "wrong"]) }),
   switches: z.object({
@@ -85,12 +85,12 @@ export async function POST(req: Request, ctx: Ctx) {
     }
     case "goto-step": {
       const p = Bodies["goto-step"].safeParse(body);
-      if (!p.success || !goToStep(db, cat.id, p.data.n, p.data.fill)) return fail("bad step number");
+      if (!p.success || !goToStep(db, cat.id, p.data.n, p.data.fill, p.data.topicId)) return fail("bad step number");
       return done(`Done: step ${p.data.n} is current (earlier steps: ${p.data.fill})`, { href: "/path" });
     }
     case "goto-exam": {
       const p = Bodies["goto-exam"].safeParse(body);
-      if (!p.success || !goToExam(db, cat.id, p.data.fill)) return fail("bad fill");
+      if (!p.success || !goToExam(db, cat.id, p.data.fill, p.data.topicId)) return fail("bad fill");
       return done(`Done: all steps passed (filled: ${p.data.fill})`, { href: "/exam" });
     }
     case "set-level": {

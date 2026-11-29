@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Cat } from "@/components/Cat";
+import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { BackIcon, CheckIcon } from "@/components/icons";
@@ -75,6 +76,7 @@ export function ResultSheet({ view }: { view: CheckView }) {
                 <RowBadge status={row.status} />
               </div>
               <p className="text-lg leading-snug font-extrabold text-outline">{row.question}</p>
+              {row.code && <CodeBlock code={row.code} className="mt-2" />}
               {row.thanks && (
                 <p className="mt-1 text-sm text-stone-500" data-testid="thanks">
                   {s.thanksTo(row.thanks)}

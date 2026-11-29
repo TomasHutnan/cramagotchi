@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cat } from "@/components/Cat";
+import { CodeBlock } from "@/components/CodeBlock";
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Stage } from "@/components/ui/Stage";
@@ -94,6 +95,7 @@ export function GradedPaper({ view }: { view: CheckView }) {
                 <p className="text-base leading-snug font-extrabold text-outline">
                   {i + 1}. {row.question}
                 </p>
+                {row.code && <CodeBlock code={row.code} className="mt-2" />}
                 <p className="hand text-[28px]" data-testid="paper-answer">
                   {row.chosen ? `${row.chosen.id}) ${row.chosen.text}` : s.unknownLine}
                 </p>

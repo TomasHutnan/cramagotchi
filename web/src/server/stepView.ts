@@ -11,11 +11,13 @@ import { seedKey } from "./game/lines";
 export type ChatItem =
   | { kind: "student"; id: string; text: string }
   | { kind: "notes"; id: string; notes: { id: string; text: string; active: boolean }[] }
-  | { kind: "cat"; id: string; text: string };
+  | { kind: "cat"; id: string; text: string; code?: string };
 
 export interface StepSlotView {
   id: string;
   status: repo.SlotStatus;
+  /** Program code of the slot question, shown as a code block under the cat's bubble. */
+  code?: string;
 }
 
 export interface StepView {
@@ -39,12 +41,20 @@ export interface StepView {
   chat: ChatItem[];
 }
 
-/** Rebuilds the chat: each student message, then the notes it produced, then the cat's reply. */
-export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[]): ChatItem[] {
+/**
+ * Rebuilds the chat: each student message, then the notes it produced, then the cat's reply.
+ * A cat bubble that moves to a slot with code carries that code (once per slot, not on follow-ups).
+ */
+export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[], slotCode: Map<string, string> = new Map()): ChatItem[] {
   const bySource = new Map<string, repo.NotebookEntry[]>();
   for (const e of entries) bySource.set(e.sourceMessageId, [...(bySource.get(e.sourceMessageId) ?? []), e]);
+  let lastCatSlot: string | null = null;
   return messages.flatMap((m): ChatItem[] => {
-    if (m.role === "cat") return [{ kind: "cat", id: m.id, text: m.text }];
+    if (m.role === "cat") {
+      const code = m.slotId && m.slotId !== lastCatSlot ? slotCode.get(m.slotId) : undefined;
+      lastCatSlot = m.slotId;
+      return [code ? { kind: "cat", id: m.id, text: m.text, code } : { kind: "cat", id: m.id, text: m.text }];
+    }
     const notes = bySource.get(m.id) ?? [];
     const items: ChatItem[] = [{ kind: "student", id: m.id, text: m.text }];
     if (notes.length > 0) {
@@ -64,7 +74,12 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
   const entries = repo.listEntries(db, catId).filter((e) => e.conceptId === conceptId);
   const messages = repo.listStepMessages(db, catId, conceptId);
   const opening = openingLine(slots, getCatLines(), { catKey: seedKey(cat.name), conceptId, messageCount: messages.length });
-  const chat = buildChat(messages, entries);
+  const slotCode = new Map(slots.flatMap((s) => (s.code ? [[s.id, s.code] as const] : [])));
+  const chat = buildChat(messages, entries, slotCode);
+  const openingCode = (() => {
+    const cur = slots.find((s) => s.status === "open" || s.status === "probing");
+    return cur?.code;
+  })();
   return {
     catId,
     conceptId,
@@ -77,9 +92,9 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
     // Debug switch "Skip reading sheet": the sheet does not open by itself.
     sourceSeen: progress.sourceSeen || getSwitches().skipReading,
     activeEntries: entries.filter((e) => e.active).length,
-    slots: slots.map((s) => ({ id: s.id, status: s.status })),
+    slots: slots.map((s) => ({ id: s.id, status: s.status, ...(s.code ? { code: s.code } : {}) })),
     ready: isReady(slots),
     opening,
-    chat: chat.length === 0 ? [{ kind: "cat", id: "opening", text: opening }] : chat,
+    chat: chat.length === 0 ? [{ kind: "cat", id: "opening", text: opening, ...(openingCode ? { code: openingCode } : {}) }] : chat,
   };
 }
