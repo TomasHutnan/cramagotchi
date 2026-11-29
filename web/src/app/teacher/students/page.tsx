@@ -39,7 +39,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const filter = score !== null ? `skúška ${score} z ${data.examTotal}` : risk ? "potrebujú pomoc" : forgetting ? "zabúdajú" : null;
   return (
     <div className="flex max-w-[1180px] flex-col gap-5">
-      <PageTitle sub={`${rows.length} z ${data.students.length} žiakov`}>Žiaci</PageTitle>
+      <div className="flex items-end justify-between">
+        <PageTitle sub={`${rows.length} z ${data.students.length} žiakov`}>Žiaci</PageTitle>
+        <a href="/teacher/export" className="rounded-full bg-primary px-4 py-2 text-sm font-extrabold text-primary-text" data-testid="export">
+          Export známok (CSV)
+        </a>
+      </div>
       {filter && (
         <div className="flex items-center gap-3 text-sm">
           <span className="rounded-full bg-card-head px-3 py-1 font-extrabold">Filter: {filter}</span>
