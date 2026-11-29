@@ -3,6 +3,8 @@ import { teacherSk as s } from "@/lib/i18n/teacher";
 import { localize } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import { teacherClassId } from "@/server/teacher/current";
+import { sendBackCandidates, sendBackStats } from "@/server/teacher/sendBack";
+import { SendBackButton } from "./_components/SendBackButton";
 import { loadClass, misconceptionText, questionIndex, stepLabel } from "@/server/teacher/classData";
 import { ExamHistogram } from "./_components/ExamHistogram";
 import { GradeChart } from "./_components/GradeChart";
@@ -15,6 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function OverviewPage() {
   const data = loadClass(getDb(), await teacherClassId());
   if (!data) return null;
+  const sent = sendBackStats(getDb(), data.info.id);
   const { students, histogram: h, examTotal, steps, topic } = data;
   const live = students.filter((x) => x.live).length;
   const atRisk = students.filter((x) => x.risk).length;
@@ -114,7 +117,15 @@ export default async function OverviewPage() {
                 <td className="pr-4">
                   <FixedOpenBar fixed={m.fixed} open={m.open} />
                 </td>
-                <td className="max-w-[360px] truncate">{m.examples[0] && <Quote>{m.examples[0].text}</Quote>}</td>
+                <td className="max-w-[300px] truncate">{m.examples[0] && <Quote>{m.examples[0].text}</Quote>}</td>
+                <td className="py-2 pl-2">
+                  <SendBackButton
+                    misconceptionId={m.misconceptionId}
+                    pending={sendBackCandidates(data.answers, m.misconceptionId, m.questionIds).length}
+                    sent={sent.get(m.misconceptionId)?.sent ?? 0}
+                    fixed={sent.get(m.misconceptionId)?.fixed ?? 0}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>

@@ -9,9 +9,9 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 const TABLES = [
-  "class_topic_level", "settings", "assignments", "slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats", "classes",
+  "send_backs", "class_topic_level", "settings", "assignments", "slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats", "classes",
 ];
 
 const SCHEMA = `
@@ -117,6 +117,15 @@ CREATE TABLE IF NOT EXISTS class_topic_level (
   topic_id  TEXT NOT NULL,
   level     TEXT NOT NULL,
   PRIMARY KEY (class_id, topic_id)
+);
+
+-- "Pošli späť na opravu" (TASK11 part 4): one row per student sent back.
+CREATE TABLE IF NOT EXISTS send_backs (
+  class_id          TEXT NOT NULL,
+  misconception_id  TEXT NOT NULL,
+  cat_id            TEXT NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
+  concept_id        TEXT NOT NULL,
+  created_at        TEXT NOT NULL
 );
 
 -- App settings, for example the debug clock offset (TASK7 part 4).

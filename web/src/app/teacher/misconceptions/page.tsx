@@ -1,6 +1,8 @@
 import { localize } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import { teacherClassId } from "@/server/teacher/current";
+import { sendBackCandidates, sendBackStats } from "@/server/teacher/sendBack";
+import { SendBackButton } from "../_components/SendBackButton";
 import { loadClass, misconceptionText, questionIndex, stepLabel } from "@/server/teacher/classData";
 import { Card, Chip, FixedOpenBar, PageTitle, Quote, shortDate } from "../_components/ui";
 
@@ -9,6 +11,7 @@ export const dynamic = "force-dynamic";
 /** Every misconception the class taught, sorted by open count; a row expands to every sentence and the questions. */
 export default async function MisconceptionsPage() {
   const data = loadClass(getDb(), await teacherClassId());
+  const sent = data ? sendBackStats(getDb(), data.info.id) : new Map<string, { sent: number; fixed: number }>();
   if (!data) return null;
   const qIndex = questionIndex(data.topic);
   const names = new Map(data.students.map((s) => [s.catId, s]));
@@ -36,6 +39,12 @@ export default async function MisconceptionsPage() {
                 <FixedOpenBar fixed={m.fixed} open={m.open} />
               </summary>
               <div className="flex gap-3 px-9 pt-1">
+                <SendBackButton
+                  misconceptionId={m.misconceptionId}
+                  pending={sendBackCandidates(data.answers, m.misconceptionId, m.questionIds).length}
+                  sent={sent.get(m.misconceptionId)?.sent ?? 0}
+                  fixed={sent.get(m.misconceptionId)?.fixed ?? 0}
+                />
                 <a href={`/teacher/projector/${m.misconceptionId}`} className="rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold text-primary-text" data-testid="projector-link">
                   Spustiť na projektore
                 </a>
