@@ -55,3 +55,4 @@ One line per decision. Newest last.
 - M2: mic support is read with `useSyncExternalStore` instead of setState in an effect (lint rule).
 - TASK3: slots are a fourth step field (order, goal, source, slots: all set or all missing); recursion stays hidden. Level helpers and the slot schema rules live in `content/levels.ts`; `askSimple` has one wording for all levels.
 - TASK3 part 2: slot_progress rows are created lazily (`ensureSlotProgress`, INSERT OR IGNORE) when a step is opened at the cat's level; a `position` column keeps slot order. The embedding column is nullable until part 6 removes embedding calls.
+- TASK3 part 4: one status change per slot per message (two notes for the current slot in one message still only move open to probing). A retraction that crosses something out says the retraction line instead of ack. Confused with no current slot repeats the ready line.
