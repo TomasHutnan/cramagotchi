@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyOverrides, buildClassifyUser, classify, CLASSIFY_SYSTEM, mockClassify, type ClassifyInput } from "@/server/ai/classify";
+import { applyOverrides, buildClassifyUser, classify, CLASSIFY_SYSTEM, mockClassify, modelCopy, type ClassifyInput } from "@/server/ai/classify";
 import { llm } from "@/server/ai/client";
 import { getDemoTopic, localize } from "@/server/content/topics";
 
@@ -23,7 +23,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("deterministic overrides", () => {
   it('a message ending with "?" can never be a claim or retraction', () => {
     const out = applyOverrides({ kind: "claim", notes: [{ slot: "c1a", text: "Rastlina je korene." }], retracts: [] }, withMsg("korene?"));
-    expect(out).toEqual({ kind: "guess", notes: [], retracts: [], overrides: ["? rule: claim to guess"] });
+    expect(out).toEqual({ kind: "guess", notes: [], retracts: [], overrides: ["? rule: claim to guess"], dropped: [] });
     const r = applyOverrides({ kind: "retraction", notes: [{ slot: "c1a", text: "Rastlina neje hlinu." }], retracts: ["n1"] }, withMsg("neje?"));
     expect(r.kind).toBe("guess");
   });
@@ -39,16 +39,33 @@ describe("deterministic overrides", () => {
     expect(out.notes).toEqual([]);
   });
 
-  it("a claim with no valid notes becomes incomplete", () => {
+  it("a claim with no raw notes: incomplete if unfinished, otherwise lost", () => {
     expect(applyOverrides({ kind: "claim", notes: [], retracts: [] }, withMsg("nie")).kind).toBe("incomplete");
-    expect(applyOverrides({ kind: "claim", notes: [{ slot: "c9z", text: "Iný krok." }], retracts: [] }, withMsg("x")).kind).toBe("incomplete");
-    expect(applyOverrides({ kind: "claim", notes: [{ slot: "c1a", text: "Nie" }], retracts: [] }, withMsg("nie")).kind).toBe("incomplete");
+    const long = withMsg("rastlina si jedlo vyrobi sama zo svetla a vody");
+    expect(applyOverrides({ kind: "claim", notes: [], retracts: [] }, long).kind).toBe("lost");
+  });
+
+  it("a claim whose notes were all dropped: repeat, extra or incomplete, with the reason per note", () => {
+    const other = applyOverrides({ kind: "claim", notes: [{ slot: "c9z", text: "Iný krok sem nepatrí." }], retracts: [] }, withMsg("x"));
+    expect(other).toMatchObject({ kind: "extra", dropped: ["notInStep"] });
+    const short = applyOverrides({ kind: "claim", notes: [{ slot: "c1a", text: "Nie" }], retracts: [] }, withMsg("nie"));
+    expect(short).toMatchObject({ kind: "incomplete", dropped: ["tooShort"] });
+    const mixed = applyOverrides({ kind: "claim", notes: [{ slot: "c9z", text: "Iný krok sem nepatrí." }, { slot: "c1a", text: "Nie" }], retracts: [] }, withMsg("nie"));
+    expect(mixed).toMatchObject({ kind: "incomplete", dropped: ["notInStep", "tooShort"] });
+    const input = withMsg("rastlina je hlinu", { notes: [{ id: "id-1", slotId: "c1a", text: "Rastlina je hlinu." }] });
+    const dupAndOther = applyOverrides({ kind: "claim", notes: [{ slot: "c9z", text: "Iný krok sem nepatrí." }, { slot: "c1a", text: "rastlina je hlinu" }], retracts: [] }, input);
+    expect(dupAndOther).toMatchObject({ kind: "repeat", dropped: ["notInStep", "duplicate"] });
+  });
+
+  it("the model says incomplete: kept only when the message looks unfinished, otherwise lost", () => {
+    expect(applyOverrides({ kind: "incomplete", notes: [], retracts: [] }, withMsg("lebo..")).kind).toBe("incomplete");
+    expect(applyOverrides({ kind: "incomplete", notes: [], retracts: [] }, withMsg("rastlina berie jedlo zo vzduchu a z vody")).kind).toBe("lost");
   });
 
   it("notes are tidied, kept wrong, deduplicated against active notes", () => {
     const input = withMsg("je hlinu", { notes: [{ id: "id-1", slotId: "c1a", text: "Rastlina je hlinu." }] });
     const dup = applyOverrides({ kind: "claim", notes: [{ slot: "c1a", text: "rastlina je hlinu" }], retracts: [] }, input);
-    expect(dup.kind).toBe("incomplete");
+    expect(dup.kind).toBe("repeat");
     const fresh = applyOverrides({ kind: "claim", notes: [{ slot: "c1b", text: "rastlina berie jedlo z hliny" }], retracts: [] }, input);
     expect(fresh.notes).toEqual([{ slot: "c1b", text: "Rastlina berie jedlo z hliny." }]);
   });
@@ -120,7 +137,23 @@ describe("mock classifier", () => {
   it("classify() in mock mode applies the overrides and uses temperature 0", async () => {
     const spy = vi.spyOn(llm, "chatJson");
     const out = await classify(withMsg("ano je hlinu cez korene"));
-    expect(out).toEqual({ kind: "claim", notes: [{ slot: "c1a", text: "Ano je hlinu cez korene." }], retracts: [], overrides: [] });
+    expect(out).toEqual({ kind: "claim", notes: [{ slot: "c1a", text: "Ano je hlinu cez korene." }], retracts: [], overrides: [], dropped: [] });
     expect(spy.mock.calls[0][0]).toMatchObject({ kind: "classify", temperature: 0 });
+  });
+});
+
+describe("prompt quoting", () => {
+  it("a message with straight double quotes stays one string in the prompt; the raw text is unchanged", () => {
+    const message = 'pre rastliny je "jedlo" glukoza, ktoru samy tvoria';
+    const user = buildClassifyUser(withMsg(message, { previousCatLine: 'Povedz "to"', notes: [{ id: "x", slotId: "c1a", text: 'Rastlina "neje" hlinu.' }] }));
+    const line = user.split("\n").find((l) => l.startsWith("Student message: "))!;
+    const literal = line.slice("Student message: ".length);
+    // The whole rest of the line is one JSON string: no unescaped quote inside the message.
+    expect(JSON.parse(literal)).toBe(modelCopy(message));
+    expect(literal.slice(1, -1)).not.toMatch(/(^|[^\\])"/);
+    expect(modelCopy(message)).toBe("pre rastliny je 'jedlo' glukoza, ktoru samy tvoria");
+    expect(user).toContain(JSON.stringify('Povedz "to"'));
+    expect(user).toContain(JSON.stringify('Rastlina "neje" hlinu.'));
+    expect(message).toContain('"jedlo"');
   });
 });

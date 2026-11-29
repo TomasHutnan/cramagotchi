@@ -6,9 +6,12 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { llm, parseJsonObject, resetLlmClientForTests } from "@/server/ai/client";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { BAD_OUTPUT_RETRY_LINE, cacheFilePath, llm, parseJsonObject, resetLlmCacheForTests, resetLlmClientForTests } from "@/server/ai/client";
 
-type Reply = { status: number; body: unknown };
+type Reply = { status: number; body: unknown; headers?: Record<string, string> };
 let queue: Reply[] = [];
 let requests: { path: string; body: Record<string, unknown>; headers: http.IncomingHttpHeaders }[] = [];
 let server: http.Server;
@@ -24,7 +27,7 @@ beforeAll(async () => {
     req.on("end", () => {
       requests.push({ path: req.url ?? "", body: data ? JSON.parse(data) : {}, headers: req.headers });
       const next = queue.shift() ?? { status: 500, body: { error: { message: "queue empty" } } };
-      res.writeHead(next.status, { "content-type": "application/json" });
+      res.writeHead(next.status, { "content-type": "application/json", ...next.headers });
       res.end(JSON.stringify(next.body));
     });
   });
@@ -92,6 +95,70 @@ describe("live chat (fake gateway)", () => {
   it("retries once on a wrong JSON shape and accepts the second reply", async () => {
     queue = [chat('{"ok": "yes"}'), chat('{"ok": true}')];
     expect(await llm.chatJson(req)).toEqual({ ok: true });
+  });
+
+  it("retries HTTP 429 (Retry-After 0) and then succeeds", async () => {
+    const limited = { status: 429, body: { error: { message: "slow down" } }, headers: { "retry-after": "0" } };
+    queue = [limited, limited, chat('{"ok": true}')];
+    expect(await llm.chatJson(req)).toEqual({ ok: true });
+    expect(requests).toHaveLength(3);
+  });
+
+  it("gives up after two 429 retries", async () => {
+    const limited = { status: 429, body: { error: { message: "slow down" } }, headers: { "retry-after": "0" } };
+    queue = [limited, limited, limited, chat('{"ok": true}')];
+    await expect(llm.chatJson(req)).rejects.toThrow(/HTTP 429/);
+    expect(requests).toHaveLength(3);
+  });
+
+  it("the second attempt after bad output adds the corrective line", async () => {
+    queue = [chat("not json at all"), chat('{"ok": true}')];
+    expect(await llm.chatJson(req)).toEqual({ ok: true });
+    const users = requests.map((r) => (r.body.messages as { role: string; content: string }[]).find((m) => m.role === "user")!.content);
+    expect(users[0]).toBe("u");
+    expect(users[1]).toBe(`u
+
+${BAD_OUTPUT_RETRY_LINE}`);
+  });
+
+  it("sends max_tokens 2048", async () => {
+    queue = [chat('{"ok": true}')];
+    await llm.chatJson(req);
+    expect(requests[0].body.max_tokens).toBe(2048);
+  });
+
+  it("LLM_CACHE: record saves a live reply, replay answers from it without a request, failures are not cached", async () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "llmcache-")), "llm-cache.json");
+    vi.stubEnv("LLM_CACHE_FILE", file);
+    resetLlmCacheForTests();
+    expect(cacheFilePath()).toBe(file);
+
+    vi.stubEnv("LLM_CACHE", "record");
+    queue = [chat('{"ok": true}')];
+    expect(await llm.chatJson(req)).toEqual({ ok: true });
+    queue = [{ status: 401, body: { error: { message: "bad key" } } }];
+    await expect(llm.chatJson({ ...req, user: "other" })).rejects.toThrow();
+    expect(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")))).toHaveLength(1);
+
+    vi.stubEnv("LLM_CACHE", "replay");
+    resetLlmCacheForTests();
+    requests = [];
+    expect(await llm.chatJson(req)).toEqual({ ok: true });
+    expect(requests).toHaveLength(0);
+
+    // A miss calls live and is saved; an invalid cached entry counts as a miss.
+    queue = [chat('{"ok": false}')];
+    expect(await llm.chatJson({ ...req, user: "new" })).toEqual({ ok: false });
+    expect(requests).toHaveLength(1);
+    const entries = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, { reply: unknown }>;
+    expect(Object.keys(entries)).toHaveLength(2);
+    for (const k of Object.keys(entries)) entries[k].reply = { ok: "broken" };
+    fs.writeFileSync(file, JSON.stringify(entries));
+    resetLlmCacheForTests();
+    queue = [chat('{"ok": true}')];
+    expect(await llm.chatJson(req)).toEqual({ ok: true });
+    expect(requests).toHaveLength(2);
+    resetLlmCacheForTests();
   });
 
   it("normalizes embedding vectors", async () => {

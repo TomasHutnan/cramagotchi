@@ -19,9 +19,10 @@ import {
   type ClientAction,
   type DialogueExpression,
   type DialogueSlot,
-  type MessageKind,
+  type ReplyKind,
 } from "../game/dialogue";
 import { pickLine, type LineSeed } from "../game/lines";
+import { wordCount } from "../game/notes";
 import { classify } from "./classify";
 
 export const MAX_TEACH_CHARS = 300;
@@ -36,7 +37,7 @@ export interface SlotState {
 /** The reply shape from docs/DIALOGUE.md, plus the stored student message. */
 export interface TeachReply {
   ok: true;
-  kind: MessageKind | "skip";
+  kind: ReplyKind | "skip";
   studentMessage: { id: string; text: string } | null;
   notes: { id: string; slotId: string; text: string; sourceMessageId: string }[];
   retracted: string[];
@@ -113,9 +114,10 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
       message: text,
     }, catId);
   } catch (err) {
-    // chatJson already retried. Safe fallback: no notes, the cat asks to finish the thought.
-    console.warn(`[teach] classifier failed, treating as incomplete: ${String(err)}`);
-    classified = { kind: "incomplete", notes: [], retracts: [] };
+    // chatJson already retried. Never "incomplete" here: a long, correct message must not get "A? Dokonči to.".
+    // "lost": no notes, no state change, and the client puts the text back into the input.
+    console.warn(`[teach] classifier failed, treating as lost: ${String(err)}`);
+    classified = { kind: "lost", notes: [], retracts: [] };
   }
 
   const out = respond({
@@ -124,6 +126,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
     notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId })),
     lines: getCatLines(),
     seed: { catId, conceptId, messageCount: history.length },
+    wordCount: wordCount(text),
   });
 
   const stored = db.transaction(() => {

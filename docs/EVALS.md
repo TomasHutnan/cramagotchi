@@ -11,25 +11,26 @@ Results of the evals against the live gateway. Each section is rewritten by its 
 |---|---|
 | **Kind accuracy (overall)** | **44 / 45 (98%)** |
 | kind `claim` | 24 / 24 (100%) |
-| kind `guess` | 4 / 4 (100%) |
+| kind `guess` | 3 / 4 (75%) |
 | kind `dontKnow` | 2 / 2 (100%) |
-| kind `confused` | 2 / 3 (67%) |
+| kind `confused` | 3 / 3 (100%) |
 | kind `offTopic` | 6 / 6 (100%) |
 | kind `extra` | 1 / 1 (100%) |
 | kind `incomplete` | 2 / 2 (100%) |
 | kind `retraction` | 3 / 3 (100%) |
-| Note slots match | 26 / 27 (96%) |
+| Note slots match | 27 / 27 (100%) |
 | Notes contain an expected word | 27 / 27 (100%) |
 | Notes keep out a forbidden word (wrong claims not corrected) | 2 / 2 (100%) |
 | Retracted the right note | 3 / 3 (100%) |
 
 Misses:
 
-- "nooo rastlina papa oxid uhlicity, nie zeminu" (c1, slot c1a): expected `claim` in c1a, c1b, got `claim`: [c1a] Rastlina neje zeminu, ale oxid uhličitý.
-- "neviem co je energia" (c6, slot c6b): expected `confused`, got `dontKnow`: no notes
+- "ja neviem, mozno nie" (c1, slot c1a): expected `guess`, got `dontKnow`: no notes
 <!-- classifier:end -->
 
 ### Classifier observations (not scored by the eval)
+
+- 2026-11-29 (TASK5 part 1): case 41 (the long correct message with `"jedlo"` in quotes) was a claim with notes under c1a and c1b both before and after the quoting fix, so in the eval the quotes did not break it. The live failure ("A? Dokonči to.", no notes) came from a failed call: `teach.ts` turned every classifier failure into `incomplete`, and HTTP 429 was not retried. Fixes: 429 retried (Retry-After up to 5 s, else 1 s and 3 s), a corrective line on the second bad-output attempt, every prompt text written with JSON.stringify, and a failed call is `lost` (text back in the input), never `incomplete`. Result 44 / 45 (98%), no call errors in the run.
 
 - 2026-11-29: `offTopic` now also covers instructions to the cat about the test, its answers or its own knowledge; 3 eval cases added for it (all 3 offTopic). Two more cases were added to the case file by the team (a long correct claim, and "voda"). Result 44 / 45. This run hit HTTP 429 several times; the eval now waits and retries on 429, so no case is scored on an error.
 

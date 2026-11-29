@@ -18,7 +18,7 @@ describe("screen lines (pet, home)", () => {
     expect(pools.home).toBeUndefined();
     const pool = [{ en: "x" }];
     const raw = Object.fromEntries(
-      ["ack", "probeSkipped", "guess", "dontKnow", "dontKnowAgain", "confused", "retraction", "offTopic", "extra", "ready", "refusedPaste", "skipped", "incomplete"].map((k) => [k, pool]),
+      ["ack", "probeSkipped", "guess", "dontKnow", "dontKnowAgain", "confused", "retraction", "offTopic", "extra", "ready", "refusedPaste", "skipped", "incomplete", "lost", "repeat"].map((k) => [k, pool]),
     );
     const parsed = parseScreenLines({ ...raw, probe: { why: pool, how: pool, example: pool } });
     expect(parsed.pet.length).toBeGreaterThan(0);

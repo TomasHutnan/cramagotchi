@@ -5,7 +5,9 @@
  * embeddings are a hashed bag of words (similar words -> similar vectors), so the
  * retrieval gate behaves sensibly offline.
  *
- * Live mode: timeouts (25 s chat, 10 s embeddings), one retry on network errors and 5xx,
+ * Live mode: timeouts (25 s chat, 10 s embeddings, per attempt), one retry on network errors and 5xx,
+ * up to two waits and retries on HTTP 429 (Retry-After up to 5 s, else 1 s then 3 s), a second attempt
+ * with a corrective line after bad output,
  * JSON mode with a fallback for gateways that reject `response_format`, robust JSON parsing,
  * and one log line per call (kind, model, latency, ok or error, cached or live). Never the key, never prompts.
  *
@@ -41,7 +43,7 @@ export const MOCK_EMBED_DIM = 256;
 export const CHAT_TIMEOUT_MS = 25_000;
 export const EMBED_TIMEOUT_MS = 10_000;
 /** A reasoning model can spend its budget thinking and return empty content; keep this generous. */
-export const CHAT_MAX_TOKENS = 1024;
+export const CHAT_MAX_TOKENS = 2048;
 /** Generic client name, so proxies that block unknown clients let us through. No personal data. */
 export const DEFAULT_USER_AGENT = "teach-the-cat/0.1";
 
@@ -77,12 +79,31 @@ export function getOpenAI(): OpenAI {
   return openaiClient;
 }
 
-/** Network failures and 5xx are worth one retry; 4xx are not (wrong key, model or request). */
+/** Network failures and 5xx are worth one retry; other 4xx are not (wrong key, model or request). 429 has its own rule. */
 export function isRetryable(err: unknown): boolean {
   if (err instanceof APIConnectionError) return true;
   if (err instanceof APIError) return typeof err.status === "number" && err.status >= 500;
   return false;
 }
+
+/** HTTP 429 from the shared gateway: wait and retry, at most twice. */
+export const RATE_LIMIT_RETRIES = 2;
+/** Waits when Retry-After is missing or longer than 5 s: 1 s, then 3 s. */
+export const RATE_LIMIT_WAITS_MS = [1000, 3000];
+const MAX_RETRY_AFTER_S = 5;
+
+function isRateLimited(err: unknown): err is APIError {
+  return err instanceof APIError && err.status === 429;
+}
+
+/** Retry-After in ms when it is a number of seconds between 0 and 5; otherwise undefined. */
+function retryAfterMs(err: APIError): number | undefined {
+  const raw = (err.headers as Headers | undefined)?.get?.("retry-after");
+  const seconds = raw == null || raw.trim() === "" ? NaN : Number(raw);
+  return Number.isFinite(seconds) && seconds >= 0 && seconds <= MAX_RETRY_AFTER_S ? seconds * 1000 : undefined;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function isResponseFormatRejected(err: unknown): boolean {
   return err instanceof APIError && err.status === 400 && /response_format|json_object/i.test(String(err.message));
@@ -95,12 +116,27 @@ export function describeError(err: unknown): string {
   return err instanceof Error ? err.message.slice(0, 120) : String(err).slice(0, 120);
 }
 
+/** One retry for network errors and 5xx; up to two waits and retries for 429. Each attempt keeps its own timeout. */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (err) {
-    if (!isRetryable(err)) throw err;
-    return fn();
+  let transient = 0;
+  let limited = 0;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (isRateLimited(err) && limited < RATE_LIMIT_RETRIES) {
+        const wait = retryAfterMs(err) ?? RATE_LIMIT_WAITS_MS[limited];
+        limited++;
+        log(`HTTP 429, waiting ${wait} ms (retry ${limited} of ${RATE_LIMIT_RETRIES})`);
+        await sleep(wait);
+        continue;
+      }
+      if (isRetryable(err) && transient < 1) {
+        transient++;
+        continue;
+      }
+      throw err;
+    }
   }
 }
 
@@ -159,6 +195,9 @@ export async function rawChat(system: string, user: string, temperature: number)
   }
   return res.choices[0]?.message?.content ?? "";
 }
+
+/** Added to the user message on the second attempt after bad output (not JSON, wrong shape, empty). */
+export const BAD_OUTPUT_RETRY_LINE = "Your previous reply was not valid JSON in the required shape. Reply again with JSON only.";
 
 /** The LLM mode in effect: the debug override first (TASK4), then LLM_MODE. */
 export function effectiveLlmMode(): LlmMode {
@@ -244,7 +283,11 @@ async function chatJson<T>(req: ChatJsonRequest<T>): Promise<T> {
   for (let attempt = 1; attempt <= 2; attempt++) {
     const attemptStarted = Date.now();
     try {
-      const content = await rawChat(req.system, req.user, req.temperature);
+      // With temperature 0 the same request usually gives the same bad reply, so the second attempt says what was wrong.
+      const user = attempt === 1 ? req.user : `${req.user}
+
+${BAD_OUTPUT_RETRY_LINE}`;
+      const content = await rawChat(req.system, user, req.temperature);
       if (content.trim() === "") throw new Error("empty content (reasoning used the token budget?)");
       const raw = parseJsonObject(content);
       const parsed = req.schema.safeParse(raw);

@@ -5,8 +5,8 @@
  */
 import { z } from "zod";
 import type { Level } from "../content/topics";
-import { MESSAGE_KINDS, type ClassifiedMessage, type ClassifiedNote, type MessageKind } from "../game/dialogue";
-import { isDontKnow, isNoClaim, MAX_NOTES_PER_MESSAGE, MIN_NOTE_CHARS, noteKey, stripFiller, tidyNote } from "../game/notes";
+import { MESSAGE_KINDS, type ClassifiedMessage, type ClassifiedNote, type MessageKind, type ReplyKind } from "../game/dialogue";
+import { isDontKnow, isNoClaim, looksUnfinished, MAX_NOTES_PER_MESSAGE, MIN_NOTE_CHARS, noteKey, stripFiller, tidyNote } from "../game/notes";
 import type { CallTrace } from "./callLog";
 import { llm } from "./client";
 
@@ -99,20 +99,30 @@ function aliases(notes: ClassifyNote[]): Map<string, string> {
   return new Map(notes.map((n, i) => [`n${i + 1}`, n.id]));
 }
 
+/**
+ * The model's copy of the student message: straight double quotes become ' so a quoted word ("jedlo")
+ * never looks like the end of the message. The stored raw message is not changed.
+ */
+export function modelCopy(message: string): string {
+  return message.replace(/"/g, "'");
+}
+
+/** Every text is written with JSON.stringify, so quotes inside a text never end it early. */
 export function buildClassifyUser(input: ClassifyInput): string {
   const alias = [...aliases(input.notes).keys()];
+  const q = (s: string) => JSON.stringify(s);
   const mark = (s: ClassifySlot) => (s.current ? (s.probing ? " (current; the cat asked a follow-up about it)" : " (current)") : "");
-  const slots = input.slots.map((s) => `- ${s.id}${mark(s)}: "${s.ask}"`).join("\n");
+  const slots = input.slots.map((s) => `- ${s.id}${mark(s)}: ${q(s.ask)}`).join("\n");
   const notes =
     input.notes.length === 0
       ? "(none)"
-      : input.notes.map((n, i) => `- ${alias[i]} (${n.slotId ?? "-"}): "${n.text}"`).join("\n");
+      : input.notes.map((n, i) => `- ${alias[i]} (${n.slotId ?? "-"}): ${q(n.text)}`).join("\n");
   return [
     `Level: ${input.level}`,
     `Step questions:\n${slots}`,
-    `The cat's last line: ${input.previousCatLine ? `"${input.previousCatLine}"` : "(none)"}`,
+    `The cat's last line: ${input.previousCatLine ? q(input.previousCatLine) : "(none)"}`,
     `Existing notes:\n${notes}`,
-    `Student message: "${input.message}"`,
+    `Student message: ${q(modelCopy(input.message))}`,
   ].join("\n\n");
 }
 
@@ -164,27 +174,46 @@ export function mockClassify(input: ClassifyInput): ClassifierOutput {
 
 // ---- deterministic overrides ----
 
+/** Why a raw note was not stored. */
+export type DropReason = "notInStep" | "tooShort" | "duplicate";
+
 /**
- * Code rules after the classifier:
+ * Code rules after the classifier (docs/DIALOGUE.md, "Code rules after the classifier"):
  * - a message ending with "?" can never be a claim or retraction: it becomes a guess, notes dropped;
+ * - the model says incomplete: kept only if the message looks unfinished, otherwise lost;
  * - notes are kept only for claim and retraction, only for slots of this step, tidied, deduplicated
- *   against the step's active notes, at most 3;
- * - retract aliases are mapped back to note ids; unknown ones are dropped;
- * - a claim with no valid notes becomes incomplete.
+ *   against the step's active notes, at most 3; each dropped note records why;
+ * - a claim with no raw notes: incomplete if the message looks unfinished, otherwise lost;
+ * - a claim whose notes were all dropped: repeat if one was a duplicate, extra if all were for slots
+ *   outside this step, otherwise incomplete;
+ * - retract aliases are mapped back to note ids; unknown ones are dropped.
  */
 export interface OverriddenMessage extends ClassifiedMessage {
   /** Which code rules changed the model output, for the debug menu. */
   overrides: string[];
+  /** One entry per raw note that was not stored. */
+  dropped: DropReason[];
 }
 
 export function applyOverrides(raw: ClassifierOutput, input: ClassifyInput): OverriddenMessage {
   const overrides: string[] = [];
-  let kind: MessageKind = raw.kind;
+  const dropped: DropReason[] = [];
+  const out = (kind: ReplyKind, notes: ClassifiedNote[] = [], retracts: string[] = []): OverriddenMessage => ({ kind, notes, retracts, overrides, dropped });
+  const unfinished = looksUnfinished(input.message);
+  let kind: ReplyKind = raw.kind;
   if (input.message.trim().endsWith("?") && (kind === "claim" || kind === "retraction")) {
     overrides.push(`? rule: ${kind} to guess`);
     kind = "guess";
   }
-  if (kind !== "claim" && kind !== "retraction") return { kind, notes: [], retracts: [], overrides };
+  if (kind === "incomplete" && !unfinished) {
+    overrides.push("incomplete, but the message looks finished: lost");
+    return out("lost");
+  }
+  if (kind !== "claim" && kind !== "retraction") return out(kind);
+  if (kind === "claim" && raw.notes.length === 0) {
+    overrides.push(`claim without notes: ${unfinished ? "incomplete" : "lost"}`);
+    return out(unfinished ? "incomplete" : "lost");
+  }
 
   const map = aliases(input.notes);
   const realIds = new Set(input.notes.map((n) => n.id));
@@ -199,31 +228,36 @@ export function applyOverrides(raw: ClassifierOutput, input: ClassifyInput): Ove
   const retracted = new Set(retracts);
   const seen = new Set(input.notes.filter((n) => !retracted.has(n.id)).map((n) => noteKey(n.text)));
   const notes: ClassifiedNote[] = [];
+  const drop = (reason: DropReason, line: string) => {
+    dropped.push(reason);
+    overrides.push(line);
+  };
   for (const n of raw.notes) {
+    if (notes.length === MAX_NOTES_PER_MESSAGE) break;
     if (!slotIds.has(n.slot)) {
-      overrides.push(`note dropped: slot "${n.slot}" is not in this step`);
+      drop("notInStep", `note dropped: slot "${n.slot}" is not in this step`);
       continue;
     }
     const text = tidyNote(n.text);
     if (text.length < MIN_NOTE_CHARS) {
-      overrides.push("note dropped: too short");
+      drop("tooShort", "note dropped: too short");
       continue;
     }
     const key = noteKey(text);
     if (seen.has(key)) {
-      overrides.push("note dropped: duplicate");
+      drop("duplicate", "note dropped: duplicate");
       continue;
     }
     seen.add(key);
     notes.push({ slot: n.slot, text });
-    if (notes.length === MAX_NOTES_PER_MESSAGE) break;
   }
 
   if (kind === "claim" && notes.length === 0) {
-    overrides.push("claim without notes to incomplete");
-    return { kind: "incomplete", notes: [], retracts: [], overrides };
+    const next: ReplyKind = dropped.includes("duplicate") ? "repeat" : dropped.every((d) => d === "notInStep") ? "extra" : "incomplete";
+    overrides.push(`claim, every note dropped: ${next}`);
+    return out(next);
   }
-  return { kind, notes, retracts: kind === "retraction" ? retracts : [], overrides };
+  return out(kind, notes, kind === "retraction" ? retracts : []);
 }
 
 /** The raw classifier output (live or mock), before the overrides. Used by the eval. */

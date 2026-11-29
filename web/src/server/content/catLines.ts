@@ -22,6 +22,8 @@ export const CatLinesSchema = z.object({
   refusedPaste: Pool,
   skipped: Pool,
   incomplete: Pool,
+  lost: Pool,
+  repeat: Pool,
   // Screen lines for Home (TASK6): optional, so the dialogue code never depends on them.
   pet: Pool.optional(),
   home: z.object({ new: LocalizedText, inProgress: LocalizedText, ready: LocalizedText, done: LocalizedText }).optional(),

@@ -8,9 +8,14 @@ import { fillLine, pickLine, type LineSeed } from "./lines";
 
 export const MESSAGE_KINDS = ["claim", "extra", "guess", "dontKnow", "confused", "incomplete", "retraction", "offTopic"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+/** The model labels with MESSAGE_KINDS only; code adds lost and repeat (docs/DIALOGUE.md). Stored in messages.kind. */
+export const REPLY_KINDS = [...MESSAGE_KINDS, "lost", "repeat"] as const;
+export type ReplyKind = (typeof REPLY_KINDS)[number];
+/** The probe rule: only a short answer (at most this many words) for one slot is probed. */
+export const PROBE_MAX_WORDS = 8;
 export type SlotStatus = "open" | "probing" | "answered" | "skipped";
 export type DialogueExpression = "gotit" | "curious" | "thinking" | "idle";
-export type ClientAction = "pulseRemind" | "offerSkip" | "ready";
+export type ClientAction = "pulseRemind" | "offerSkip" | "ready" | "refill";
 
 export interface DialogueSlot {
   id: string;
@@ -30,7 +35,7 @@ export interface ClassifiedNote {
 
 /** The classifier output after the deterministic overrides and notes.ts. */
 export interface ClassifiedMessage {
-  kind: MessageKind;
+  kind: ReplyKind;
   notes: ClassifiedNote[];
   retracts: string[];
 }
@@ -47,11 +52,13 @@ export interface DialogueInput {
   notes: ActiveNote[];
   lines: CatLines;
   seed: LineSeed;
+  /** Words in the student message (probe rule). Missing counts as a short message. */
+  wordCount?: number;
 }
 
 export interface DialogueOutput {
   /** The kind after the machine's own checks (a claim without valid notes is incomplete). */
-  kind: MessageKind;
+  kind: ReplyKind;
   slots: DialogueSlot[];
   store: ClassifiedNote[];
   retract: string[];
@@ -102,13 +109,18 @@ function withReady(actions: ClientAction[], slots: DialogueSlot[]): ClientAction
   return isReady(slots) && !actions.includes("ready") ? [...actions, "ready"] : actions;
 }
 
-/** Applies stored notes to the slots, per the "Claims" rules. Each touched slot changes once per message. */
-function applyNotes(slots: DialogueSlot[], notes: ClassifiedNote[]): DialogueSlot[] {
+/**
+ * Applies stored notes to the slots, per the "Claims" rules. Each touched slot changes once per message.
+ * The current open slot with a probe is probed only when the message gave notes for exactly one slot and
+ * has at most 8 words: a long or multi-slot answer already explains itself.
+ */
+function applyNotes(slots: DialogueSlot[], notes: ClassifiedNote[], wordCount: number): DialogueSlot[] {
   const cur = currentSlot(slots);
   const touched = new Set(notes.map((n) => n.slot));
+  const probe = touched.size === 1 && wordCount <= PROBE_MAX_WORDS;
   return slots.map((s) => {
     if (!touched.has(s.id)) return s;
-    if (cur && s.id === cur.id && s.status === "open" && s.probe) return { ...s, status: "probing" };
+    if (probe && cur && s.id === cur.id && s.status === "open" && s.probe) return { ...s, status: "probing" };
     return { ...s, status: "answered" };
   });
 }
@@ -122,7 +134,8 @@ export function respond(input: DialogueInput): DialogueOutput {
   const slotIds = new Set(slots.map((s) => s.id));
   const validNotes = message.notes.filter((n) => slotIds.has(n.slot));
 
-  let kind: MessageKind = message.kind;
+  const wordCount = input.wordCount ?? 0;
+  let kind: ReplyKind = message.kind;
   if (kind === "claim" && validNotes.length === 0) kind = "incomplete";
 
   const result = (
@@ -142,7 +155,7 @@ export function respond(input: DialogueInput): DialogueOutput {
 
   switch (kind) {
     case "claim": {
-      slots = applyNotes(slots, validNotes);
+      slots = applyNotes(slots, validNotes, wordCount);
       say.pool("ack").next(slots);
       return result("gotit", [], validNotes);
     }
@@ -162,7 +175,7 @@ export function respond(input: DialogueInput): DialogueOutput {
       slots = slots.map((s) =>
         hit.has(s.id) && !newSlots.has(s.id) && !remaining.some((n) => n.slotId === s.id) ? { ...s, status: "open" } : s,
       );
-      slots = applyNotes(slots, validNotes);
+      slots = applyNotes(slots, validNotes, wordCount);
       if (retract.length > 0) say.pool("retraction");
       else say.pool("ack");
       say.next(slots);
@@ -180,6 +193,15 @@ export function respond(input: DialogueInput): DialogueOutput {
     case "incomplete":
       say.pool("incomplete");
       return result("curious");
+
+    case "lost":
+      // Nothing usable came back (or the call failed): no state change, the text goes back into the input.
+      say.pool("lost");
+      return result("thinking", ["refill"]);
+
+    case "repeat":
+      say.pool("repeat").next(slots);
+      return result("gotit");
 
     case "offTopic":
       say.pool("offTopic").next(slots);

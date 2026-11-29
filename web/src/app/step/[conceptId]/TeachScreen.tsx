@@ -266,6 +266,8 @@ export function TeachScreen({ view }: { view: StepView }) {
       setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: bubble }]);
       setPhase(ok.expression === "gotit" ? "curious" : ok.expression === "idle" ? "idle" : ok.expression);
     }
+    // "lost": the cat could not use the message; the text goes back into the input, so one tap sends it again.
+    if (ok.actions.includes("refill")) setText(message);
     setSlots(ok.slots);
     setOfferSkip(ok.actions.includes("offerSkip"));
     setReady(ok.actions.includes("ready"));

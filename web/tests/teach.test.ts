@@ -92,12 +92,23 @@ describe("teach: stored data", () => {
     expect(getStepView(db, young, "c1")!.opening).toBe("Papá rastlina hlinu z kvetináča?");
   });
 
-  it("a failed classifier stores no notes and asks to finish", async () => {
+  it("a failed classifier is lost: no notes, no state change, the text goes back into the input", async () => {
     vi.spyOn(llm, "chatJson").mockRejectedValue(new Error("LLM call failed"));
     vi.spyOn(console, "warn").mockImplementation(() => {});
+    const before = statuses();
     const res = await ok(WRONG);
-    expect(res).toMatchObject({ kind: "incomplete", notes: [] });
-    expect(lines.pools.incomplete).toContain(res.lines[0]);
+    expect(res).toMatchObject({ kind: "lost", notes: [], expression: "thinking", actions: ["refill"] });
+    expect(lines.pools.lost).toContain(res.lines[0]);
+    expect(lines.pools.incomplete).not.toContain(res.lines[0]);
+    expect(statuses()).toEqual(before);
+    expect(repo.getMessage(db, res.studentMessage!.id)?.kind).toBe("lost");
+  });
+
+  it("a claim the step already has is a repeat", async () => {
+    await ok("Rastlina neje hlinu, vyrába si jedlo sama zo svetla.");
+    const res = await ok("Rastlina neje hlinu, vyrába si jedlo sama zo svetla.");
+    expect(res).toMatchObject({ kind: "repeat", notes: [], expression: "gotit" });
+    expect(lines.pools.repeat).toContain(res.lines[0]);
   });
 
   it("the classifier never sees the source, descriptions, exam questions or keys", async () => {

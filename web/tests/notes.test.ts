@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finalizeNotes, isDontKnow, isNoClaim, noteKey, stripFiller, tidyNote } from "@/server/game/notes";
+import { finalizeNotes, isDontKnow, isNoClaim, looksUnfinished, noteKey, stripFiller, tidyNote, wordCount } from "@/server/game/notes";
 
 describe("tidyNote", () => {
   it("trims, capitalizes and adds a period", () => {
@@ -67,5 +67,28 @@ describe("stripFiller", () => {
   });
   it("keeps 'nie' (negation changes the meaning)", () => {
     expect(stripFiller("rastlina nie je hlinu")).toBe("rastlina nie je hlinu");
+  });
+});
+
+describe("looksUnfinished", () => {
+  it("at most 3 words", () => {
+    expect(looksUnfinished("lebo")).toBe(true);
+    expect(looksUnfinished("rastlina neje hlinu")).toBe(true);
+    expect(looksUnfinished("rastlina hlinu vôbec neje")).toBe(false);
+  });
+  it("ends with .., …, comma or dash", () => {
+    for (const end of ["..", "…", ",", "-"]) expect(looksUnfinished(`rastlina berie jedlo zo vzduchu${end}`)).toBe(true);
+    expect(looksUnfinished("rastlina berie jedlo zo vzduchu.")).toBe(false);
+  });
+  it("the last word is a connector", () => {
+    for (const w of ["lebo", "pretože", "a", "ale", "že", "keď", "aby", "alebo", "takže", "ktorý", "ktorá", "ktoré", "potom", "napríklad"]) {
+      expect(looksUnfinished(`rastlina neje hlinu ${w}`)).toBe(true);
+    }
+    expect(looksUnfinished("rastlina neje hlinu, vyrába si jedlo sama")).toBe(false);
+  });
+  it("the long case 41 message is finished", () => {
+    const msg = 'nie, rastline hlinu ne je. pre rastliny je "jedlo" glukoza, ktoru samy tvoria pomocou fotosyntezy, kde premienaju slnecne luce a oxid uhlicity z ovzdusia a vody na svoje jedlo';
+    expect(looksUnfinished(msg)).toBe(false);
+    expect(wordCount(msg)).toBeGreaterThan(8);
   });
 });

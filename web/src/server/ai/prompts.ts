@@ -18,14 +18,15 @@ export interface AnswerNote {
   text: string;
 }
 
+/** Options and notes are written with JSON.stringify, so a quote inside a note never ends it early. */
 export function buildAnswerUser(question: string, options: { id: string; text: string }[], notes: AnswerNote[]): string {
   return [
     `Question: ${question}`,
     "",
     "Options:",
-    ...options.map((o) => `${o.id}) ${o.text}`),
+    ...options.map((o) => `${o.id}) ${JSON.stringify(o.text)}`),
     "",
     "Your notebook notes:",
-    ...notes.map((n) => `[${n.id}] ${n.text}`),
+    ...notes.map((n) => `[${n.id}] ${JSON.stringify(n.text)}`),
   ].join("\n");
 }

@@ -102,3 +102,27 @@ export function stripFiller(text: string): string {
     .replace(/^[\s,.!]+/, "")
     .trim();
 }
+
+// ---- unfinished messages ----
+
+/** Connectors that leave a sentence hanging when they are the last word. */
+const TRAILING_CONNECTORS = new Set([
+  "lebo", "pretože", "a", "ale", "že", "keď", "aby", "alebo", "takže", "ktorý", "ktorá", "ktoré", "potom", "napríklad",
+]);
+
+/**
+ * Code rule (docs/DIALOGUE.md): a message looks unfinished when it has at most 3 words, ends with "..", "…",
+ * "," or "-", or its last word is a connector. Only such a message may get "A? Dokonči to."
+ */
+export function looksUnfinished(text: string): boolean {
+  const trimmed = text.trim();
+  if (/(\.\.|…|,|-)$/.test(trimmed)) return true;
+  const w = words(trimmed);
+  if (w.length <= 3) return true;
+  return TRAILING_CONNECTORS.has(w[w.length - 1]);
+}
+
+/** Words in a message, for the probe rule (at most 8 words). */
+export function wordCount(text: string): number {
+  return words(text).length;
+}

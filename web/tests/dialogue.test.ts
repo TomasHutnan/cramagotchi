@@ -17,7 +17,7 @@ const lines: CatLines = {
   pools: {
     ack: P("ACK"), probeSkipped: P("PSKIP"), guess: P("GUESS"), dontKnow: P("DK"), dontKnowAgain: P("DK2"),
     confused: P("CONF"), retraction: P("RETR"), offTopic: P("OFF"), extra: P("EXTRA"), ready: P("READY"),
-    refusedPaste: P("PASTE"), skipped: P("SKIP"), incomplete: P("INC"),
+    refusedPaste: P("PASTE"), skipped: P("SKIP"), incomplete: P("INC"), lost: P("LOST"), repeat: P("REPEAT"),
   },
   probes: { why: P("WHY"), how: P("HOW"), example: P("EX") },
 };
@@ -62,9 +62,29 @@ describe("claims and probes", () => {
   });
 
   it("claim on a non-current slot → that slot answered, the current one keeps going", () => {
-    const out = run(slots(), msg("claim", [{ slot: "c1a", text: "A." }, { slot: "c1b", text: "B." }]));
-    expect(status(out.slots)).toEqual(["probing", "answered", "open"]);
+    const out = run(slots(), msg("claim", [{ slot: "c1b", text: "B." }]));
+    expect(status(out.slots)).toEqual(["open", "answered", "open"]);
+    expect(out.lines).toEqual(["ACK", "ASK-A"]);
+  });
+
+  it("probe rule: a short one-slot answer is probed", () => {
+    const out = respond({ slots: slots(), message: msg("claim", [{ slot: "c1a", text: "Rastlina neje hlinu." }]), notes: [], lines, seed, wordCount: 3 });
+    expect(status(out.slots)).toEqual(["probing", "open", "open"]);
     expect(out.lines).toEqual(["ACK", "WHY"]);
+  });
+
+  it("probe rule: an answer with notes for two slots is not probed (case 41)", () => {
+    const notes = [{ slot: "c1a", text: "Rastlina neje hlinu." }, { slot: "c1b", text: "Rastlina si vyrába jedlo fotosyntézou." }];
+    const out = respond({ slots: slots(), message: msg("claim", notes), notes: [], lines, seed, wordCount: 30 });
+    expect(status(out.slots)).toEqual(["answered", "answered", "open"]);
+    expect(out.lines).toEqual(["ACK", "ASK-C"]);
+  });
+
+  it("probe rule: a one-slot answer longer than 8 words is not probed", () => {
+    const out = respond({ slots: slots(), message: msg("claim", [{ slot: "c1a", text: "A." }]), notes: [], lines, seed, wordCount: 9 });
+    expect(status(out.slots)).toEqual(["answered", "open", "open"]);
+    const eight = respond({ slots: slots(), message: msg("claim", [{ slot: "c1a", text: "A." }]), notes: [], lines, seed, wordCount: 8 });
+    expect(status(eight.slots)).toEqual(["probing", "open", "open"]);
   });
 
   it("notes for slots outside the step are dropped; nothing left → incomplete", () => {
@@ -77,6 +97,20 @@ describe("claims and probes", () => {
 });
 
 describe("other kinds", () => {
+  it("lost: the lost line, thinking, refill, no state change", () => {
+    const out = run(slots(), msg("lost"));
+    expect(out).toMatchObject({ kind: "lost", lines: ["LOST"], expression: "thinking", actions: ["refill"], store: [] });
+    expect(out.slots).toEqual(slots());
+  });
+
+  it("repeat: the repeat line, then the current question (or ready), gotit, no state change", () => {
+    const out = run(slots(), msg("repeat"));
+    expect(out).toMatchObject({ kind: "repeat", lines: ["REPEAT", "ASK-A"], expression: "gotit", store: [] });
+    expect(out.slots).toEqual(slots());
+    const done = slots().map((s) => ({ ...s, status: "answered" as const }));
+    expect(run(done, msg("repeat")).lines).toEqual(["REPEAT", "READY"]);
+  });
+
   it("extra: no notes, extra + current ask", () => {
     expect(run(slots(), msg("extra"))).toMatchObject({ lines: ["EXTRA", "ASK-A"], store: [], expression: "curious" });
   });

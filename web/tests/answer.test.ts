@@ -105,7 +105,7 @@ describe("citation validation", () => {
     expect(req.system).toBe(ANSWER_SYSTEM);
     expect(req.user).not.toContain(localize(getSteps(topic)[0].source));
     expect(req.user).not.toMatch(/answer|správn/i);
-    expect(req.user).toContain("[n1] Rastlina berie jedlo z hliny cez korene.");
+    expect(req.user).toContain(`[n1] "Rastlina berie jedlo z hliny cez korene."`);
   });
 });
 
