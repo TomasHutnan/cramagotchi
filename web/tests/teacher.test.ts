@@ -94,4 +94,48 @@ describe("loadClass", () => {
     expect(c.activity.reduce((a, d) => a + d.count, 0)).toBeGreaterThan(50);
     expect(c.questionStats.find((q) => q.questionId === "k1a")!.students).toBe(23); // every simulated student who checked step 1, and no Lea
   });
+
+  it("grades: best grade per student, attempts, the distribution and done steps", () => {
+    seedDemo(db);
+    const c = loadClass(db)!;
+    const withExam = c.students.filter((s) => s.exam);
+    expect(c.grades.n).toBe(withExam.length);
+    expect(c.grades.counts.reduce((a, b) => a + b, 0)).toBe(17);
+    for (const s of withExam) {
+      expect(s.examAttempts).toBeGreaterThan(0);
+      expect(s.bestGrade).toBeGreaterThanOrEqual(1);
+      expect(s.finished).toBe(true);
+    }
+    expect(c.students.filter((s) => !s.exam).every((s) => s.bestGrade === null && s.examAttempts === 0)).toBe(true);
+    const done = c.students.reduce((a, s) => a + s.doneSteps, 0);
+    expect(done).toBe(db.prepare("SELECT COUNT(*) AS n FROM step_progress p JOIN cats k ON k.id = p.cat_id WHERE k.class_id = '8b' AND p.status = 'done'").pluck().get());
+    expect(done).toBeGreaterThan(0);
+    // A retake: the best grade counts, the attempts go up.
+    const s = withExam[0];
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, score, total, passed) VALUES ('retake', ?, 'exam', NULL, 'photosynthesis', 1, 8, 8, 1)").run(s.catId);
+    const again = loadClass(db)!.students.find((x) => x.catId === s.catId)!;
+    expect(again).toMatchObject({ bestGrade: 1, examAttempts: s.examAttempts + 1 });
+  });
+
+  it("Na zajtra: a wrong answer on a step that stayed done is an open misconception", () => {
+    seedDemo(db);
+    const c = loadClass(db)!;
+    const doneCells = c.students.flatMap((s) => s.coverage.cells.filter((x) => x.state === "done").map((x) => ({ catId: s.catId, conceptId: x.conceptId })));
+    expect(doneCells.length).toBeGreaterThan(0);
+    let checked = 0;
+    for (const d of doneCells) {
+      const wrong = c.answers.filter((a) => a.catId === d.catId && a.conceptId === d.conceptId && a.kind === "step" && !a.correct && a.misconceptionId);
+      for (const a of wrong) {
+        const m = c.misconceptions.find((x) => x.misconceptionId === a.misconceptionId)!;
+        const later = c.answers.filter((x) => x.catId === d.catId && x.questionId === a.questionId && x.at > a.at);
+        if (later.length === 0 || !later[later.length - 1].correct) {
+          expect(m.students.find((x) => x.catId === d.catId)!.fixed).toBe(false);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    const openIds = new Set(c.misconceptions.filter((m) => m.open > 0).map((m) => m.misconceptionId));
+    for (const f of c.forTomorrow) expect(openIds.has(f.misconceptionId)).toBe(true);
+  });
 });

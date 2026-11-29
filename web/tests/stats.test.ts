@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activity, atRisk, coverage, forTomorrow, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
+  activity, atRisk, coverage, forTomorrow, gradeDistribution, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
   type AnswerRow, type NoteRow,
 } from "@/server/game/stats";
 
@@ -128,6 +128,22 @@ describe("coverage", () => {
   });
   it("empty", () => {
     expect(coverage([], ["c1"])).toEqual([]);
+  });
+  it("a done step is its own state and counted apart from passed", () => {
+    const [row] = coverage(
+      [{ catId: "a", steps: { c1: "passed", c2: "done", c3: "current" }, checks: [{ conceptId: "c2", passed: false, at: "2026-11-01T10:00:00Z" }], exam: null }],
+      ["c1", "c2", "c3"],
+    );
+    expect(row.cells[1]).toEqual({ conceptId: "c2", state: "done", failsBeforePass: 1 });
+    expect(row).toMatchObject({ passed: 1, done: 1 });
+  });
+});
+
+describe("gradeDistribution", () => {
+  it("counts per grade 1 to 5 and the mean", () => {
+    expect(gradeDistribution([1, 2, 2, 3, 5])).toEqual({ counts: [1, 2, 1, 0, 1], n: 5, mean: 2.6 });
+    expect(gradeDistribution([])).toEqual({ counts: [0, 0, 0, 0, 0], n: 0, mean: 0 });
+    expect(gradeDistribution([0, 6, 2.5]).n).toBe(0);
   });
 });
 

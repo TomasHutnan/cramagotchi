@@ -214,7 +214,7 @@ export function selfCorrections(input: { answers: AnswerRow[]; notes: NoteRow[] 
 
 // ---- coverage ----
 
-export type CellState = "passed" | "current" | "locked";
+export type CellState = "passed" | "done" | "current" | "locked";
 
 export interface CoverageStudent {
   catId: string;
@@ -228,6 +228,8 @@ export interface CoverageRow {
   catId: string;
   cells: { conceptId: string; state: CellState; failsBeforePass: number }[];
   passed: number;
+  /** Steps checked with errors and not passed later. */
+  done: number;
   exam: { score: number; total: number } | null;
 }
 
@@ -240,8 +242,32 @@ export function coverage(students: CoverageStudent[], steps: string[]): Coverage
       const failsBeforePass = (firstPass === -1 ? checks : checks.slice(0, firstPass)).filter((c) => !c.passed).length;
       return { conceptId, state: s.steps[conceptId] ?? "locked", failsBeforePass };
     });
-    return { catId: s.catId, cells, passed: cells.filter((c) => c.state === "passed").length, exam: s.exam };
+    return {
+      catId: s.catId,
+      cells,
+      passed: cells.filter((c) => c.state === "passed").length,
+      done: cells.filter((c) => c.state === "done").length,
+      exam: s.exam,
+    };
   });
+}
+
+// ---- grades ----
+
+export interface GradeDistribution {
+  /** counts[0] is grade 1, counts[4] is grade 5. */
+  counts: number[];
+  n: number;
+  mean: number;
+}
+
+/** Students per grade 1 to 5 (each student's best grade) and the mean grade. */
+export function gradeDistribution(grades: number[]): GradeDistribution {
+  const counts = [0, 0, 0, 0, 0];
+  for (const g of grades) if (Number.isInteger(g) && g >= 1 && g <= 5) counts[g - 1]++;
+  const n = counts.reduce((a, b) => a + b, 0);
+  const mean = n === 0 ? 0 : counts.reduce((a, c, i) => a + c * (i + 1), 0) / n;
+  return { counts, n, mean };
 }
 
 // ---- at risk ----

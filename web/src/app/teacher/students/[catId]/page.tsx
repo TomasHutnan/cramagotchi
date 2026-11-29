@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/server/db";
+import { gradeWord, type GradeValue } from "@/server/game/grade";
 import { stepLabel } from "@/server/teacher/classData";
 import { loadStudent, type TimelineEvent } from "@/server/teacher/studentData";
 import { Card, Chip, daysAgo, LiveBadge, Quote, shortDate } from "../../_components/ui";
@@ -31,6 +32,9 @@ export default async function StudentPage({ params }: { params: Promise<{ catId:
         </div>
         <Stat label="Postup" value={`${s.passed} / ${s.totalSteps}`} />
         <Stat label="Skúška" value={s.exam ? `${s.exam.score} / ${s.exam.total}` : "–"} />
+        <Stat label="Známka" value={s.bestGrade ? `${s.bestGrade} · ${gradeWord(s.bestGrade as GradeValue)}` : "–"} />
+        <Stat label="Pokusy" value={String(s.examAttempts)} />
+        {s.doneSteps > 0 && <Stat label="Kroky s chybou" value={String(s.doneSteps)} />}
         <Stat label="Séria" value={`${s.streak} ${s.streak === 1 ? "deň" : s.streak >= 2 && s.streak <= 4 ? "dni" : "dní"}`} />
         <Stat label="Posledná aktivita" value={daysAgo(s.lastActivity)} />
         {s.riskLabel && <span className="rounded-full bg-wrong-bg px-3 py-1 text-sm font-extrabold text-wrong ring-1 ring-wrong">⚠ {s.riskLabel}</span>}
@@ -45,7 +49,7 @@ export default async function StudentPage({ params }: { params: Promise<{ catId:
                   <span className="font-black">
                     Krok {p.order} · {p.name}
                   </span>
-                  <span className="text-xs font-extrabold text-text-muted">{p.state === "passed" ? "prejdený" : p.state === "current" ? "aktuálny" : "zamknutý"}</span>
+                  <span className="text-xs font-extrabold text-text-muted">{p.state === "passed" ? "prejdený" : p.state === "done" ? "s chybou" : p.state === "current" ? "aktuálny" : "zamknutý"}</span>
                 </div>
                 {p.state === "locked" && p.slots.every((x) => x.notes.length === 0) ? (
                   <p className="font-hand text-2xl text-text-muted">???</p>
@@ -148,7 +152,8 @@ function Event({ e, steps }: { e: TimelineEvent; steps: Parameters<typeof stepLa
     case "exam":
       return (
         <span className="text-sm font-black">
-          Záverečná skúška · <span className={`tnum ${e.passed ? "text-primary-text" : "text-wrong"}`}>{e.score}/{e.total}</span>
+          Záverečná skúška · <span className={`tnum ${e.passed ? "text-primary-text" : "text-wrong"}`}>{e.score}/{e.total}</span> ·{" "}
+          <span className="tnum">známka {e.grade}</span>
         </span>
       );
   }

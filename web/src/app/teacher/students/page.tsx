@@ -20,6 +20,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       display: s.display,
       live: s.live,
       passed: s.passed,
+      done: s.doneSteps,
+      grade: s.bestGrade,
       totalSteps: s.totalSteps,
       exam: s.exam?.score ?? null,
       examTotal: data.examTotal,

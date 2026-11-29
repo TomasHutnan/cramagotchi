@@ -6,10 +6,11 @@ import { questionsFor } from "../content/levels";
 import { getDemoTopic, getSteps, localize, type Question, type StepConcept, type Topic } from "../content/topics";
 import type { Db } from "../db";
 import { DEMO_CLASS_ID } from "../db/repo";
+import { bestGrade, gradeFor, type GradeValue } from "../game/grade";
 import { catStreak } from "../path";
 import {
-  activity, atRisk, coverage, forTomorrow, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
-  type AnswerRow, type CoverageRow, type ForTomorrowItem, type Histogram, type MisconceptionStat, type NoteRow,
+  activity, atRisk, coverage, forTomorrow, gradeDistribution, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
+  type AnswerRow, type CellState, type CoverageRow, type GradeDistribution, type ForTomorrowItem, type Histogram, type MisconceptionStat, type NoteRow,
   type QuestionStat, type RiskReason, type SelfCorrections,
 } from "../game/stats";
 
@@ -29,9 +30,16 @@ export interface StudentSummary {
   live: boolean;
   level: string;
   passed: number;
+  /** Steps that stayed done (checked with errors). */
+  doneSteps: number;
   totalSteps: number;
+  /** Every step passed or done: the exam is open. */
   finished: boolean;
+  /** The latest exam attempt. */
   exam: { score: number; total: number; at: string } | null;
+  /** The best grade over all exam attempts. */
+  bestGrade: number | null;
+  examAttempts: number;
   openMisconceptions: number;
   selfCorrections: number;
   lastActivity: string | null;
@@ -52,6 +60,8 @@ export interface ClassData {
   misconceptions: MisconceptionStat[];
   selfCorrections: SelfCorrections;
   histogram: Histogram;
+  /** Each student's best grade. */
+  grades: GradeDistribution;
   withoutExam: number;
   forTomorrow: ForTomorrowItem[];
   questionStats: QuestionStat[];
@@ -140,7 +150,7 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
     .prepare(
       "SELECT p.cat_id AS catId, p.concept_id AS conceptId, p.status, p.passed_at AS passedAt FROM step_progress p JOIN cats k ON k.id = p.cat_id WHERE k.class_id = ?",
     )
-    .all(classId) as { catId: string; conceptId: string; status: "locked" | "current" | "passed"; passedAt: string | null }[];
+    .all(classId) as { catId: string; conceptId: string; status: CellState; passedAt: string | null }[];
 
   const stepChecks = db
     .prepare(
@@ -150,11 +160,15 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
 
   const exams = db
     .prepare(
-      "SELECT c.cat_id AS catId, c.score, c.total, c.created_at AS at FROM checks c JOIN cats k ON k.id = c.cat_id WHERE k.class_id = ? AND c.kind = 'exam' ORDER BY c.created_at",
+      "SELECT c.cat_id AS catId, c.score, c.total, c.grade, c.created_at AS at FROM checks c JOIN cats k ON k.id = c.cat_id WHERE k.class_id = ? AND c.kind = 'exam' AND c.topic_id = ? ORDER BY c.created_at",
     )
-    .all(classId) as { catId: string; score: number; total: number; at: string }[];
+    .all(classId, topic.id) as { catId: string; score: number; total: number; grade: number | null; at: string }[];
   const latestExam = new Map<string, { score: number; total: number; at: string }>();
-  for (const e of exams) latestExam.set(e.catId, { score: e.score, total: e.total, at: e.at });
+  const examGrades = new Map<string, GradeValue[]>();
+  for (const e of exams) {
+    latestExam.set(e.catId, { score: e.score, total: e.total, at: e.at });
+    examGrades.set(e.catId, [...(examGrades.get(e.catId) ?? []), (e.grade ?? gradeFor(e.score, e.total).value) as GradeValue]);
+  }
 
   const lastActivity = new Map(
     (
@@ -188,7 +202,7 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
   const students = cats.map((c, i): StudentSummary => {
     const row = cov[i];
     const exam = latestExam.get(c.id) ?? null;
-    const finished = row.passed === steps.length;
+    const finished = row.passed + row.done === steps.length;
     const open = openByCat.get(c.id) ?? 0;
     const risk = atRisk({ finished, lastActivity: lastActivity.get(c.id) ?? null, now: nowIso, exam, openMisconceptions: open });
     const label = c.label ?? "Žiak";
@@ -200,9 +214,12 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
       live: c.seeded === 0,
       level: c.level,
       passed: row.passed,
+      doneSteps: row.done,
       totalSteps: steps.length,
       finished,
       exam,
+      bestGrade: bestGrade(examGrades.get(c.id) ?? []),
+      examAttempts: examGrades.get(c.id)?.length ?? 0,
       openMisconceptions: open,
       selfCorrections: self.perStudent[c.id]?.corrected ?? 0,
       lastActivity: lastActivity.get(c.id) ?? null,
@@ -230,6 +247,7 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
     misconceptions: mis,
     selfCorrections: self,
     histogram: histogram(scores, examTotal),
+    grades: gradeDistribution(students.flatMap((s) => (s.bestGrade === null ? [] : [s.bestGrade]))),
     withoutExam: students.length - scores.length,
     forTomorrow: forTomorrow(mis, checkIds),
     questionStats: questionStats(answers),

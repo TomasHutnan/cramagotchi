@@ -9,6 +9,10 @@ export interface StudentRow {
   display: string;
   live: boolean;
   passed: number;
+  /** Steps that stayed done (checked with errors). */
+  done: number;
+  /** The best exam grade. */
+  grade: number | null;
   totalSteps: number;
   exam: number | null;
   examTotal: number;
@@ -20,12 +24,14 @@ export interface StudentRow {
   risk: string | null;
 }
 
-type Key = "display" | "passed" | "exam" | "open" | "self" | "lastActivity" | "streak" | "risk";
+type Key = "display" | "passed" | "done" | "exam" | "grade" | "open" | "self" | "lastActivity" | "streak" | "risk";
 
 const COLUMNS: { key: Key; label: string; numeric?: boolean }[] = [
   { key: "display", label: "Žiak" },
   { key: "passed", label: "Postup", numeric: true },
+  { key: "done", label: "Kroky s chybou", numeric: true },
   { key: "exam", label: "Skúška", numeric: true },
+  { key: "grade", label: "Známka", numeric: true },
   { key: "open", label: "Otvorené chyby", numeric: true },
   { key: "self", label: "Opravil sám", numeric: true },
   { key: "lastActivity", label: "Posledná aktivita" },
@@ -79,7 +85,9 @@ export function StudentsTable({ rows }: { rows: StudentRow[] }) {
             <td className="tnum whitespace-nowrap">
               {r.passed} / {r.totalSteps} <ShareBar value={r.passed / r.totalSteps} width={64} />
             </td>
+            <td className={`tnum ${r.done > 0 ? "font-extrabold text-card-title" : "text-text-muted"}`}>{r.done}</td>
             <td className={`tnum font-extrabold ${r.exam !== null && r.exam * 2 < r.examTotal ? "text-wrong" : ""}`}>{r.exam === null ? "–" : `${r.exam} / ${r.examTotal}`}</td>
+            <td className={`tnum font-black ${r.grade === 5 ? "text-wrong" : ""}`}>{r.grade ?? "–"}</td>
             <td className={`tnum ${r.open > 0 ? "font-extrabold text-wrong" : "text-text-muted"}`}>{r.open}</td>
             <td className="tnum">{r.self}</td>
             <td className="whitespace-nowrap">{r.lastActivityLabel}</td>

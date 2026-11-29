@@ -5,6 +5,7 @@ import { LiveBadge } from "./ui";
 
 const STATE: Record<string, string> = {
   passed: "bg-primary text-primary-side",
+  done: "bg-stage-horizon text-white",
   current: "bg-card-head text-card-title",
   locked: "bg-locked-circle text-text-muted",
 };
@@ -13,7 +14,7 @@ const STATE: Record<string, string> = {
 export function Heatmap({ students, steps, examTotal }: { students: StudentSummary[]; steps: { id: string; order: number }[]; examTotal: number }) {
   const rows = students
     .slice()
-    .sort((a, b) => b.passed - a.passed || (b.exam?.score ?? -1) - (a.exam?.score ?? -1) || a.display.localeCompare(b.display, "sk"));
+    .sort((a, b) => b.passed + b.doneSteps - (a.passed + a.doneSteps) || b.passed - a.passed || (b.exam?.score ?? -1) - (a.exam?.score ?? -1) || a.display.localeCompare(b.display, "sk"));
   const cols = `220px repeat(${steps.length}, 1fr) 1.2fr`;
   return (
     <div>
@@ -40,7 +41,7 @@ export function Heatmap({ students, steps, examTotal }: { students: StudentSumma
             </span>
             {st.coverage.cells.map((c) => (
               <span key={c.conceptId} className={`tnum flex h-7 items-center justify-center rounded-md text-xs font-black ${STATE[c.state]}`}>
-                {c.failsBeforePass > 0 ? c.failsBeforePass : ""}
+                {c.state === "done" ? "!" : c.failsBeforePass > 0 ? c.failsBeforePass : ""}
               </span>
             ))}
             <span
@@ -55,6 +56,7 @@ export function Heatmap({ students, steps, examTotal }: { students: StudentSumma
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4 px-2 text-xs text-text">
         <Legend cls={STATE.passed} label={s.heatLegendPassed} />
+        <Legend cls={STATE.done} label={`! ${s.heatLegendDone}`} />
         <Legend cls={STATE.current} label={s.heatLegendCurrent} />
         <Legend cls={STATE.locked} label={s.heatLegendLocked} />
         <Legend cls="bg-wrong" label="skúška pod 50 %" />

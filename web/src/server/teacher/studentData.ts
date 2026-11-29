@@ -3,7 +3,8 @@ import { askFor, slotsFor } from "../content/levels";
 import { localize, type Level } from "../content/topics";
 import type { Db } from "../db";
 import { DEMO_CLASS_ID } from "../db/repo";
-import type { AnswerRow, NoteRow } from "../game/stats";
+import { gradeFor } from "../game/grade";
+import type { AnswerRow, CellState, NoteRow } from "../game/stats";
 import { loadClass, localDay, misconceptionText, type ClassData, type StudentSummary } from "./classData";
 
 export interface NotebookNote {
@@ -18,7 +19,7 @@ export interface NotebookPage {
   conceptId: string;
   order: number;
   name: string;
-  state: "passed" | "current" | "locked";
+  state: CellState;
   slots: { slotId: string; ask: string; notes: NotebookNote[] }[];
 }
 
@@ -26,7 +27,7 @@ export type TimelineEvent =
   | { kind: "teach"; at: string; conceptId: string; messages: number }
   | { kind: "check"; at: string; conceptId: string; passed: boolean; score: number; total: number }
   | { kind: "reteach"; at: string; conceptId: string; note: string }
-  | { kind: "exam"; at: string; score: number; total: number; passed: boolean };
+  | { kind: "exam"; at: string; score: number; total: number; passed: boolean; grade: number };
 
 export interface StudentDetail {
   summary: StudentSummary;
@@ -89,10 +90,12 @@ function timeline(db: Db, catId: string, answers: AnswerRow[], notes: NoteRow[])
 
   // Checks and exams.
   const checks = db
-    .prepare("SELECT id, kind, concept_id AS conceptId, score, total, passed, created_at AS at FROM checks WHERE cat_id = ? ORDER BY created_at")
-    .all(catId) as { id: string; kind: "step" | "exam"; conceptId: string | null; score: number; total: number; passed: number; at: string }[];
+    .prepare("SELECT id, kind, concept_id AS conceptId, score, total, passed, grade, created_at AS at FROM checks WHERE cat_id = ? ORDER BY created_at")
+    .all(catId) as { id: string; kind: "step" | "exam"; conceptId: string | null; score: number; total: number; passed: number; grade: number | null; at: string }[];
   for (const c of checks) {
-    if (c.kind === "exam") events.push({ kind: "exam", at: c.at, score: c.score, total: c.total, passed: c.passed === 1 });
+    if (c.kind === "exam") {
+      events.push({ kind: "exam", at: c.at, score: c.score, total: c.total, passed: c.passed === 1, grade: c.grade ?? gradeFor(c.score, c.total).value });
+    }
     else events.push({ kind: "check", at: c.at, conceptId: c.conceptId ?? "", passed: c.passed === 1, score: c.score, total: c.total });
   }
 

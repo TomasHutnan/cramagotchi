@@ -4,6 +4,7 @@ import { localize } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import { loadClass, misconceptionText, questionIndex, stepLabel } from "@/server/teacher/classData";
 import { ExamHistogram } from "./_components/ExamHistogram";
+import { GradeChart } from "./_components/GradeChart";
 import { Heatmap } from "./_components/Heatmap";
 import { Card, FixedOpenBar, num, pct, Quote } from "./_components/ui";
 
@@ -26,7 +27,11 @@ export default function OverviewPage() {
         <Kpi
           label={s.kpiExamMean}
           value={h.n ? `${num(h.mean)} / ${examTotal}` : "–"}
-          detail={h.n ? s.kpiMedian(num(h.median, h.median % 1 === 0 ? 0 : 1)) : s.histNoExam(data.withoutExam)}
+          detail={
+            h.n
+              ? `${s.kpiMedian(num(h.median, h.median % 1 === 0 ? 0 : 1))} · ${s.kpiGradeMean(num(data.grades.mean))}`
+              : s.histNoExam(data.withoutExam)
+          }
         />
         <Kpi label={s.kpiStepsDone} value={pct(data.passedShare)} detail={s.kpiStepsDetail(passedSteps, students.length * steps.length)} />
         <Kpi
@@ -41,7 +46,14 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-[1.25fr_1fr] gap-5">
         <Card title={s.histTitle} action={<span className="text-sm text-text-muted">{s.histNoExam(data.withoutExam)}</span>}>
-          <ExamHistogram h={h} max={examTotal} />
+          <div className="grid grid-cols-[1fr_170px] items-end gap-4">
+            <ExamHistogram h={h} max={examTotal} />
+            <div data-testid="grade-chart">
+              <p className="text-sm font-black">{s.gradesTitle}</p>
+              <p className="mb-2 text-xs text-text-muted">{s.gradesHint}</p>
+              <GradeChart counts={data.grades.counts} />
+            </div>
+          </div>
           <p className="mt-1 text-xs text-text-muted">{s.histHint}</p>
         </Card>
 
