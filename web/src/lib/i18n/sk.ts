@@ -7,6 +7,12 @@ export const sk = {
   nameQuestion: "Ako sa bude volať?",
   namePlaceholder: "napr. Mica",
   start: "Začať",
+  gradeQuestion: "Ktorý ročník?",
+  grades: [
+    { level: "younger", label: "5. – 7. ročník ZŠ" },
+    { level: "older", label: "8. – 9. ročník ZŠ" },
+    { level: "advanced", label: "Stredná škola" },
+  ] as const,
 
   // 2. Path
   topicTitle: "Fotosyntéza",
@@ -26,6 +32,8 @@ export const sk = {
   mic: "Diktovať",
   micStop: "Zastaviť",
   testMe: "Otestuj ma!",
+  skip: "Preskočiť",
+  slotProgress: (done: number, all: number) => `Otázky: ${done} z ${all}`,
   back: "Späť",
   catThinking: "Hmm…",
 

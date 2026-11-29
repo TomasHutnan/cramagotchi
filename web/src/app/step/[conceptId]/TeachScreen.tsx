@@ -6,14 +6,14 @@ import { Cat, type CatExpression } from "@/components/Cat";
 import { BackIcon, MicIcon, NotebookIcon, SendIcon } from "@/components/icons";
 import { t } from "@/lib/i18n";
 import type { TeachResult } from "@/server/ai/teach";
-import type { ChatItem, StepView } from "@/server/stepView";
+import type { ChatItem, StepSlotView, StepView } from "@/server/stepView";
 
 const MAX_CHARS = 300;
 /** One input event that adds more than this many characters (and is not the mic) counts as a paste. */
 const PASTE_JUMP = 40;
 const MIC_MAX_MS = 20_000;
 const FOLLOW_UP_DELAY_MS = 1100;
-const REMIND_PULSE_MS = 4000;
+const REMIND_PULSE_MS = 3000;
 
 type Phase = "idle" | "thinking" | "gotit" | "curious" | "dizzy";
 type LocalItem = ChatItem | { kind: "refusal"; id: string; text: string } | { kind: "typing"; id: string };
@@ -60,6 +60,28 @@ function NotesStrip({ notes }: { notes: { id: string; text: string; active: bool
   );
 }
 
+function SlotDots({ slots }: { slots: StepSlotView[] }) {
+  const s = t();
+  const done = slots.filter((x) => x.status === "answered" || x.status === "skipped").length;
+  return (
+    <span className="flex items-center gap-1.5" role="img" aria-label={s.slotProgress(done, slots.length)} data-testid="slot-dots">
+      {slots.map((x) => (
+        <span
+          key={x.id}
+          data-status={x.status}
+          className={`relative block size-3.5 rounded-full border-2 border-foreground ${
+            x.status === "answered" ? "bg-foreground" : x.status === "probing" ? "bg-amber-300 ring-2 ring-amber-400 ring-offset-1" : "bg-white"
+          } ${x.status === "skipped" ? "opacity-60" : ""}`}
+        >
+          {x.status === "skipped" && (
+            <span className="absolute top-1/2 left-1/2 h-0.5 w-4 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-foreground" aria-hidden />
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function CatBubble({ text, tone = "normal" }: { text: string; tone?: "normal" | "dizzy" }) {
   return (
     <div className="pop-in relative mr-10 self-start">
@@ -84,6 +106,8 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(view.ready);
+  const [slots, setSlots] = useState(view.slots);
+  const [offerSkip, setOfferSkip] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(!view.sourceSeen);
   const [sourceSeen, setSourceSeen] = useState(view.sourceSeen);
   // Server render: no mic. Browser: shown only when the Web Speech API exists.
@@ -95,8 +119,8 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [recording, setRecording] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [remindPulse, setRemindPulse] = useState(false);
-  // Once there is a conversation, the header shrinks so the chat gets the room.
-  const compact = items.length > 0;
+  // Once the student has said something, the header shrinks so the chat gets the room.
+  const compact = items.some((i) => i.kind === "student");
 
   const pastedRef = useRef(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
@@ -221,6 +245,13 @@ export function TeachScreen({ view }: { view: StepView }) {
       setTimeout(() => setRemindPulse(false), REMIND_PULSE_MS);
     }
     const bubble = ok.lines.join(" ");
+    if (ok.retracted.length > 0) {
+      // The cat crosses out the notes the student took back; they stay visible, struck through.
+      const gone = new Set(ok.retracted);
+      setItems((prev) =>
+        prev.map((i) => (i.kind === "notes" ? { ...i, notes: i.notes.map((n) => (gone.has(n.id) ? { ...n, active: false } : n)) } : i)),
+      );
+    }
     if (ok.notes.length > 0) {
       setItems((prev) => [
         ...withoutTyping(prev),
@@ -234,7 +265,27 @@ export function TeachScreen({ view }: { view: StepView }) {
       setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: bubble }]);
       setPhase(ok.expression === "gotit" ? "curious" : ok.expression === "idle" ? "idle" : ok.expression);
     }
+    setSlots(ok.slots);
+    setOfferSkip(ok.actions.includes("offerSkip"));
     setReady(ok.actions.includes("ready"));
+    setBusy(false);
+  }
+
+  async function skipSlot() {
+    if (busy) return;
+    stopMic();
+    setBusy(true);
+    setOfferSkip(false);
+    const res = await fetch(`/api/cats/${view.catId}/steps/${view.conceptId}/skip`, { method: "POST" }).catch(() => null);
+    const result = res ? ((await res.json().catch(() => null)) as TeachResult | null) : null;
+    if (result?.ok) {
+      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: result.lines.join(" ") }]);
+      setSlots(result.slots);
+      setReady(result.actions.includes("ready"));
+      setPhase("curious");
+    } else {
+      setItems((prev) => [...prev, { kind: "refusal", id: nextId(), text: s.networkError }]);
+    }
     setBusy(false);
   }
 
@@ -246,8 +297,11 @@ export function TeachScreen({ view }: { view: StepView }) {
           <Link href="/path" aria-label={s.back} className="flex size-12 shrink-0 items-center justify-center rounded-full active:bg-black/5">
             <BackIcon className="size-8" />
           </Link>
-          <span className="truncate text-lg font-extrabold">
-            {s.stepLabel(view.order)} · {view.name}
+          <span className="flex min-w-0 flex-col items-center gap-1">
+            <span className="max-w-full truncate text-lg font-extrabold">
+              {s.stepLabel(view.order)} · {view.name}
+            </span>
+            <SlotDots slots={slots} />
           </span>
           <button
             type="button"
@@ -309,10 +363,22 @@ export function TeachScreen({ view }: { view: StepView }) {
         {ready && (
           <Link
             href={`/step/${view.conceptId}/check`}
-            className="pop-in rounded-2xl border-4 border-foreground bg-emerald-400 py-3 text-center text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
+            data-testid="test-me"
+            className="pop-in pulse-once rounded-2xl border-4 border-foreground bg-emerald-400 py-3 text-center text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
           >
             {s.testMe}
           </Link>
+        )}
+        {offerSkip && !ready && (
+          <button
+            type="button"
+            onClick={() => void skipSlot()}
+            disabled={busy}
+            data-testid="skip"
+            className="pop-in self-start rounded-full border-2 border-foreground bg-white px-4 py-1.5 text-base font-bold active:translate-y-0.5 disabled:opacity-40"
+          >
+            {s.skip}
+          </button>
         )}
         <form
           onSubmit={(e) => {

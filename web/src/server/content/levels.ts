@@ -29,6 +29,7 @@ export function askFor(slot: Slot, level: Level): LocalizedText {
 }
 
 /** The simpler wording for a confused student. The content has one simple wording for all levels. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- same signature as the other level helpers
 export function askSimpleFor(slot: Slot, _level: Level): LocalizedText {
   return slot.askSimple;
 }

@@ -66,6 +66,7 @@ body {
 .pop-in { animation: pop-in 0.35s ease-out both; }
 .sheet-up { animation: sheet-up 0.3s ease-out both; }
 .pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+.pulse-once { animation: pulse-ring 1.2s ease-out 1; }
 
 /* Graded paper: red-pen stamps land one by one. */
 @keyframes stamp {

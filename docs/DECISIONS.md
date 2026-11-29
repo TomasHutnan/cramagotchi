@@ -60,3 +60,4 @@ One line per decision. Newest last.
 - TASK3 part 6: answering moved to the slot gate in this part too (not after TASK3): notes no longer have embeddings, so the old retrieval would have found nothing and broken main. Embeddings are no longer called by teach or answering.
 - TASK3 part 6: the opening slot question is stored as the step's first cat message on the first teach/skip, so chat history and the classifier's previous cat line read in order. Slot rows are created when a cat is created and when a step unlocks, and lazily on load.
 - TASK3 part 6: a failed classifier call (after the client's retry) counts as incomplete: no notes, the cat asks to finish the thought. Reteach also reopens slots whose notes are all crossed out.
+- TASK3 part 7: the header stays large (big cat) until the student's first message; the opening question bubble alone does not shrink it. Retracted notes are struck through in the chat at once.
