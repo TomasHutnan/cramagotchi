@@ -21,7 +21,6 @@ export default async function TeacherLayout({ children }: { children: React.Reac
       <aside className="sticky top-0 flex h-dvh w-[240px] shrink-0 flex-col gap-6 border-r border-[#F0E2C4] bg-white px-4 py-6">
         <div className="flex flex-col items-start gap-2 px-2">
           <Image src="/icon.png" alt="" width={44} height={44} className="rounded-xl" />
-          <Image src="/wordmark.png" alt="Cramagotchi" width={180} height={58} data-testid="wordmark" />
         </div>
         {info && (
           <div className="flex flex-col gap-1.5 rounded-2xl bg-sheet px-4 py-3">
