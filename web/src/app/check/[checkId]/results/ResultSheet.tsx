@@ -53,7 +53,7 @@ export function ResultSheet({ view }: { view: CheckView }) {
         <Link href={`/check/${view.id}`} aria-label={s.back} className="flex size-12 items-center justify-center rounded-full active:bg-black/5">
           <BackIcon className="size-8" />
         </Link>
-        <h1 className="flex-1 text-2xl font-extrabold">{s.resultsTitle}</h1>
+        <h1 className="flex-1 text-2xl font-extrabold">{view.kind === "exam" ? view.title : s.resultsTitle}</h1>
         <span className="text-2xl font-black">{s.score(view.score, view.total)}</span>
       </header>
 

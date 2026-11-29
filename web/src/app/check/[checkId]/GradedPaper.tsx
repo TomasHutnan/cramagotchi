@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cat } from "@/components/Cat";
 import { CheckIcon } from "@/components/icons";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/lib/i18n";
 import type { CheckView } from "@/server/checkView";
 
@@ -81,7 +82,7 @@ export function GradedPaper({ view }: { view: CheckView }) {
       <header className="flex shrink-0 items-center gap-3 px-4 pt-3">
         <Cat expression={expression} size={72} />
         <h1 className="text-xl leading-tight font-extrabold">
-          {view.stepOrder !== null && view.stepName ? s.checkTitle(view.stepOrder, view.stepName) : s.finalExam}
+          {view.title}
         </h1>
       </header>
 
@@ -119,7 +120,21 @@ export function GradedPaper({ view }: { view: CheckView }) {
       </div>
 
       <footer className="flex shrink-0 flex-col gap-2 border-t-4 border-foreground/10 p-4">
+        {done && view.kind === "exam" && (
+          // Final exam: share the card; "Pozri chyby" only when something is wrong or unknown.
+          <div className="pop-in flex flex-col gap-2" data-testid="exam-actions">
+            <Button href={`/share/${view.id}`} block data-testid="share">
+              {s.share}
+            </Button>
+            {view.rows.some((r) => r.status !== "correct") && (
+              <Button href={`/check/${view.id}/results`} variant="secondary" block data-testid="see-mistakes">
+                {s.seeMistakes}
+              </Button>
+            )}
+          </div>
+        )}
         {done &&
+          view.kind !== "exam" &&
           (view.passed ? (
             <Link
               href={view.nextHref}

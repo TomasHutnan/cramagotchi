@@ -41,6 +41,8 @@ export const sk = {
   topicTitle: "Fotosyntéza",
   streak: "Séria dní",
   finalExam: "Záverečná skúška",
+  examTitle: (topic: string) => `Záverečná skúška: ${topic}`,
+  share: "Zdieľať",
   notebook: "Zošit",
   locked: "Zamknuté",
   stepLabel: (n: number) => `Krok ${n}`,

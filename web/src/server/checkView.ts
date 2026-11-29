@@ -1,4 +1,5 @@
 /** What the graded paper and the result sheet show. Never includes the correct answer of a missed question. */
+import { t } from "@/lib/i18n";
 import { questionSlotIds } from "./ai/answer";
 import { askFor, DEFAULT_LEVEL, findQuestion } from "./content/levels";
 import { getDemoTopic, getStep, localize, type Question } from "./content/topics";
@@ -33,6 +34,8 @@ export interface CheckView {
   catId: string;
   kind: repo.CheckKind;
   conceptId: string | null;
+  /** "Test · Krok 1: ..." for a quick check, "Záverečná skúška: Fotosyntéza" for the exam. */
+  title: string;
   stepOrder: number | null;
   stepName: string | null;
   score: number;
@@ -105,6 +108,7 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     catId: check.catId,
     kind: check.kind,
     conceptId: check.conceptId,
+    title: step ? t().checkTitle(step.order, localize(step.name)) : t().examTitle(localize(topic.title)),
     stepOrder: step?.order ?? null,
     stepName: step ? localize(step.name) : null,
     score: check.score,
