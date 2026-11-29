@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Cat } from "@/components/Cat";
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
+import { Stage } from "@/components/ui/Stage";
 import { t } from "@/lib/i18n";
 import type { CheckView } from "@/server/checkView";
 
@@ -31,21 +32,22 @@ function playStamp(ctx: AudioContext | null, good: boolean) {
   }
 }
 
+
 function Stamp({ status }: { status: "correct" | "wrong" | "unknown" }) {
   if (status === "correct")
     return (
-      <span className="stamp red-pen flex size-14 items-center justify-center rounded-full border-4 border-current" aria-label={t().rowCorrect}>
+      <span className="stamp flex size-14 items-center justify-center rounded-full border-4 border-primary-side text-primary-side" aria-label={t().rowCorrect}>
         <CheckIcon className="size-9" />
       </span>
     );
   if (status === "wrong")
     return (
-      <span className="stamp red-pen flex size-14 items-center justify-center rounded-full border-4 border-current text-4xl font-black" aria-label={t().rowWrong}>
+      <span className="stamp flex size-14 items-center justify-center rounded-full border-4 border-wrong text-4xl font-black text-wrong" aria-label={t().rowWrong}>
         ✗
       </span>
     );
   return (
-    <span className="stamp flex size-14 items-center justify-center rounded-full border-4 border-stone-400 text-3xl font-black text-stone-400" aria-label={t().rowUnknown}>
+    <span className="stamp flex size-14 items-center justify-center rounded-full border-4 border-disabled-side text-3xl font-black text-disabled-side" aria-label={t().rowUnknown}>
       ?
     </span>
   );
@@ -78,27 +80,25 @@ export function GradedPaper({ view }: { view: CheckView }) {
   const expression = !done ? "thinking" : view.passed ? "happy" : "sad";
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
+    <Stage className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-3 px-4 pt-3">
-        <Cat expression={expression} size={72} />
-        <h1 className="text-xl leading-tight font-extrabold">
-          {view.title}
-        </h1>
+        <Cat expression={expression} size={80} />
+        <h1 className="rounded-[20px] border-2 border-outline bg-white px-4 py-2 text-xl leading-tight font-black text-outline">{view.title}</h1>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <ol className="paper flex flex-col gap-5 rounded-lg border-l-[14px] border-l-red-300 px-5 py-4 shadow-[3px_4px_0_0_rgb(0_0_0/0.15)]" data-testid="paper">
+        <ol className="paper flex flex-col gap-5 rounded-[20px] border-l-[14px] border-l-red-300 px-5 py-4 shadow-[0_8px_24px_rgb(0_0_0/0.22)]" data-testid="paper">
           {view.rows.map((row, i) => (
             <li key={row.questionId} className="flex items-start gap-3" data-testid="paper-row" data-status={row.status}>
               <div className="min-w-0 flex-1">
-                <p className="text-base leading-snug font-semibold">
+                <p className="text-base leading-snug font-extrabold text-outline">
                   {i + 1}. {row.question}
                 </p>
                 <p className="hand text-[28px]" data-testid="paper-answer">
                   {row.chosen ? `${row.chosen.id}) ${row.chosen.text}` : s.unknownLine}
                 </p>
                 {row.thanks && i < stamped && (
-                  <p className="text-sm text-stone-500" data-testid="thanks">
+                  <p className="text-sm text-text-muted" data-testid="thanks">
                     {s.thanksTo(row.thanks)}
                   </p>
                 )}
@@ -110,19 +110,18 @@ export function GradedPaper({ view }: { view: CheckView }) {
         </ol>
 
         {done && (
-          <div className="pop-in mt-6 flex flex-col items-center gap-2" data-testid="score">
-            <span className={`stamp text-6xl font-black ${view.passed ? "text-emerald-600" : "red-pen"}`}>{s.score(view.score, view.total)}</span>
-            <p className="text-xl font-bold" data-testid="verdict">
+          <div className="pop-in mt-5 flex flex-col items-center gap-1 rounded-[28px] bg-sheet px-4 py-4 shadow-[0_6px_18px_rgb(0_0_0/0.15)]" data-testid="score">
+            <span className={`stamp text-6xl font-black ${view.passed ? "text-primary-side" : "text-wrong"}`}>{s.score(view.score, view.total)}</span>
+            <p className="text-xl font-extrabold text-outline" data-testid="verdict">
               {view.passed ? s.passedLine : s.failedLine}
             </p>
           </div>
         )}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-2 border-t-4 border-foreground/10 p-4">
+      <footer className="flex shrink-0 flex-col gap-3 px-4 pt-2 pb-4">
         {done && view.kind === "exam" && (
-          // Final exam: share the card; "Pozri chyby" only when something is wrong or unknown.
-          <div className="pop-in flex flex-col gap-2" data-testid="exam-actions">
+          <div className="pop-in flex flex-col gap-3" data-testid="exam-actions">
             <Button href={`/share/${view.id}`} block data-testid="share">
               {s.share}
             </Button>
@@ -136,24 +135,18 @@ export function GradedPaper({ view }: { view: CheckView }) {
         {done &&
           view.kind !== "exam" &&
           (view.passed ? (
-            <Link
-              href={view.nextHref}
-              className="pop-in rounded-2xl border-4 border-foreground bg-emerald-400 py-4 text-center text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
-            >
+            <Button href={view.nextHref} block className="pop-in" data-testid="next-step">
               {s.nextStep}
-            </Link>
+            </Button>
           ) : (
-            <Link
-              href={`/check/${view.id}/results`}
-              className="pop-in rounded-2xl border-4 border-foreground bg-accent py-4 text-center text-2xl font-extrabold text-white shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
-            >
+            <Button href={`/check/${view.id}/results`} block className="pop-in" data-testid="see-mistakes">
               {s.seeMistakes}
-            </Link>
+            </Button>
           ))}
-        <Link href="/path" className="py-2 text-center text-lg font-bold text-stone-500">
+        <Link href="/path" className="py-1 text-center text-lg font-extrabold text-outline/70">
           {s.toPath}
         </Link>
       </footer>
-    </main>
+    </Stage>
   );
 }

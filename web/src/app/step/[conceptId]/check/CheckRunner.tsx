@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Cat } from "@/components/Cat";
 import { Button } from "@/components/ui/Button";
+import { Stage } from "@/components/ui/Stage";
 import { t } from "@/lib/i18n";
 
-export function CheckRunner({ catId, conceptId }: { catId: string; conceptId: string }) {
+export function CheckRunner({ catId, catName, conceptId }: { catId: string; catName: string; conceptId: string }) {
   const s = t();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
@@ -30,10 +30,10 @@ export function CheckRunner({ catId, conceptId }: { catId: string; conceptId: st
   }, []);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 px-8">
-      <Cat expression={failed ? "sad" : "thinking"} size={220} />
-      <p className="text-center text-2xl font-bold" data-testid="check-status">
-        {failed ? s.checkError : s.checkRunning}
+    <Stage className="flex flex-1 flex-col items-center justify-center gap-8 px-8">
+      <Cat expression={failed ? "sad" : "thinking"} size={240} preload />
+      <p className="rounded-[20px] border-2 border-outline bg-white px-5 py-3 text-center text-2xl font-black text-outline" data-testid="check-status">
+        {failed ? s.checkError : s.checkRunning(catName)}
       </p>
       {failed && (
         <div className="flex gap-3">
@@ -45,6 +45,6 @@ export function CheckRunner({ catId, conceptId }: { catId: string; conceptId: st
           </Button>
         </div>
       )}
-    </main>
+    </Stage>
   );
 }

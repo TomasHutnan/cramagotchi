@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Cat, type CatExpression } from "@/components/Cat";
 import { BackIcon, MicIcon, NotebookIcon, SendIcon } from "@/components/icons";
+import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
+import { Stage } from "@/components/ui/Stage";
 import { t } from "@/lib/i18n";
 import type { TeachResult } from "@/server/ai/teach";
 import type { ChatItem, StepSlotView, StepView } from "@/server/stepView";
@@ -85,9 +88,9 @@ function SlotDots({ slots }: { slots: StepSlotView[] }) {
 function CatBubble({ text, tone = "normal" }: { text: string; tone?: "normal" | "dizzy" }) {
   return (
     <div className="pop-in relative mr-10 self-start">
-      <span className="absolute -left-2 top-3 size-4 rotate-45 border-b-2 border-l-2 border-foreground bg-white" aria-hidden />
+      <span className="absolute -left-2 top-3 size-4 rotate-45 border-b-2 border-l-2 border-outline bg-white" aria-hidden />
       <p
-        className={`relative rounded-2xl border-2 border-foreground bg-white px-4 py-3 text-lg leading-snug font-medium ${
+        className={`relative rounded-[20px] border-2 border-outline bg-white px-4 py-3 text-lg leading-snug font-bold text-outline ${
           tone === "dizzy" ? "bg-violet-50" : ""
         }`}
         data-testid="cat-bubble"
@@ -109,6 +112,8 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [slots, setSlots] = useState(view.slots);
   const [offerSkip, setOfferSkip] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(!view.sourceSeen);
+  // "Najprv si prečítaj" on the first visit, "Pripomienka" when "Pripomeň mi" opens it.
+  const [sheetTitle, setSheetTitle] = useState(s.readFirst);
   const [sourceSeen, setSourceSeen] = useState(view.sourceSeen);
   // Server render: no mic. Browser: shown only when the Web Speech API exists.
   const micSupported = useSyncExternalStore(
@@ -142,6 +147,7 @@ export function TeachScreen({ view }: { view: StepView }) {
   function openSheet() {
     stopMic();
     inputRef.current?.blur();
+    setSheetTitle(s.reminder);
     setSheetOpen(true);
   }
 
@@ -293,173 +299,164 @@ export function TeachScreen({ view }: { view: StepView }) {
   }
 
   return (
-    // Column layout: header, chat (the only scroll container), footer. Nothing is positioned over the chat.
-    <main className="flex min-h-0 flex-1 flex-col">
-      <header className="shrink-0 border-b-2 border-foreground/10 pb-2" data-testid="teach-header">
-        <div className="flex items-center justify-between gap-2 px-3 pt-3">
-          <Link href="/path" aria-label={s.back} className="flex size-12 shrink-0 items-center justify-center rounded-full active:bg-black/5">
-            <BackIcon className="size-8" />
-          </Link>
-          <span className="flex min-w-0 flex-col items-center gap-1">
-            <span className="max-w-full truncate text-lg font-extrabold">
-              {s.stepLabel(view.order)} · {view.name}
-            </span>
-            <SlotDots slots={slots} />
+    // Column layout: header, the stage with the cat, then the chat sheet (the only scroll container) with the input bar.
+    <main className="relative flex min-h-0 flex-1 flex-col bg-sheet">
+      <header className="z-10 flex shrink-0 items-center gap-2 bg-header px-3 py-3 shadow-[0_2px_0_rgb(0_0_0/0.06)]" data-testid="teach-header">
+        <Link href="/path" aria-label={s.back} className="flex size-11 shrink-0 items-center justify-center rounded-full text-name active:bg-black/10">
+          <BackIcon className="size-8" />
+        </Link>
+        <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+          <span className="max-w-full truncate text-lg leading-tight font-black text-name">
+            {s.stepLabel(view.order)} · {view.name}
           </span>
-          <button
-            type="button"
-            onClick={openSheet}
-            data-testid="remind-me"
-            data-pulse={remindPulse}
-            className={`shrink-0 rounded-full border-2 border-foreground px-3 py-2 text-sm font-bold active:translate-y-0.5 ${
-              remindPulse ? "pulse-ring bg-amber-300" : "bg-white"
-            }`}
-          >
-            {s.remindMe}
-          </button>
-        </div>
+          <SlotDots slots={slots} />
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={openSheet}
+          data-testid="remind-me"
+          data-pulse={remindPulse}
+          className={`normal-case tracking-normal ${remindPulse ? "pulse-ring" : ""}`}
+        >
+          {s.remindMe}
+        </Button>
+      </header>
 
+      <Stage className={`shrink-0 px-4 ${compact ? "pt-2 pb-9" : "pt-3 pb-10"}`}>
         {compact ? (
-          <div className="flex items-center gap-2 px-4">
+          <div className="flex items-center gap-2">
             <Cat expression={expression} size={64} />
             <button
               type="button"
               onClick={() => setGoalOpen((o) => !o)}
               aria-expanded={goalOpen}
-              className={`min-w-0 flex-1 rounded-2xl border-[3px] border-foreground bg-amber-100 px-3 py-2 text-left text-base leading-snug font-bold ${goalOpen ? "" : "truncate"}`}
+              className={`relative min-w-0 flex-1 rounded-[20px] border-2 border-outline bg-white px-3 py-2 text-left text-base leading-snug font-extrabold text-outline ${goalOpen ? "" : "truncate"}`}
               data-testid="goal"
             >
               {view.goal}
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center px-5">
-            <Cat expression={expression} size={128} />
-            <div className="mt-1 w-full rounded-2xl border-4 border-foreground bg-amber-100 px-4 py-3 text-center text-xl leading-snug font-bold" data-testid="goal">
-              {view.goal}
+          <div className="flex flex-col items-center gap-2">
+            <div className="relative w-full" data-testid="goal">
+              <p className="rounded-[20px] border-2 border-outline bg-white px-4 py-3 text-center text-xl leading-snug font-extrabold text-outline">{view.goal}</p>
+              <span className="absolute -bottom-2 left-1/2 size-4 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-outline bg-white" aria-hidden />
             </div>
+            <Cat expression={expression} size={150} preload />
           </div>
         )}
-      </header>
+      </Stage>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" data-testid="chat">
-        {items.map((item) => {
-          if (item.kind === "student")
+      <section className="relative -mt-7 flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-sheet shadow-[0_-6px_20px_rgb(0_0_0/0.12)]">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-5 pb-4" data-testid="chat">
+          {items.map((item) => {
+            if (item.kind === "student")
+              return (
+                <p key={item.id} className="pop-in ml-12 self-end rounded-[20px] rounded-br-md bg-student-bubble px-4 py-3 text-lg leading-snug font-bold text-outline">
+                  {item.text}
+                </p>
+              );
+            if (item.kind === "notes") return <NotesStrip key={item.id} notes={item.notes} />;
+            if (item.kind === "cat") return <CatBubble key={item.id} text={item.text} />;
+            if (item.kind === "refusal") return <CatBubble key={item.id} text={item.text} tone="dizzy" />;
             return (
-              <p key={item.id} className="pop-in ml-12 self-end rounded-2xl rounded-br-sm bg-accent px-4 py-3 text-lg leading-snug font-medium text-white">
-                {item.text}
+              <p key={item.id} className="self-start rounded-[20px] border-2 border-outline/30 bg-white px-4 py-3 text-lg text-text-muted">
+                {s.catThinking}
               </p>
             );
-          if (item.kind === "notes") return <NotesStrip key={item.id} notes={item.notes} />;
-          if (item.kind === "cat") return <CatBubble key={item.id} text={item.text} />;
-          if (item.kind === "refusal") return <CatBubble key={item.id} text={item.text} tone="dizzy" />;
-          return (
-            <p key={item.id} className="self-start rounded-2xl border-2 border-foreground/30 bg-white px-4 py-3 text-lg text-stone-500">
-              {s.catThinking}
-            </p>
-          );
-        })}
-        <div ref={chatEndRef} />
-      </div>
+          })}
+          <div ref={chatEndRef} />
+        </div>
 
-      <footer className="flex shrink-0 flex-col gap-2 border-t-4 border-foreground/10 bg-background px-3 pt-2 pb-4">
-        {ready && (
-          <Link
-            href={`/step/${view.conceptId}/check`}
-            data-testid="test-me"
-            className="pop-in pulse-once rounded-2xl border-4 border-foreground bg-emerald-400 py-3 text-center text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
-          >
-            {s.testMe}
-          </Link>
-        )}
-        {offerSkip && !ready && (
-          <button
-            type="button"
-            onClick={() => void skipSlot()}
-            disabled={busy}
-            data-testid="skip"
-            className="pop-in self-start rounded-full border-2 border-foreground bg-white px-4 py-1.5 text-base font-bold active:translate-y-0.5 disabled:opacity-40"
-          >
-            {s.skip}
-          </button>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-          className="flex items-end gap-2"
-        >
-          <div className="relative flex-1">
-            <textarea
-              ref={inputRef}
-              value={text}
-              onChange={onChange}
-              onPaste={() => (pastedRef.current = true)}
-              onFocus={() => {
-                setFocused(true);
-                setSheetOpen(false);
-              }}
-              onBlur={() => setFocused(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
-              maxLength={MAX_CHARS}
-              rows={2}
-              enterKeyHint="send"
-              placeholder={s.inputPlaceholder}
-              aria-label={s.inputPlaceholder}
-              className="block w-full resize-none rounded-2xl border-4 border-foreground bg-white px-3 pt-2 pb-6 text-lg leading-snug outline-none focus:border-accent"
-            />
-            <span className={`pointer-events-none absolute right-3 bottom-1.5 text-xs font-semibold ${text.length >= MAX_CHARS ? "text-red-600" : "text-stone-400"}`} data-testid="counter">
-              {text.length}/{MAX_CHARS}
-            </span>
-          </div>
-          {micSupported && (
+        <footer className="flex shrink-0 flex-col gap-3 border-t-2 border-black/5 px-3 pt-3 pb-4">
+          {ready && (
+            <Button href={`/step/${view.conceptId}/check`} block data-testid="test-me" className="pop-in pulse-once">
+              {s.testMe}
+            </Button>
+          )}
+          {offerSkip && !ready && (
             <button
               type="button"
-              onClick={toggleMic}
-              aria-label={recording ? s.micStop : s.mic}
-              aria-pressed={recording}
-              className={`flex size-14 shrink-0 items-center justify-center rounded-full border-4 border-foreground ${recording ? "pulse-ring bg-red-500 text-white" : "bg-white"}`}
+              onClick={() => void skipSlot()}
+              disabled={busy}
+              data-testid="skip"
+              className="btn-dashed pop-in self-start rounded-full px-4 py-1 text-base font-extrabold disabled:opacity-40"
             >
-              <MicIcon className="size-7" />
+              {s.skip}
             </button>
           )}
-          <button
-            type="submit"
-            disabled={busy || text.trim().length === 0}
-            aria-label={s.send}
-            className="flex size-14 shrink-0 items-center justify-center rounded-full border-4 border-foreground bg-accent text-white disabled:opacity-40"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+            className="flex items-end gap-2"
           >
-            <SendIcon className="size-7" />
-          </button>
-        </form>
-      </footer>
-
-      {sheetOpen && (
-        <div className="absolute inset-0 z-20 flex flex-col justify-end bg-black/40" role="dialog" aria-modal aria-labelledby="read-first-title">
-          <div className="sheet-up flex max-h-[85%] flex-col gap-4 rounded-t-3xl bg-white px-6 pt-4 pb-8">
-            <span className="mx-auto h-1.5 w-12 rounded-full bg-stone-300" aria-hidden />
-            <h2 id="read-first-title" className="text-2xl font-extrabold">
-              {s.readFirst}
-            </h2>
-            <p className="overflow-y-auto text-xl leading-relaxed" data-testid="source">
-              {view.source}
-            </p>
+            <div className="relative flex-1">
+              <textarea
+                ref={inputRef}
+                value={text}
+                onChange={onChange}
+                onPaste={() => (pastedRef.current = true)}
+                onFocus={() => {
+                  setFocused(true);
+                  setSheetOpen(false);
+                }}
+                onBlur={() => setFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+                maxLength={MAX_CHARS}
+                rows={2}
+                enterKeyHint="send"
+                placeholder={s.inputPlaceholder}
+                aria-label={s.inputPlaceholder}
+                className="block w-full resize-none rounded-[20px] border-[3px] border-bar-track bg-white px-3 pt-2 pb-6 text-lg leading-snug text-outline outline-none focus:border-primary-side"
+              />
+              <span
+                className={`pointer-events-none absolute right-3 bottom-1.5 text-xs font-extrabold ${text.length >= MAX_CHARS ? "text-wrong" : "text-text-muted"}`}
+                data-testid="counter"
+              >
+                {text.length}/{MAX_CHARS}
+              </span>
+            </div>
+            {micSupported && (
+              <button
+                type="button"
+                onClick={toggleMic}
+                aria-label={recording ? s.micStop : s.mic}
+                aria-pressed={recording}
+                className={`btn-3d btn-secondary flex size-14 shrink-0 items-center justify-center rounded-full ${recording ? "pulse-ring !bg-wrong !text-white" : ""}`}
+              >
+                <MicIcon className="size-7" />
+              </button>
+            )}
             <button
-              type="button"
-              onClick={closeSheet}
-              className="rounded-2xl border-4 border-foreground bg-accent py-4 text-2xl font-extrabold text-white shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
+              type="submit"
+              disabled={busy || text.trim().length === 0}
+              aria-label={s.send}
+              className="btn-3d btn-primary flex size-14 shrink-0 items-center justify-center rounded-full"
             >
-              {s.understood}
+              <SendIcon className="size-7" />
             </button>
-          </div>
+          </form>
+        </footer>
+      </section>
+
+      <Sheet open={sheetOpen} onClose={closeSheet} title={sheetTitle} labelledBy="read-first-title" testId="reading-sheet">
+        <div className="flex flex-col gap-5">
+          <p className="text-xl leading-relaxed font-bold text-outline" data-testid="source">
+            {view.source}
+          </p>
+          <Button block onClick={closeSheet}>
+            {s.understood}
+          </Button>
         </div>
-      )}
+      </Sheet>
     </main>
   );
 }

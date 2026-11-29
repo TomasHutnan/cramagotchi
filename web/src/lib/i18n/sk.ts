@@ -52,6 +52,7 @@ export const sk = {
 
   // 3. Teach
   readFirst: "Najprv si prečítaj",
+  reminder: "Pripomienka",
   understood: "Rozumiem",
   remindMe: "Pripomeň mi",
   writingDown: "Zapisujem si:",
@@ -80,7 +81,7 @@ export const sk = {
   skippedSlot: "(preskočené)",
 
   // 4. Quick check / graded paper
-  checkRunning: "Píšem test…",
+  checkRunning: (name: string) => `${name} píše test…`,
   checkTitle: (n: number, name: string) => `Test · Krok ${n}: ${name}`,
   unknownLine: "To ma nikto nenaučil.",
   believedLine: "Tak som tomu verila.",

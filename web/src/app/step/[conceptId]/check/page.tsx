@@ -15,5 +15,5 @@ export default async function CheckPage({ params }: { params: Promise<{ conceptI
   if (!getStep(getDemoTopic(), conceptId)) notFound();
   const status = repo.getStepProgress(getDb(), cat.id, conceptId)?.status;
   if (status !== "current" && status !== "passed") redirect("/path");
-  return <CheckRunner catId={cat.id} conceptId={conceptId} />;
+  return <CheckRunner catId={cat.id} catName={cat.name} conceptId={conceptId} />;
 }
