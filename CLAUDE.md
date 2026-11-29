@@ -13,7 +13,7 @@ The student never answers quiz questions. The student explains, and the question
 ## This is a demo build
 
 - It runs on localhost in Chrome, in the device view of an **iPhone 16 Pro Max (440 x 956 CSS px)**. Design every student screen for that size only.
-- The demo is scripted. Only the demo path has to work: one cat, one topic (`content/topics/photosynthesis.json`), its steps, the final exam, the share card, a class leaderboard, and the teacher app (desktop) with a seeded class.
+- The demo is scripted. Only the demo path has to work: one cat (Lea), two topics (photosynthesis for school, MQTT for university IoT), their steps, the final exam with a grade and a diploma, a class leaderboard, and the teacher app (desktop) with a seeded class.
 - No accounts, no login, no settings. A student is a cat with a name and a grade level.
 - Do not build anything outside the screens in `docs/GAME.md`.
 
@@ -44,10 +44,12 @@ All LLM access goes through `web/src/server/ai/client.ts`. No other file imports
 
 ## Content
 
+- `content/subjects.json`: the subjects (Biológia, Internet vecí, plus greyed ones) and coming-soon topics.
+- `content/topics/iot-mqtt.json` (until TASK7 part 1: `content/pending/`): university IoT (MQTT), same model, with an optional `code` field on slots and questions.
 - `content/topics/photosynthesis.json`: steps (concepts) with `order`, `goal`, `source`, `slots`, optional per-level wording; misconceptions; the quick checks (`checks`: one question per slot, so each slot's notes are tested on their own); the exam (`gym`, key kept for historical reasons) with questions mapped to `slots` and optional `levels`. Full model in `docs/DIALOGUE.md`.
 - `content/cat-lines.json`: everything the cat says that is not a slot question.
 - `content/evals/classifier-cases.json`: labeled test messages for the classifier eval.
-- Levels: `younger`, `older` (default), `advanced`. The cat's level decides wording, slots, reading text and exam questions.
+- Levels: `younger`, `older` (default), `advanced`, `university`. The cat's level decides wording, slots, reading text and exam questions. If a topic does not have the cat's level, it uses its highest level.
 - Text fields are `{ "en": ..., "sk": ... }`; the UI uses `sk` and falls back to `en`.
 
 ## Core flows
@@ -62,7 +64,13 @@ All LLM access goes through `web/src/server/ai/client.ts`. No other file imports
 `POST /api/cats/:id/steps/:conceptId/skip` skips the current slot.
 
 ### Answering (quick check and final exam)
-For each question at the cat's level: take the active notes filed under the question's slots; if none, `unknown` without an LLM call; otherwise one LLM call that sees only the question, its options and those notes; validate citations in code; grade in code. A step passes only when all its questions at the cat's level are correct. A passed step unlocks the next one. Details in `docs/DIALOGUE.md` and `TASK.md` section C.
+For each question at the cat's level: take the active notes filed under the question's slots; if none, `unknown` without an LLM call; otherwise one LLM call that sees only the question, its options and those notes; validate citations in code; grade in code. A step is `passed` when all its questions are correct, and `done` when it was checked with errors. Any finished check unlocks the next step. Details in `docs/DIALOGUE.md` ("Progression").
+
+### Final exam and diploma
+Available when every step is `passed` or `done`. It uses everything the cat still remembers, wrong notes included. The grade (1 to 5) is computed in code from the score; retakes are allowed and the best grade counts. The first finished exam unlocks the next topic of the subject. The diploma shows the grade and can be shared as a PNG.
+
+### Forgetting
+A slot whose newest note is 7 or more days old is forgotten: it counts as empty in checks and the exam, and the cat asks it again. A topic with a finished exam does not forget. Details in `docs/DIALOGUE.md` ("Forgetting").
 
 ### Result sheet
 Wrong answers show "Toto mám od teba: '...'" with the raw messages and a reteach button that crosses out the cited notes and reopens their slots. Unknown answers show "Na toto mi nikto neodpovedal:" with the slot question. Never show the correct answer.
@@ -122,7 +130,7 @@ Run from `web/`. One line per command. The team uses Windows PowerShell: chain w
 ## Out of scope
 
 - A chatbot that explains the topic or gives hints.
-- Flashcards, spaced repetition, quiz or test generators, grading of student code.
+- Flashcards and card decks, quiz or test generators, grading of student code. (The cat forgetting its notes is in scope; see "Forgetting".)
 - Uploading or importing teaching material. Logins and accounts.
 - Coins, outfits, shops, evolution stages, predictions, battles.
 

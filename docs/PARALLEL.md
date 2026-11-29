@@ -4,9 +4,9 @@ Three Claude Code sessions work at the same time, each in its own folder and bra
 
 | Session | Folder | Tasks, in order | Dev port | LLM |
 |---|---|---|---|---|
-| `core` | the main checkout | TASK4, TASK5, TASK7 | 3000 | live (the only session that may call the gateway) |
-| `ui` | `.claude/worktrees/ui` (branch `worktree-ui`) | TASK6 | 3001 | `LLM_MODE=mock` |
-| `teacher` | `.claude/worktrees/teacher` (branch `worktree-teacher`) | TASK8 | 3002 | `LLM_MODE=mock` |
+| `core` | the main checkout | TASK7 (new version) | 3000 | live (the only session that may call the gateway) |
+| `ui` | `.claude/worktrees/ui` (branch `worktree-ui`) | TASK6 Part 4, then TASK9 | 3001 | `LLM_MODE=mock` |
+| `teacher` | `.claude/worktrees/teacher` (branch `worktree-teacher`) | TASK10 | 3002 | `LLM_MODE=mock` |
 
 ## Rules
 
@@ -24,6 +24,6 @@ Three Claude Code sessions work at the same time, each in its own folder and bra
    - `package-lock.json`: take the version from `origin/main`, then run `npm install` again.
    - `sk.ts`, `cat-lines.json`, the DB schema, `globals.css`: keep the additions from both sides.
    - Anything else: keep both behaviors. If that is not possible, stop and ask.
-6. **Waiting for another session:** if a part needs work from another session (TASK6 Part 4 needs TASK5; TASK8 Part 5 needs TASK6 parts 1 and 3), check `git log origin/main --oneline` for the commit message. If it is not there yet, do the next part you can do, or stop and say what you wait for.
+6. **Waiting for another session:** if a part needs work from another session (TASK9 and TASK10 name the TASK7 part they need), check `git log origin/main --oneline` for the commit message. If it is not there yet, do the next part you can do, or stop and say what you wait for.
 7. **Owners:** `ui` owns the look of the student screens and `components/ui/`. `teacher` owns `/teacher/*`, `/leaderboard`, the seed and the class tables. `core` owns the teach, check and exam logic. Outside your area, change only what your task names.
 8. **At the end,** on `main` in the main checkout: `npm run seed:demo`, then the full demo once.

@@ -54,13 +54,14 @@ How a conversation is run (slots, message kinds, lines) is specified in `docs/DI
 | `happy.png` | Correct answer, step passed |
 | `sad.png` | Wrong answer, failed check |
 | `shrug.png` | "Nobody taught me that" |
-| `proud.png` | Passed final exam, share card |
+| `proud.png` | Passed final exam, diploma |
 
 ## Screens (student: 440 x 956, iPhone 16 Pro Max)
 
 ### 1. Name your cat
 - The cat (`idle`) large in the center.
-- One text field, "Ako sa bude volať?", placeholder "napr. Mica".
+- A carousel of characters: Lea the cat (selectable), Drak, Vydra and Sova (locked, "Čoskoro").
+- One text field, "Ako sa bude volať?", pre-filled with "Lea", placeholder "napr. Lea".
 - Grade picker, three chips: "5. – 7. ročník ZŠ", "8. – 9. ročník ZŠ" (selected by default), "Stredná škola". It sets the cat's level.
 - Button "Začať". The cat reacts with `gotit` when a name is typed.
 
@@ -68,11 +69,12 @@ How a conversation is run (slots, message kinds, lines) is specified in `docs/DI
 
 ```
 /            no cat: Name screen; a cat: /home
-/home        Home      "ZAČAŤ UČIŤ" → /topics
-/topics      Topics    "ŠTART" → /path (all steps passed: → /exam)
-/path        Path      current or passed node → popover → /step/:id; exam node → /exam
+/home              Home      "ZAČAŤ UČIŤ" → /subjects
+/subjects          Predmety  a subject → /subjects/:subjectId
+/subjects/:id      Témy      "ŠTART" → /path/:topicId
+/path/:topicId     Path      a node → popover → /step/:id; exam node → /exam/:topicId
 /step/:id    Teach     "Otestuj ma!" → check → graded paper → result sheet
-/exam        Exam hall "ŠTART" → final exam → graded paper → result sheet → share card
+/exam/:topicId     Exam hall "ŠTART" → final exam → graded paper with the grade → /diploma/:checkId
 /notebook    from the notebook icon in the header of Home, Topics and Path
 ```
 Back arrows: Topics → Home, Path → Topics, Teach → Path, Exam hall → Path, Notebook → the previous screen.
@@ -134,9 +136,18 @@ The final exam starts in the **exam hall** (`design/screens/exam-hall.png`): the
 - Tap a note to see "Tvoje slová: '...'".
 - Pages of locked steps show "???".
 
-### 7. Share card
-- The cat (`proud`), the exam name ("Záverečná skúška: Fotosyntéza"), the score, the list of steps covered, the streak and the date.
-- Button "Zdieľať" saves the card as a PNG.
+### 7. Diploma (`/diploma/:checkId`)
+- A certificate on paper: "DIPLOM", the cat, its name, the topic, the grade large (number and word, for example "1 · výborný"), the score small, the steps (✓ passed, ! done), the date, a seal.
+- "ZDIEĽAŤ" saves it as a PNG. "POZRI CHYBY" opens the result sheet. Retakes are allowed; the best grade counts.
+
+### 7b. Subjects and topics
+- **Predmety** (`/subjects`): one card per subject from `content/subjects.json` (Biológia, Internet vecí with the badge "Vysoká škola"; Fyzika and Chémia greyed "Čoskoro").
+- **Témy** (`/subjects/:id`): the topic cards of the subject, then greyed coming-soon topics. A topic card shows the best grade when an exam exists.
+
+### 7c. Forgetting
+- Notes fade: ink at 100% (fresh), 55% (fading), 25% with "zabudnuté" (forgotten, 7 days without review).
+- The path shows "zzz" on a step with a forgotten slot. Home shows the sad cat with a line such as "Zabúdam… {question}" and the button "POMÔŽ JEJ SPOMENÚŤ SI".
+- After a finished exam, the topic does not fade.
 
 ### 8. Leaderboard (`/leaderboard`)
 - Opened from the trophy icon in the header of Home, Topics and Path.

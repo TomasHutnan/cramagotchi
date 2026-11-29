@@ -60,6 +60,54 @@
     "c6b": {
       "correct": "energia pochádza zo slnka, zachytili ju rastliny a zvieratá ich zjedli",
       "wrong": "energia je len z mäsa, s rastlinami to nesúvisí"
+    },
+    "m1a": {
+      "correct": "nie, teplomer posle spravu brokerovi do temy a mobil ju dostane od brokera, lebo ju odobera",
+      "wrong": "ano, teplomer posle teplotu priamo na ip adresu mobilu"
+    },
+    "m1b": {
+      "correct": "temu a udaje, cize payload",
+      "wrong": "ip adresu prijemcu a udaje"
+    },
+    "m2a": {
+      "correct": "+ je presne jedna uroven, # je hocikolko urovni a musi byt na konci",
+      "wrong": "+ aj # znamenaju hocico, je to jedno"
+    },
+    "m2b": {
+      "correct": "su to systemove temy brokera so statistikami, odber # ich nezachyti",
+      "wrong": "su to obycajne temy, # zachyti uplne vsetko"
+    },
+    "m3a": {
+      "correct": "qos 0 najviac raz, qos 1 aspon raz takze moze prist aj dvakrat, qos 2 presne raz",
+      "wrong": "qos 1 je presne raz, qos 2 je len rychlejsie"
+    },
+    "m3b": {
+      "correct": "nie, qos plati zvlast od senzora k brokeru a od brokera k mobilu, mobil dostane nizsie z tych dvoch",
+      "wrong": "ano, qos 2 plati az po mobil"
+    },
+    "m3c": {
+      "correct": "necha si poslednu spravu temy a hned ju posle kazdemu novemu odberatelovi, nie celu historiu",
+      "wrong": "ulozi celu historiu sprav ako databaza"
+    },
+    "m4a": {
+      "correct": "ked sa klient odpoji necakane bez disconnect, napriklad mu dojde baterka",
+      "wrong": "pri kazdom odpojeni, aj ked sa normalne odhlasi"
+    },
+    "m4b": {
+      "correct": "stale 1, lebo po deep sleep sa program spusti od zaciatku a pocet sa vynuluje",
+      "wrong": "60, lebo kazdu minutu pripocita jednotku"
+    },
+    "m4c": {
+      "correct": "po chvili offline, spojenie sa prerusi bez odhlasenia a po keepalive broker posle poslednu volu, po prebudeni zase online",
+      "wrong": "stale online, spiace zariadenie je pripojene"
+    },
+    "m5a": {
+      "correct": "nie, na verejnom brokeri si hocikto odoberie # a vidi vsetky temy, nazov nic nechrani",
+      "wrong": "ano, ten nazov nikto nepozna"
+    },
+    "m5b": {
+      "correct": "nie, bez tls ide meno heslo aj data ako citatelny text, sifruje az tls a kto co smie urcuju acl",
+      "wrong": "ano, heslo zasifruje celu komunikaciu"
     }
   },
   "demoScript": [

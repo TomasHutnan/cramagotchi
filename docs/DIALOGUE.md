@@ -210,3 +210,19 @@ One page per step. On each page, the slots (at the cat's level, in order) are he
 - `npm run eval:classifier`: runs `content/evals/classifier-cases.json` against the live model. Reports kind accuracy (per kind and overall), note slot accuracy, and the notes checks (`notesContainAny`, `notesMustNotContain`, matched without diacritics and case). Writes the result to `docs/EVALS.md`.
 - `npm run eval:leak`: for each question and each option with a misconception, the notebook holds one note stating that misconception under the question's first slot. The cat should pick that option or nothing. A leak is when it picks the correct answer anyway (world knowledge leaking past the notebook). Report "X of N" in `docs/EVALS.md`.
 - Hallucination on untaught questions is now impossible by construction (the slot gate runs before any LLM call). The test that proves it is a unit test, not an eval.
+
+## Progression
+
+- Step statuses: `locked`, `current`, `passed` (the latest check is all correct), `done` (checked, the latest check has errors).
+- Any finished check unlocks the next step. A `done` step can be retaught and checked again; a passing check makes it `passed`.
+- The final exam is available when every step is `passed` or `done`. It uses what the cat remembers, wrong notes included. The grade comes from `gradeFor` in code: 90% → 1 výborný, 75% → 2 chválitebný, 50% → 3 dobrý, 30% → 4 dostatočný, otherwise 5 nedostatočný. Retakes are allowed; the best grade counts.
+- In a subject, the next topic unlocks after the first finished exam of the topic before it.
+
+## Forgetting
+
+- Time comes from `server/clock.ts` (real time plus a debug offset).
+- Freshness of a slot, from its newest active note: 0 to 3 days `fresh`, 4 to 6 `fading`, 7 or more `forgotten`.
+- A forgotten slot counts as empty in checks and the exam (`unknown`, no LLM call). When the step's teach screen loads, forgotten slots reopen and the cat asks them again. A new note makes the slot fresh.
+- A topic with a finished exam does not forget.
+- Home shows the cat's mood from the worst freshness of the current topic (pools `homeFading`, `homeForgetting`).
+
