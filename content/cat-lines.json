@@ -33,8 +33,8 @@
         "en": "And why is that?"
       },
       {
-        "sk": "Hm. A prečo?",
-        "en": "Hm. And why?"
+        "sk": "A prečo?",
+        "en": "And why?"
       }
     ],
     "how": [
@@ -104,8 +104,8 @@
       "en": "Let me say it more simply:"
     },
     {
-      "sk": "Inak:",
-      "en": "Put differently:"
+      "sk": "Opýtam sa inak:",
+      "en": "Let me ask it differently:"
     }
   ],
   "retraction": [
@@ -164,6 +164,26 @@
     {
       "sk": "A? Dokonči to.",
       "en": "And? Finish it."
+    }
+  ],
+  "lost": [
+    {
+      "sk": "Počkaj, nestihla som si to zapísať. Pošli mi to ešte raz?",
+      "en": "Wait, I did not manage to write that down. Send it again?"
+    },
+    {
+      "sk": "Hm, to mi ušlo. Ešte raz, prosím?",
+      "en": "Hm, I missed that. Once more, please?"
+    }
+  ],
+  "repeat": [
+    {
+      "sk": "To už mám zapísané.",
+      "en": "I already have that written down."
+    },
+    {
+      "sk": "To už viem.",
+      "en": "I know that already."
     }
   ]
 }

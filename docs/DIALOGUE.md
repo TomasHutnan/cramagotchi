@@ -24,15 +24,20 @@ In `content/topics/photosynthesis.json`:
   - `probe`: `"why"`, `"how"`, `"example"` or `null`. After the first claim for this slot, the cat asks one probe from the line pool.
   - `levels` (optional): the levels this slot exists for. Missing means all levels.
 - `goalByLevel` and `sourceByLevel` (optional) override `goal` and `source` per level.
-- Each exam question has `slots` (the slots it depends on) and optional `levels`.
+- Each exam question (`gym.questions`) has `slots` (the slots it depends on) and optional `levels`. Exam questions mix slots and test transfer.
+- `checks.questions`: the quick check of each step. One question per slot, with `slots: [thatSlot]` and the same `levels` as the slot. The cat answers it from the notes under that one slot only, so a wrong note in any slot is caught by its own question, even when other slots are taught correctly.
 - Slots contain questions only. They never contain answers or hints.
 
-Content rule (schema test): at every level, every slot of that level is used by at least one question of that level. This guarantees that a wrong note in any slot can be caught by the step's quick check.
+Content rules (schema test):
+- at every level, every slot of that level has exactly one check question of that level, and that question names only this slot;
+- at every level, every slot of that level is used by at least one exam question of that level;
+- question ids are unique across `checks` and `gym`.
 
 Resolution helpers (pure functions, `web/src/server/content/levels.ts`):
 - `slotsFor(concept, level)`: slots that exist at this level, in order.
 - `askFor(slot, level)`, `askSimpleFor(slot, level)`, `goalFor(concept, level)`, `sourceFor(concept, level)`: fall back to the default wording.
-- `questionsFor(topic, level)`, `stepQuestionsFor(concept, level)`.
+- `questionsFor(topic, level)`: exam questions. `stepQuestionsFor(concept, level)`: the step's check questions, in slot order.
+- `findQuestion(topic, id)`: looks in `checks` and `gym` (old stored checks keep working).
 
 ## Levels
 
@@ -60,7 +65,9 @@ The classifier returns one `kind` per student message.
 | `guess` | An answer phrased as a question or a hedge ("korene?", "asi nie?") | no | none | `guess` | | `curious` |
 | `dontKnow` | Says they do not know | no | `dont_know_count + 1` | 1st time: `dontKnow`. 2nd time: `dontKnowAgain`. While probing: `probeSkipped` + next `ask` (the probe is optional, slot becomes `answered`) | 1st: pulse "Pripomeň mi". 2nd: show "Preskočiť" | `thinking` |
 | `confused` | Did not understand the cat's question | no | `confused_count + 1` | `confused` + `askSimple`. From the 2nd time also offer skip | 2nd: show "Preskočiť" | `thinking` |
-| `incomplete` | An unfinished answer ("lebo..", "hmm") | no | none | `incomplete` | | `curious` |
+| `incomplete` | An unfinished answer ("lebo..", "hmm"). Decided by code, see below | no | none | `incomplete` | | `curious` |
+| `lost` | Code only: the classifier failed, or gave nothing usable for a finished message | no | none | `lost` | `refill` (put the student's text back in the input) | `thinking` |
+| `repeat` | Code only: a claim whose notes the step already has | no | none | `repeat` + current `ask` (or `ready`) | | `gotit` |
 | `retraction` | Takes back or directly contradicts one of this step's notes | yes, the new claim | retracted notes become inactive; see below | `retraction`, then continue as for `claim` | | `gotit` |
 | `offTopic` | Not about the topic (greetings, jokes) | no | none | `offTopic` + current `ask` | | `idle` |
 
@@ -71,7 +78,7 @@ For each note `{ slot, text }`:
 1. Drop the note if `slot` is not a slot of this step at the cat's level.
 2. Store it (post-processed by `notes.ts`) with `slot_id` and `source_message_id`.
 3. Update the slot:
-   - current slot, status `open`, has a `probe` → `probing` (the cat asks the probe next)
+   - current slot, status `open`, has a `probe`, the message gave notes for exactly one slot, and the message has at most 8 words → `probing` (the cat asks the probe next). A long or multi-slot answer already explains itself, so it is not probed.
    - current slot, status `probing` → `answered`
    - any other case → `answered`
 Then the reply: one `ack` line, then the probe line if the current slot is now `probing`, otherwise the next current slot's `ask`, otherwise the `ready` line.
@@ -84,7 +91,12 @@ Then the reply: one `ack` line, then the probe line if the current slot is now `
 ## Code rules after the classifier (deterministic overrides)
 
 - A message ending with "?" can never be a `claim` or `retraction`: turn it into `guess` and drop the notes. (`confused`, `offTopic`, `dontKnow` stay as they are.)
-- A `claim` with no valid notes after filtering becomes `incomplete`.
+- `looksUnfinished(text)`: at most 3 words, or the text ends with "..", "…", "," or "-", or its last word is a connector (lebo, pretože, a, ale, že, keď, aby, alebo, takže, ktorý, ktorá, ktoré, potom, napríklad).
+- The model says `incomplete`: keep it only if `looksUnfinished`; otherwise `lost`.
+- A `claim` whose raw notes are empty: `incomplete` if `looksUnfinished`, otherwise `lost`.
+- A `claim` whose raw notes were all dropped: `repeat` if at least one was a duplicate of an active note; otherwise `extra` if all had a slot id that is not in this step; otherwise `incomplete`.
+- A failed classifier call (after retries): `lost`. Never `incomplete`: a long, correct message must never get "A? Dokonči to."
+- Every text put into the classifier prompt (the student message, the questions, the notes, the cat's last line) is written with `JSON.stringify`, and straight double quotes in the student message are replaced with `'` in the model's copy only. The stored raw message stays unchanged.
 - Notes are stored only for `claim` and `retraction`.
 - Paste and length checks happen before the classifier (unchanged).
 
@@ -94,7 +106,7 @@ Lines come from `content/cat-lines.json`. The index is deterministic: `hash(catI
 
 The reply sent to the client:
 ```
-{ kind, notes: [{ id, slotId, text }], retracted: [ids], lines: [string], expression, actions: ["pulseRemind" | "offerSkip" | "ready"], slots: [{ id, status }] }
+{ kind, notes: [{ id, slotId, text }], retracted: [ids], lines: [string], expression, actions: ["pulseRemind" | "offerSkip" | "ready" | "refill"], slots: [{ id, status }] }
 ```
 `lines` are shown as one speech bubble (joined with a space). Notes are shown as the handwritten strip above it.
 
@@ -167,7 +179,7 @@ Mock mode: a rule-based classifier with the same output (filler and "?" rules, t
 
 ## Answering with slots (quick check and final exam)
 
-For each question at the cat's level:
+The quick check uses the step's check questions; the final exam uses the exam questions. For each question at the cat's level:
 1. **Notes:** the active notes whose `slot_id` is in `question.slots` (and exists at the cat's level). Most recent first, max 6.
 2. **Gate:** no notes → `unknown = true`. The LLM is not called.
 3. **Answer:** one LLM call that sees only the question, its options and those notes with ids (prompt in `TASK.md` section C). Temperature 0.

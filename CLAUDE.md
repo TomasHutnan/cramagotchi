@@ -1,6 +1,6 @@
 # CLAUDE.md: instructions for Claude Code
 
-Read this file fully before you write code. Then read `docs/DIALOGUE.md` (how teaching works), `docs/GAME.md` (gameplay and screens) and `docs/PLAN.md` (milestones).
+Read this file fully before you write code. Then read `docs/DIALOGUE.md` (how teaching works), `docs/GAME.md` (gameplay and screens), `docs/PLAN.md` (milestones) and `docs/PARALLEL.md` (three sessions work at the same time; follow its commit and merge rules).
 
 ## What we are building
 
@@ -13,7 +13,7 @@ The student never answers quiz questions. The student explains, and the question
 ## This is a demo build
 
 - It runs on localhost in Chrome, in the device view of an **iPhone 16 Pro Max (440 x 956 CSS px)**. Design every student screen for that size only.
-- The demo is scripted. Only the demo path has to work: one cat, one topic (`content/topics/photosynthesis.json`), its steps, the final exam, the share card, and a teacher dashboard with seeded data.
+- The demo is scripted. Only the demo path has to work: one cat, one topic (`content/topics/photosynthesis.json`), its steps, the final exam, the share card, a class leaderboard, and the teacher app (desktop) with a seeded class.
 - No accounts, no login, no settings. A student is a cat with a name and a grade level.
 - Do not build anything outside the screens in `docs/GAME.md`.
 
@@ -44,7 +44,7 @@ All LLM access goes through `web/src/server/ai/client.ts`. No other file imports
 
 ## Content
 
-- `content/topics/photosynthesis.json`: steps (concepts) with `order`, `goal`, `source`, `slots`, optional per-level wording; misconceptions; the exam (`gym`, key kept for historical reasons) with questions mapped to `slots` and optional `levels`. Full model in `docs/DIALOGUE.md`.
+- `content/topics/photosynthesis.json`: steps (concepts) with `order`, `goal`, `source`, `slots`, optional per-level wording; misconceptions; the quick checks (`checks`: one question per slot, so each slot's notes are tested on their own); the exam (`gym`, key kept for historical reasons) with questions mapped to `slots` and optional `levels`. Full model in `docs/DIALOGUE.md`.
 - `content/cat-lines.json`: everything the cat says that is not a slot question.
 - `content/evals/classifier-cases.json`: labeled test messages for the classifier eval.
 - Levels: `younger`, `older` (default), `advanced`. The cat's level decides wording, slots, reading text and exam questions.
@@ -70,8 +70,11 @@ Wrong answers show "Toto mám od teba: '...'" with the raw messages and a reteac
 ### Streak
 Days in a row with at least one passed step, computed in code. The demo seed sets a starting streak.
 
-### Teacher dashboard (`/teacher/demo`, desktop layout)
-Score histogram of final exams; what the class taught wrong (misconception counts with 2 or 3 example notes); step coverage grid. All numbers from SQL plus `game/stats.ts`. No LLM on this page. Seeded by `npm run seed:demo`, labeled as a simulated class.
+### Teacher app (`/teacher`, desktop, 1440 wide)
+Overview (KPIs, exam histogram, what the class taught wrong, "for tomorrow", coverage heatmap), students, student detail with the cat's notebook, the class's misconceptions, questions, assignments. All numbers from SQL plus `game/stats.ts`. No LLM on these pages. Seeded by `npm run seed:demo` with a class labeled as simulated; cats created in the app join that class, so live work shows up. Full spec in `TASK8.md` and `docs/GAME.md`.
+
+### Leaderboard (`/leaderboard`, student)
+Class ranking by steps passed this week or by streak. Never exam scores. The student is hidden from others until they opt in.
 
 ## UI
 
@@ -84,7 +87,7 @@ Score histogram of final exams; what the class taught wrong (misconception count
 
 ## Testing (required)
 
-- Content schema: ids unique, answers valid, misconceptions exist, slots referenced by questions exist in the same concept, and at every level every slot is covered by at least one question of that level.
+- Content schema: ids unique, answers valid, misconceptions exist, slots referenced by questions exist in the same concept, at every level every slot has exactly one check question of that level, and at every level every slot is covered by at least one exam question of that level.
 - Dialogue state machine (`game/dialogue.ts`, pure): every kind, probes, skip, retraction reopening a slot, readiness, the "?" override.
 - Notes post-processing (`game/notes.ts`).
 - Teach API: length and paste refusals, raw message stored unchanged, notes store `source_message_id` and `slot_id`.

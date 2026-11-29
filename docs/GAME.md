@@ -5,7 +5,11 @@
 ```
 Name your cat
    ↓
-PATH (home): steps of the topic, one unlocked at a time
+HOME: the cat, "Začať učiť"
+   ↓
+TOPICS: one card per topic, "Štart"
+   ↓
+PATH: steps of the topic, one unlocked at a time
    ↓
 STEP: you read a short text (first visit only) → the cat asks its 2 or 3 questions one by one
       → you answer by typing or speaking → the cat writes notes under each question
@@ -15,7 +19,7 @@ QUICK CHECK: the cat answers the step's questions from its notebook (graded pape
    ├─ pass → step done, next step unlocks, streak +1
    └─ fail → RESULT SHEET: "You taught me: '...'" → Reteach → check again
    ↓
-FINAL EXAM after the last step (graded paper, all questions) → RESULT → SHARE CARD
+EXAM HALL after the last step → FINAL EXAM (graded paper, all exam questions) → RESULT → SHARE CARD
 ```
 
 The student never answers a quiz question. The student explains; the cat answers with that explanation.
@@ -60,12 +64,37 @@ How a conversation is run (slots, message kinds, lines) is specified in `docs/DI
 - Grade picker, three chips: "5. – 7. ročník ZŠ", "8. – 9. ročník ZŠ" (selected by default), "Stredná škola". It sets the cat's level.
 - Button "Začať". The cat reacts with `gotit` when a name is typed.
 
-### 2. Path (home)
-- Top bar: the cat's name, streak (flame and number).
-- Topic title: "Fotosyntéza".
-- A vertical path of step bubbles (one per concept, in `order`): passed (filled), current (highlighted, the cat sits next to it), locked (grey with a lock).
-- The final exam as a larger node at the bottom.
-- Notebook button.
+### Navigation
+
+```
+/            no cat: Name screen; a cat: /home
+/home        Home      "ZAČAŤ UČIŤ" → /topics
+/topics      Topics    "ŠTART" → /path (all steps passed: → /exam)
+/path        Path      current or passed node → popover → /step/:id; exam node → /exam
+/step/:id    Teach     "Otestuj ma!" → check → graded paper → result sheet
+/exam        Exam hall "ŠTART" → final exam → graded paper → result sheet → share card
+/notebook    from the notebook icon in the header of Home, Topics and Path
+```
+Back arrows: Topics → Home, Path → Topics, Teach → Path, Exam hall → Path, Notebook → the previous screen.
+
+Look and colors: `design/screens/*.png` and `design/tokens.md`.
+
+### 2. Home (`design/screens/home.png`)
+- Header: round cat avatar, the cat's name, a progress bar (passed steps of the topic), streak (flame and number), notebook icon.
+- The cat large on the orange stage. Tapping it makes it react with a short line (pool `pet`).
+- A speech bubble with a status line from `content/cat-lines.json` (pool `home`).
+- Button "ZAČAŤ UČIŤ".
+
+### 2b. Topics (`design/screens/topics.png`)
+- Header like Home, with a back arrow.
+- One card per topic: the topic title, the subject, three rows of steps around the current one (passed, current, locked), button "ŠTART".
+- "+ PRIDAJ" opens a static sheet "Ďalšie témy" with greyed topics marked "Čoskoro". It adds nothing (no upload).
+
+### 2c. Path (`design/screens/path.png`)
+- Header: back arrow, topic title, streak, notebook icon.
+- A vertical zigzag of 3D nodes, one per step in `order`: passed (green with a check), current (green, the cat stands on it), locked (grey with a lock).
+- The final exam as a larger gold node at the end.
+- Tapping the current or a passed node opens a popover: step number, step name, the step's goal, button "UČIŤ" or "ZOPAKOVAŤ".
 
 ### 3. Step: Teach (the core screen)
 - **Top:** the cat, reacting live (`listening` while typing or recording, `thinking` while waiting, `gotit` when notes arrive, `curious` with the next question).
@@ -82,6 +111,9 @@ How a conversation is run (slots, message kinds, lines) is specified in `docs/DI
 - **"Otestuj ma!"** appears only when every question of the step is answered or skipped, and pulses once.
 
 ### 4. Quick check / final exam (graded paper)
+
+The final exam starts in the **exam hall** (`design/screens/exam-hall.png`): the classroom background, the cat on the floor, a card "ZÁVEREČNÁ SKÚŠKA" with the topic, the number of questions and the line "{name} odpovedá len zo zošita. Pomôcť jej už nemôžeš.", and a button "ŠTART". The exam hall is locked until every step is passed.
+
 - The cat's exam sheet: each question with the cat's chosen option in handwriting, or "To ma nikto nenaučil."
 - Red-pen stamps land one by one (check or cross), about 0.4 s apart, with a stamp sound.
 - Then the score, and the cat reacts (`happy`, `sad` or `proud`).
@@ -106,13 +138,24 @@ How a conversation is run (slots, message kinds, lines) is specified in `docs/DI
 - The cat (`proud`), the exam name ("Záverečná skúška: Fotosyntéza"), the score, the list of steps covered, the streak and the date.
 - Button "Zdieľať" saves the card as a PNG.
 
-## Teacher dashboard (desktop, 1440 wide)
+### 8. Leaderboard (`/leaderboard`)
+- Opened from the trophy icon in the header of Home, Topics and Path.
+- "Rebríček triedy · 8.B". Tabs: "Tento týždeň" (steps passed in the last 7 days) and "Séria" (streak). A third tab "Škola" is disabled ("Čoskoro").
+- Rows: rank, the cat's avatar, the cat's name, the value. Never exam scores, never student names.
+- The student is hidden from the other students by default. A switch "Zobraziť ma v rebríčku" (off) adds them. While hidden, the screen still shows "Tvoje miesto: 4. (vidíš ho len ty)".
+- The student's own row is highlighted and pinned at the bottom when it is outside the top 10.
 
-- Header: class name, "simulovaná trieda" label, number of students.
-- Score histogram of final exams.
-- "Čo trieda naučila zle": misconceptions ranked by count, each with 2 or 3 real example notes.
-- Coverage grid: cats as rows, steps as columns (passed, in progress, not started).
+## Teacher app (desktop, 1440 wide, `/teacher`)
+
+A desktop web app, not the phone frame. Left sidebar: the class ("8.B · Biológia", badge "simulovaná trieda"), then Prehľad, Žiaci, Chyby triedy, Otázky, Úlohy. Full spec in `TASK8.md`.
+
+- **Prehľad:** KPI cards, the exam histogram (the bell curve), the top misconceptions, "Na zajtra" (what to open the next lesson with), the coverage heatmap, activity per day.
+- **Žiaci:** a sortable table of all students with progress, exam score, open misconceptions, self-corrections, last activity and a risk flag with its reason.
+- **Žiak:** one student: the cat's notebook in the student's own words (crossed-out notes and what replaced them), a timeline of checks, reteaching and the exam.
+- **Chyby triedy:** every misconception the class taught, how many students, how many fixed it themselves, every student's sentence, the question that exposed it.
+- **Otázky:** every question with first-try success and the most chosen wrong option.
+- **Úlohy:** assign a topic with a due date; students see it on Home.
 
 ## Not in the demo
 
-Coins, outfits, wardrobe, evolution, other characters, predictions, battles, accounts, material upload. Leaderboards (friends, class, school; hidden by default, opt-in) are a later feature; a static screen is allowed only if everything else is finished.
+Coins, outfits, wardrobe, evolution, other characters, predictions, battles, accounts, material upload. School-wide and friends leaderboards (only the class leaderboard is in the demo).

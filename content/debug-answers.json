@@ -1,0 +1,82 @@
+{
+  "_comment": "Debug and rehearsal answers per slot, written like a student would type them. Used only by the debug menu and seeds. Never shown to students.",
+  "slots": {
+    "c1a": {
+      "correct": "nie, rastlina hlinu neje",
+      "wrong": "áno, rastlina je hlinu cez korene"
+    },
+    "c1b": {
+      "correct": "vyrobí si ho sama fotosyntézou zo svetla, vody a oxidu uhličitého",
+      "wrong": "berie jedlo z hliny cez korene"
+    },
+    "c1c": {
+      "correct": "väčšina hmoty je z oxidu uhličitého zo vzduchu a z vody",
+      "wrong": "z hliny a z hnojiva"
+    },
+    "c2a": {
+      "correct": "potrebuje oxid uhličitý a vodu, a svetlo ako energiu",
+      "wrong": "stačí jej voda a svetlo, vzduch nepotrebuje"
+    },
+    "c2b": {
+      "correct": "oxid uhličitý berie zo vzduchu cez prieduchy v listoch a vodu z pôdy cez korene",
+      "wrong": "oxid uhličitý aj vodu berie z pôdy cez korene"
+    },
+    "c3a": {
+      "correct": "svetlo jej dáva energiu na výrobu cukru",
+      "wrong": "svetlo jej dáva len teplo, fotosyntéza ide aj v tme"
+    },
+    "c3b": {
+      "correct": "listy, lebo majú zelený chlorofyl",
+      "wrong": "korene, lebo sú v pôde"
+    },
+    "c4a": {
+      "correct": "vzniká cukor glukóza a kyslík",
+      "wrong": "vzniká len kyslík pre ľudí"
+    },
+    "c4b": {
+      "correct": "cukor používa na energiu a na rast, zvyšok si uloží ako škrob",
+      "wrong": "nič, vyrába to pre zvieratá a ľudí"
+    },
+    "c4c": {
+      "correct": "kyslík vzniká z rozloženej vody",
+      "wrong": "kyslík vzniká z oxidu uhličitého"
+    },
+    "c5a": {
+      "correct": "áno, rastlina dýcha stále, cez deň aj v noci",
+      "wrong": "nie, rastliny nedýchajú"
+    },
+    "c5b": {
+      "correct": "dýcha stále, ale fotosyntézu robí len na svetle",
+      "wrong": "fotosyntézu robí aj v noci, len pomalšie"
+    },
+    "c5c": {
+      "correct": "vyhráva fotosyntéza, cez deň vyrobí viac kyslíka, než spotrebuje",
+      "wrong": "cez deň nedýcha, iba robí fotosyntézu"
+    },
+    "c6a": {
+      "correct": "týka, myš, ktorú zješ, jedla rastliny",
+      "wrong": "netýka, mačky nejedia rastliny"
+    },
+    "c6b": {
+      "correct": "energia pochádza zo slnka, zachytili ju rastliny a zvieratá ich zjedli",
+      "wrong": "energia je len z mäsa, s rastlinami to nesúvisí"
+    }
+  },
+  "demoScript": [
+    {
+      "label": "Krok 1: zlá odpoveď (hlina)",
+      "step": "c1",
+      "text": "áno, rastlina je hlinu cez korene, z nej rastie"
+    },
+    {
+      "label": "Krok 1: oprava",
+      "step": "c1",
+      "text": "nie, to som povedal zle. hlinu neje, cukor si vyrobí sama a hmota je hlavne z oxidu uhličitého zo vzduchu a z vody"
+    },
+    {
+      "label": "Krok 1: dlhá správna odpoveď",
+      "step": "c1",
+      "text": "nie, rastlina hlinu neje. jej jedlo je glukóza, ktorú si sama vyrobí fotosyntézou zo slnečného svetla, oxidu uhličitého zo vzduchu a vody"
+    }
+  ]
+}
