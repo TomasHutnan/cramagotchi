@@ -14,7 +14,7 @@ const recursion = topics.find((t) => t.id === "recursion")!;
 
 describe("topic content", () => {
   it("loads the seed topics", () => {
-    expect(topics.map((t) => t.id).sort()).toEqual(["photosynthesis", "recursion"]);
+    expect(topics.map((t) => t.id).sort()).toEqual(["iot-mqtt", "photosynthesis", "recursion"]);
   });
 
   it.each(topics.map((t) => [t.id, t] as const))("%s passes the integrity check", (_id, topic) => {

@@ -2,6 +2,7 @@
   "id": "recursion",
   "level": "university",
   "subject": "programming",
+  "hidden": true,
   "title": { "en": "Recursion (Python)" },
   "concepts": [
     { "id": "r1", "name": { "en": "Base case" }, "description": { "en": "A recursive function needs a base case that stops the calls and returns without calling itself." } },
@@ -21,7 +22,7 @@
     "name": { "en": "Stack Gym" },
     "questions": [
       {
-        "id": "q1",
+        "id": "rq1",
         "concept": "r5",
         "text": { "en": "def f(n):\n    if n == 0:\n        return 0\n    return n + f(n - 1)\n\nWhat does f(3) return?" },
         "options": [
@@ -33,7 +34,7 @@
         "answer": "A"
       },
       {
-        "id": "q2",
+        "id": "rq2",
         "concept": "r6",
         "text": { "en": "def g(n):\n    return n * g(n - 1)\n\nWhat happens when you call g(3)?" },
         "options": [
@@ -45,7 +46,7 @@
         "answer": "C"
       },
       {
-        "id": "q3",
+        "id": "rq3",
         "concept": "r1",
         "text": { "en": "def p(n):\n    if n == 0:\n        return\n    print(n)\n    p(n - 1)\n\nWhat does p(3) print?" },
         "options": [
@@ -57,7 +58,7 @@
         "answer": "A"
       },
       {
-        "id": "q4",
+        "id": "rq4",
         "concept": "r4",
         "text": { "en": "def p(n):\n    if n == 0:\n        return\n    p(n - 1)\n    print(n)\n\nWhat does p(3) print?" },
         "options": [
@@ -69,7 +70,7 @@
         "answer": "A"
       },
       {
-        "id": "q5",
+        "id": "rq5",
         "concept": "r1",
         "text": { "en": "What must every recursive function have so that it stops?" },
         "options": [
@@ -81,7 +82,7 @@
         "answer": "A"
       },
       {
-        "id": "q6",
+        "id": "rq6",
         "concept": "r3",
         "text": { "en": "def count(n):\n    x = n * 10\n    if n == 0:\n        return x\n    count(n - 1)\n    return x\n\nWhat does count(2) return?" },
         "options": [
@@ -93,7 +94,7 @@
         "answer": "A"
       },
       {
-        "id": "q7",
+        "id": "rq7",
         "concept": "r2",
         "text": { "en": "def s(lst):\n    if not lst:\n        return 0\n    return lst[0] + s(lst[1:])\n\nWhy does s([4, 5, 6]) stop?" },
         "options": [
@@ -105,7 +106,7 @@
         "answer": "A"
       },
       {
-        "id": "q8",
+        "id": "rq8",
         "concept": "r2",
         "text": { "en": "def f(n):\n    if n == 0:\n        return 0\n    return f(n + 1)\n\nWhat happens when you call f(3)?" },
         "options": [

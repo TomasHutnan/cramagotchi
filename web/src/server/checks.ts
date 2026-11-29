@@ -1,8 +1,8 @@
 /** Runs a quick check or the final exam on the shared engine, stores it, and unlocks the next step. */
 import { t } from "@/lib/i18n";
 import { answerQuestion } from "./ai/answer";
-import { questionsFor, stepQuestionsFor } from "./content/levels";
-import { getDemoTopic, getSteps, type Level, type Question, type Topic } from "./content/topics";
+import { levelIn, questionsFor, stepQuestionsFor } from "./content/levels";
+import { DEMO_TOPIC_ID, getSteps, getTopic, topicOfConcept, type Level, type Question, type Topic } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { openStep } from "./dialogueState";
@@ -49,16 +49,17 @@ async function answerAll(db: Db, catId: string, questions: Question[], level: Le
 }
 
 export async function runStepCheck(db: Db, catId: string, conceptId: string): Promise<RunCheckResult> {
-  const topic = getDemoTopic();
+  const topic = topicOfConcept(conceptId);
   const cat = repo.getCat(db, catId);
   const status = repo.getStepProgress(db, catId, conceptId)?.status;
-  if (!cat || (status !== "current" && status !== "passed")) return { ok: false, error: "locked" };
-  const questions = stepQuestions(topic, conceptId, cat.level);
+  if (!topic || !cat || (status !== "current" && status !== "passed")) return { ok: false, error: "locked" };
+  const level = levelIn(topic, cat.level);
+  const questions = stepQuestions(topic, conceptId, level);
   if (questions.length === 0) return { ok: false, error: "noQuestions" };
 
-  const answers = await answerAll(db, catId, questions, cat.level);
+  const answers = await answerAll(db, catId, questions, level);
   const sum = totals(answers);
-  const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, score: sum.score, total: sum.total, passed: sum.passed, answers });
+  const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, topicId: topic.id, score: sum.score, total: sum.total, passed: sum.passed, answers });
 
   if (sum.passed) {
     const steps = getSteps(topic);
@@ -70,9 +71,11 @@ export async function runStepCheck(db: Db, catId: string, conceptId: string): Pr
 }
 
 /** Every step is passed: only then the exam hall opens. */
-export function examUnlocked(db: Db, catId: string): boolean {
+export function examUnlocked(db: Db, catId: string, topicId: string = DEMO_TOPIC_ID): boolean {
+  const topic = getTopic(topicId);
+  if (!topic) return false;
   const progress = new Map(repo.getProgress(db, catId).map((p) => [p.conceptId, p.status]));
-  const steps = getSteps(getDemoTopic());
+  const steps = getSteps(topic);
   return steps.length > 0 && steps.every((s) => progress.get(s.id) === "passed");
 }
 
@@ -80,16 +83,18 @@ export function examUnlocked(db: Db, catId: string): boolean {
  * The final exam: the exam questions (`gym`) at the cat's level on the same engine as the quick check.
  * Stored as kind `exam` with no concept. Retakes are new checks; the latest one counts. Steps never change here.
  */
-export async function runExam(db: Db, catId: string): Promise<RunCheckResult> {
+export async function runExam(db: Db, catId: string, topicId: string = DEMO_TOPIC_ID): Promise<RunCheckResult> {
   const cat = repo.getCat(db, catId);
-  if (!cat || !examUnlocked(db, catId)) return { ok: false, error: "locked" };
-  const questions = questionsFor(getDemoTopic(), cat.level);
+  const topic = getTopic(topicId);
+  if (!cat || !topic || !examUnlocked(db, catId, topicId)) return { ok: false, error: "locked" };
+  const level = levelIn(topic, cat.level);
+  const questions = questionsFor(topic, level);
   if (questions.length === 0) return { ok: false, error: "noQuestions" };
 
-  const answers = await answerAll(db, catId, questions, cat.level);
+  const answers = await answerAll(db, catId, questions, level);
   const score = answers.filter((a) => a.correct).length;
   const total = answers.length;
   const passed = examPassed(score, total);
-  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, score, total, passed, answers });
+  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, topicId, score, total, passed, answers });
   return { ok: true, checkId, passed, score, total };
 }

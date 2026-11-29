@@ -59,10 +59,18 @@ describe("slot schema rules", () => {
     expect(checkTopicIntegrity(t).join()).toMatch(/duplicate slot id "c1a"/);
   });
 
-  it("a question slot must exist in the question's concept", () => {
+  it("an exam question may combine slots of several steps, but every slot must exist in the topic", () => {
     const t = clone(topic);
-    t.gym.questions[0].slots = ["c2a"];
-    expect(checkSlots(t).join()).toMatch(/question q1: slot "c2a" is not a slot of concept c1/);
+    t.gym.questions[0].slots = ["c1a", "c2a"];
+    expect(checkSlots(t).join()).not.toMatch(/question q1/);
+    t.gym.questions[0].slots = ["zz9"];
+    expect(checkSlots(t).join()).toMatch(/question q1: slot "zz9" is not a slot of this topic/);
+  });
+
+  it("a check question slot must exist in the question's own concept", () => {
+    const t = clone(topic);
+    t.checks!.questions[0].slots = ["c2a"];
+    expect(checkSlots(t).join()).toMatch(/slot "c2a" is not a slot of concept c1/);
   });
 
   it("every slot at every level is used by a question of that level", () => {

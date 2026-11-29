@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { teach } from "@/server/ai/teach";
-import { getDemoTopic, getStep } from "@/server/content/topics";
+import { findStep } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
 
@@ -13,7 +13,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; co
   if (!parsed.success) return Response.json({ error: "body must be { text: string, pasted: boolean }" }, { status: 400 });
 
   const db = getDb();
-  const step = getStep(getDemoTopic(), conceptId);
+  const step = findStep(conceptId)?.step;
   if (!repo.getCat(db, id) || !step) return Response.json({ error: "unknown cat or step" }, { status: 404 });
 
   const result = await teach(db, { catId: id, conceptId, ...parsed.data });

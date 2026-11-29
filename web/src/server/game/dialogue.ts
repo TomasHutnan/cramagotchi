@@ -26,6 +26,8 @@ export interface DialogueSlot {
   ask: string;
   askSimple: string;
   probe: Probe | null;
+  /** Program code that is part of the question (classifier input; shown under the cat's bubble). */
+  code?: string;
 }
 
 export interface ClassifiedNote {

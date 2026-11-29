@@ -14,7 +14,7 @@ const RESULT_KEY = "catDebugResult";
 const FILL_KEY = "catDebugFill";
 const TAPS = 5;
 const TAP_WINDOW_MS = 2000;
-const LEVELS = ["younger", "older", "advanced"] as const;
+const LEVELS = ["younger", "older", "advanced", "university"] as const;
 const FILLS = ["none", "correct", "wrong"] as const;
 type Fill = (typeof FILLS)[number];
 

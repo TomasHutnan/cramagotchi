@@ -1,4 +1,4 @@
-import { getDemoTopic, getSteps, localize, type StepConcept } from "./content/topics";
+import { DEMO_TOPIC_ID, getSteps, getTopic, localize, type StepConcept } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { computeStreak } from "./game/streak";
@@ -12,6 +12,7 @@ export interface PathStep {
 
 export interface PathView {
   catName: string;
+  topicId: string;
   topicTitle: string;
   streak: number;
   steps: PathStep[];
@@ -28,8 +29,9 @@ export function catStreak(db: Db, catId: string, now = new Date()): number {
   return computeStreak(repo.listPassTimes(db, catId).map(localDay), localDay(now.toISOString()));
 }
 
-export function getPathView(db: Db, cat: repo.Cat): PathView {
-  const topic = getDemoTopic();
+export function getPathView(db: Db, cat: repo.Cat, topicId: string = DEMO_TOPIC_ID): PathView {
+  const topic = getTopic(topicId);
+  if (!topic) throw new Error(`unknown topic "${topicId}"`);
   const progress = new Map(repo.getProgress(db, cat.id).map((p) => [p.conceptId, p]));
   const steps = getSteps(topic).map((s: StepConcept) => ({
     conceptId: s.id,
@@ -39,6 +41,7 @@ export function getPathView(db: Db, cat: repo.Cat): PathView {
   }));
   return {
     catName: cat.name,
+    topicId: topic.id,
     topicTitle: localize(topic.title),
     streak: catStreak(db, cat.id),
     steps,

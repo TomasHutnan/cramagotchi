@@ -17,6 +17,8 @@ export interface ClassifySlot {
   current: boolean;
   /** The cat's last line was a follow-up (why, how, example) about this question. */
   probing?: boolean;
+  /** Program code that is part of the question. */
+  code?: string;
 }
 
 export interface ClassifyNote {
@@ -108,11 +110,17 @@ export function modelCopy(message: string): string {
 }
 
 /** Every text is written with JSON.stringify, so quotes inside a text never end it early. */
+/** Code is shown as an indented block, so it never looks like part of the student's message. */
+function indent(code: string): string {
+  return code.split("\n").map((l) => `    ${l}`).join("\n");
+}
+
 export function buildClassifyUser(input: ClassifyInput): string {
   const alias = [...aliases(input.notes).keys()];
   const q = (s: string) => JSON.stringify(s);
   const mark = (s: ClassifySlot) => (s.current ? (s.probing ? " (current; the cat asked a follow-up about it)" : " (current)") : "");
-  const slots = input.slots.map((s) => `- ${s.id}${mark(s)}: ${q(s.ask)}`).join("\n");
+  const code = (s: ClassifySlot) => (s.code ? `\n  code of this question:\n${indent(s.code)}` : "");
+  const slots = input.slots.map((s) => `- ${s.id}${mark(s)}: ${q(s.ask)}${code(s)}`).join("\n");
   const notes =
     input.notes.length === 0
       ? "(none)"

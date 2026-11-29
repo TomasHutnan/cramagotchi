@@ -1,11 +1,12 @@
 /** Typed repository over plain SQL. Every function takes the db handle, so tests can pass an in-memory one. */
 import { randomUUID } from "node:crypto";
 import type { Db } from "./index";
+import { DEMO_TOPIC_ID, topicOfConcept } from "../content/topics";
 import { blobToVector, vectorToBlob } from "./vectors";
 
 export type StepStatus = "locked" | "current" | "passed";
 export type MessageRole = "student" | "cat";
-export type CatLevel = "younger" | "older" | "advanced";
+export type CatLevel = "younger" | "older" | "advanced" | "university";
 export type SlotStatus = "open" | "probing" | "answered" | "skipped";
 
 export interface Cat {
@@ -66,6 +67,12 @@ export function createCat(db: Db, name: string, stepIds: string[], level: CatLev
     stepIds.forEach((conceptId, i) => insertProgress.run(id, conceptId, i === 0 ? "current" : "locked"));
   })();
   return getCat(db, id)!;
+}
+
+/** Adds progress rows for steps the cat does not have yet (a new topic). Existing rows are never changed. */
+export function addStepProgress(db: Db, catId: string, steps: { conceptId: string; current: boolean }[]): void {
+  const stmt = db.prepare("INSERT OR IGNORE INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, ?)");
+  db.transaction(() => steps.forEach((s) => stmt.run(catId, s.conceptId, s.current ? "current" : "locked")))();
 }
 
 export function getCat(db: Db, id: string): Cat | undefined {
@@ -260,6 +267,8 @@ export interface StoredCheck {
   catId: string;
   kind: CheckKind;
   conceptId: string | null;
+  /** The topic of the check: the step's topic, or the topic of the exam. */
+  topicId: string;
   score: number;
   total: number;
   passed: boolean;
@@ -269,15 +278,26 @@ export interface StoredCheck {
 
 export function insertCheck(
   db: Db,
-  c: { catId: string; kind: CheckKind; conceptId: string | null; score: number; total: number; passed: boolean; answers: StoredAnswer[] },
+  c: {
+    catId: string;
+    kind: CheckKind;
+    conceptId: string | null;
+    /** Default: the topic of `conceptId`, else the demo topic. */
+    topicId?: string;
+    score: number;
+    total: number;
+    passed: boolean;
+    answers: StoredAnswer[];
+  },
 ): string {
+  const topicId = c.topicId ?? (c.conceptId ? topicOfConcept(c.conceptId)?.id : undefined) ?? DEMO_TOPIC_ID;
   const id = randomUUID();
   const ins = db.prepare(
     "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   db.transaction(() => {
-    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-      id, c.catId, c.kind, c.conceptId, c.score, c.total, c.passed ? 1 : 0,
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
+      id, c.catId, c.kind, c.conceptId, topicId, c.score, c.total, c.passed ? 1 : 0,
     );
     c.answers.forEach((a, i) =>
       ins.run(id, i, a.questionId, a.choice, a.unknown ? 1 : 0, a.correct ? 1 : 0, a.misconceptionId, JSON.stringify(a.citedEntryIds), a.line),
@@ -286,9 +306,31 @@ export function insertCheck(
   return id;
 }
 
+export type CheckSummary = Omit<StoredCheck, "answers">;
+
+/** The cat's checks without answers, oldest first. Optional filters by topic and kind. */
+export function listChecks(db: Db, catId: string, filter: { topicId?: string; kind?: CheckKind } = {}): CheckSummary[] {
+  const rows = db
+    .prepare(
+      `SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, score, total, passed, created_at AS createdAt
+       FROM checks WHERE cat_id = ? AND (? IS NULL OR topic_id = ?) AND (? IS NULL OR kind = ?) ORDER BY created_at, rowid`,
+    )
+    .all(catId, filter.topicId ?? null, filter.topicId ?? null, filter.kind ?? null, filter.kind ?? null) as (Omit<CheckSummary, "passed"> & {
+    passed: number;
+  })[];
+  return rows.map((r) => ({ ...r, passed: r.passed === 1 }));
+}
+
+/** The newest message time per step (concept) of the cat. */
+export function lastMessageTimes(db: Db, catId: string): { conceptId: string; at: string }[] {
+  return db
+    .prepare("SELECT concept_id AS conceptId, MAX(created_at) AS at FROM messages WHERE cat_id = ? GROUP BY concept_id")
+    .all(catId) as { conceptId: string; at: string }[];
+}
+
 export function getCheck(db: Db, id: string): StoredCheck | undefined {
   const row = db
-    .prepare("SELECT id, cat_id AS catId, kind, concept_id AS conceptId, score, total, passed, created_at AS createdAt FROM checks WHERE id = ?")
+    .prepare("SELECT id, cat_id AS catId, kind, concept_id AS conceptId, topic_id AS topicId, score, total, passed, created_at AS createdAt FROM checks WHERE id = ?")
     .get(id) as (Omit<StoredCheck, "passed" | "answers"> & { passed: number }) | undefined;
   if (!row) return undefined;
   const answers = (

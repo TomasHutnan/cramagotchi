@@ -11,6 +11,16 @@ export function topicLevels(topic: Topic): Level[] {
   return topic.levels ?? [...LEVELS];
 }
 
+/**
+ * The level a cat uses in a topic: its own level when the topic has it, else the topic's highest level
+ * (LEVELS order). A university cat gets advanced photosynthesis; every cat gets university IoT.
+ */
+export function levelIn(topic: Topic, level: Level): Level {
+  const levels = topicLevels(topic);
+  if (levels.includes(level)) return level;
+  return [...LEVELS].reverse().find((l) => levels.includes(l)) ?? level;
+}
+
 export function slotExistsAt(slot: Slot, level: Level): boolean {
   return !slot.levels || slot.levels.includes(level);
 }
@@ -66,7 +76,7 @@ export function findQuestion(topic: Topic, id: string): Question | undefined {
 /**
  * Slot rules the zod shape cannot express (path topics only):
  * - slot ids are unique in the topic, and slot/question levels are levels of the topic;
- * - every question of a step names slots, and they exist in the question's own concept;
+ * - every exam question of a step names slots of the topic (exam questions may combine steps);
  * - every step has at least one slot at every level;
  * - at every level, every slot of that level is used by at least one exam question of that level;
  * - path topics have `checks`: each check question names exactly one slot of its own concept, and at every
@@ -106,8 +116,9 @@ export function checkSlots(topic: Topic): string[] {
       problems.push(`question ${q.id}: missing slots`);
       continue;
     }
+    // Exam questions may combine steps (an integrative question), so any slot of the topic is allowed.
     for (const sid of q.slots) {
-      if (!concept.slots.some((s) => s.id === sid)) problems.push(`question ${q.id}: slot "${sid}" is not a slot of concept ${concept.id}`);
+      if (!ids.includes(sid)) problems.push(`question ${q.id}: slot "${sid}" is not a slot of this topic`);
     }
   }
 
@@ -116,7 +127,7 @@ export function checkSlots(topic: Topic): string[] {
     for (const level of levels) {
       const slots = c.slots.filter((s) => slotExistsAt(s, level));
       if (slots.length === 0) problems.push(`concept ${c.id}: no slot at level ${level}`);
-      const questions = topic.gym.questions.filter((q) => q.concept === c.id && questionExistsAt(q, level));
+      const questions = topic.gym.questions.filter((q) => questionExistsAt(q, level));
       for (const s of slots) {
         if (!questions.some((q) => q.slots?.includes(s.id))) {
           problems.push(`slot ${s.id}: no question at level ${level} uses it`);

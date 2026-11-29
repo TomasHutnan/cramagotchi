@@ -9,7 +9,7 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 const TABLES = [
   "assignments", "slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats", "classes",
 ];
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS classes (
 CREATE TABLE IF NOT EXISTS cats (
   id                  TEXT PRIMARY KEY,
   name                TEXT NOT NULL,
-  level               TEXT NOT NULL DEFAULT 'older' CHECK (level IN ('younger', 'older', 'advanced')),
+  level               TEXT NOT NULL DEFAULT 'older' CHECK (level IN ('younger', 'older', 'advanced', 'university')),
   created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   class_id            TEXT REFERENCES classes(id) ON DELETE SET NULL,
   seeded              INTEGER NOT NULL DEFAULT 0,
@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS checks (
   cat_id      TEXT NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
   kind        TEXT NOT NULL CHECK (kind IN ('step', 'exam')),
   concept_id  TEXT,
+  topic_id    TEXT NOT NULL DEFAULT 'photosynthesis',
   score       INTEGER NOT NULL,
   total       INTEGER NOT NULL,
   passed      INTEGER NOT NULL,

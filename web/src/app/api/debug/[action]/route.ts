@@ -6,7 +6,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { lastCalls } from "@/server/ai/callLog";
-import { getStep, getDemoTopic, LevelSchema } from "@/server/content/topics";
+import { findStep, LevelSchema } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
 import { goToExam, goToStep, injectAnswer, newCat, resetEverything, resetStep, setLevel } from "@/server/debug/actions";
@@ -81,7 +81,7 @@ export async function POST(req: Request, ctx: Ctx) {
     case "reset-step": {
       if (!currentStepId) return fail("no current step", 409);
       resetStep(db, cat.id, currentStepId);
-      return done(`Done: step ${getStep(getDemoTopic(), currentStepId)?.order} reset`);
+      return done(`Done: step ${findStep(currentStepId)?.step?.order} reset`);
     }
     case "goto-step": {
       const p = Bodies["goto-step"].safeParse(body);

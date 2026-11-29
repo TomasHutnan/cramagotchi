@@ -1,5 +1,5 @@
-import { askFor, slotsFor } from "./content/levels";
-import { getDemoTopic, getSteps, localize } from "./content/topics";
+import { askFor, levelIn, slotsFor } from "./content/levels";
+import { DEMO_TOPIC_ID, getSteps, getTopic, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 
@@ -28,12 +28,14 @@ export interface NotebookPage {
 }
 
 /** The notebook reads as a question-and-answer sheet: per step, the slot questions with the notes under them. */
-export function getNotebook(db: Db, catId: string): NotebookPage[] {
+export function getNotebook(db: Db, catId: string, topicId: string = DEMO_TOPIC_ID): NotebookPage[] {
+  const topic = getTopic(topicId);
+  if (!topic) return [];
   const cat = repo.getCat(db, catId);
-  const level = cat?.level ?? "older";
+  const level = levelIn(topic, cat?.level ?? "older");
   const progress = new Map(repo.getProgress(db, catId).map((p) => [p.conceptId, p.status]));
   const entries = repo.listEntries(db, catId);
-  return getSteps(getDemoTopic()).map((step) => {
+  return getSteps(topic).map((step) => {
     const locked = (progress.get(step.id) ?? "locked") === "locked";
     // Read only: rows that do not exist yet count as open.
     const status = new Map(repo.getSlotProgress(db, catId, step.id).map((r) => [r.slotId, r.status]));

@@ -1,8 +1,8 @@
 /** What the graded paper and the result sheet show. Never includes the correct answer of a missed question. */
 import { t } from "@/lib/i18n";
 import { questionSlotIds } from "./ai/answer";
-import { askFor, DEFAULT_LEVEL, findQuestion } from "./content/levels";
-import { getDemoTopic, getStep, localize, type Question } from "./content/topics";
+import { askFor, DEFAULT_LEVEL, findQuestion, levelIn } from "./content/levels";
+import { findSlot, getStep, getSteps, getTopic, localize, type Question } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { getSwitches } from "./debug/switches";
@@ -10,6 +10,8 @@ import { getSwitches } from "./debug/switches";
 export interface CheckRow {
   questionId: string;
   question: string;
+  /** Program code that is part of the question (a code block under the question text). */
+  code: string | null;
   status: "correct" | "wrong" | "unknown";
   /** The option the cat chose (its own answer). Null for unknown. */
   chosen: { id: string; text: string } | null;
@@ -44,12 +46,14 @@ export interface CheckView {
   rows: CheckRow[];
   /** Where "Ďalší krok" goes after a pass: the next step's teach screen, or the path at the end. */
   nextHref: string;
+  topicId: string;
 }
 
 export function getCheckView(db: Db, checkId: string): CheckView | undefined {
   const check = repo.getCheck(db, checkId);
   if (!check) return undefined;
-  const topic = getDemoTopic();
+  const topic = getTopic(check.topicId);
+  if (!topic) return undefined;
   const allEntries = repo.listEntries(db, check.catId);
   const entries = new Map(allEntries.map((e) => [e.id, e]));
   const seqOf = new Map(allEntries.map((e, i) => [e.id, i]));
@@ -61,16 +65,15 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
   const step = check.conceptId ? getStep(topic, check.conceptId) : undefined;
   const showKeys = getSwitches().showKeys;
   const cat = repo.getCat(db, check.catId);
-  const level = cat?.level ?? DEFAULT_LEVEL;
+  const level = levelIn(topic, cat?.level ?? DEFAULT_LEVEL);
   const slotStatus = new Map<string, repo.SlotStatus>();
   for (const c of topic.concepts) for (const r of repo.getSlotProgress(db, check.catId, c.id)) slotStatus.set(r.slotId, r.status);
 
   /** The slot question an unknown row shows: the first of the question's slots that is open or skipped. */
   const unknownAsk = (q: Question): string | null => {
-    const concept = getStep(topic, q.concept);
     const ids = questionSlotIds(q, level);
     const id = ids.find((s) => slotStatus.get(s) === "open" || slotStatus.get(s) === "skipped") ?? ids[0];
-    const slot = concept?.slots.find((s) => s.id === id);
+    const slot = id ? findSlot(topic, id)?.slot : undefined;
     return slot ? localize(askFor(slot, level)) : null;
   };
 
@@ -86,6 +89,7 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
       thanks: status === "correct" ? thanks(a.citedEntryIds) : null,
       questionId: q.id,
       question: localize(q.text),
+      code: q.code ?? null,
       status,
       chosen: option ? { id: option.id, text: localize(option.text) } : null,
       line: a.line,
@@ -101,13 +105,15 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     };
   });
 
-  const progress = repo.getProgress(db, check.catId);
+  const stepIds = new Set(getSteps(topic).map((s) => s.id));
+  const progress = repo.getProgress(db, check.catId).filter((p) => stepIds.has(p.conceptId));
   const current = progress.find((p) => p.status === "current");
   return {
     id: check.id,
     catId: check.catId,
     kind: check.kind,
     conceptId: check.conceptId,
+    topicId: topic.id,
     title: step ? t().checkTitle(step.order, localize(step.name)) : t().examTitle(localize(topic.title)),
     stepOrder: step?.order ?? null,
     stepName: step ? localize(step.name) : null,

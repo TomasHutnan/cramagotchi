@@ -5,11 +5,11 @@
  */
 import { t } from "@/lib/i18n";
 import { getCatLines } from "../content/catLines";
-import { getDemoTopic, getStep } from "../content/topics";
+import { findStep } from "../content/topics";
 import { getSwitches } from "../debug/switches";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
-import { loadSlots, saveSlots } from "../dialogueState";
+import { loadSlots, saveSlots, stepLevel } from "../dialogueState";
 import {
   currentSlot,
   openingLine,
@@ -84,7 +84,7 @@ export function ensureOpening(db: Db, catId: string, conceptId: string, slots: D
 export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   const { catId, conceptId } = input;
   const cat = repo.getCat(db, catId);
-  const step = getStep(getDemoTopic(), conceptId);
+  const step = findStep(conceptId)?.step;
   const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
   const countBefore = repo.listStepMessages(db, catId, conceptId).length;
   // Debug switch "Allow paste" turns off the paste refusal only; the length limit stays.
@@ -108,8 +108,8 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   let classified: ClassifiedMessage;
   try {
     classified = await classify({
-      level: cat.level,
-      slots: before.map((s) => ({ id: s.id, ask: s.ask, current: s.id === cur?.id, probing: s.id === cur?.id && s.status === "probing" })),
+      level: stepLevel(cat, conceptId),
+      slots: before.map((s) => ({ id: s.id, ask: s.ask, code: s.code, current: s.id === cur?.id, probing: s.id === cur?.id && s.status === "probing" })),
       previousCatLine,
       notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId, text: n.text })),
       message: text,
@@ -161,7 +161,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
 /** "Preskočiť": skips the current slot. */
 export function skip(db: Db, catId: string, conceptId: string): TeachResult {
   const cat = repo.getCat(db, catId);
-  const step = getStep(getDemoTopic(), conceptId);
+  const step = findStep(conceptId)?.step;
   const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
   if (!cat || !step || (status !== "current" && status !== "passed")) {
     return { ok: false, refusal: "locked", line: t().stepLocked };

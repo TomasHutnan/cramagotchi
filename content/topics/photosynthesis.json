@@ -2,6 +2,7 @@
   "id": "photosynthesis",
   "level": "middle-school",
   "subject": "biology",
+  "order": 1,
   "levels": ["younger", "older", "advanced"],
   "defaultLevel": "older",
   "title": { "en": "Photosynthesis", "sk": "Fotosyntéza" },

@@ -1,0 +1,1301 @@
+{
+  "id": "iot-mqtt",
+  "level": "university",
+  "subject": "iot",
+  "order": 1,
+  "levels": [
+    "university"
+  ],
+  "defaultLevel": "university",
+  "title": {
+    "en": "MQTT: how things talk",
+    "sk": "MQTT: ako sa veci rozprávajú"
+  },
+  "_comment": "University level. Built on the topics of the course Základy internetu vecí (KPI FEI TUKE): publish/subscribe, topics and wildcards, $ topics, QoS, retain, Last Will; plus MicroPython deep sleep and MQTT security.",
+  "concepts": [
+    {
+      "id": "m1",
+      "order": 1,
+      "name": {
+        "en": "The broker in the middle",
+        "sk": "Broker v strede"
+      },
+      "description": {
+        "en": "MQTT devices do not talk directly. A publisher sends messages to the broker under a topic; subscribers get them from the broker.",
+        "sk": "Zariadenia v MQTT nekomunikujú priamo. Vydavateľ posiela správy brokerovi do témy, odberatelia ich dostávajú od brokera."
+      },
+      "goal": {
+        "en": "The greenhouse thermometer and your phone have never met. How does the temperature reach you?",
+        "sk": "Teplomer v skleníku a tvoj mobil sa nikdy nevideli. Ako sa k tebe dostane teplota?"
+      },
+      "source": {
+        "en": "MQTT uses the publish/subscribe pattern. A device that sends data (the publisher) sends it to the broker and labels it with a topic, for example sklenik/1/teplota. A device that wants the data (the subscriber) subscribes to that topic at the broker. Publisher and subscriber do not know each other, do not know each other's addresses, and do not need to be connected at the same time. Every message has a topic and data (the payload).",
+        "sk": "MQTT používa vzor publish/subscribe. Zariadenie, ktoré posiela údaje (vydavateľ), ich pošle brokerovi a označí ich témou, napríklad sklenik/1/teplota. Zariadenie, ktoré ich chce dostávať (odberateľ), si u brokera objedná odber tejto témy. Vydavateľ a odberateľ o sebe nevedia, nepoznajú svoje adresy a nemusia byť pripojení naraz. Každá správa má tému a údaje (payload)."
+      },
+      "slots": [
+        {
+          "id": "m1a",
+          "ask": {
+            "en": "Does the thermometer send the temperature straight to the phone? Who sends what to whom?",
+            "sk": "Posiela teplomer teplotu priamo do mobilu? Kto komu čo posiela?"
+          },
+          "askSimple": {
+            "en": "How does the temperature get from the thermometer to the phone?",
+            "sk": "Ako sa teplota dostane z teplomera do mobilu?"
+          },
+          "probe": "how"
+        },
+        {
+          "id": "m1b",
+          "ask": {
+            "en": "What must every message have so the broker can deliver it?",
+            "sk": "Čo musí mať každá správa, aby ju broker vedel doručiť?"
+          },
+          "askSimple": {
+            "en": "What is inside one MQTT message?",
+            "sk": "Čo všetko je v jednej MQTT správe?"
+          },
+          "probe": null
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "order": 2,
+      "name": {
+        "en": "Topics and wildcards",
+        "sk": "Témy a zástupné znaky"
+      },
+      "description": {
+        "en": "Topics are paths with levels. In a subscription + replaces exactly one level and # any number of levels at the end. Topics starting with $ belong to the broker.",
+        "sk": "Témy sú cesty s úrovňami. V odbere + nahrádza presne jednu úroveň, # ľubovoľný počet úrovní na konci. Témy so $ patria brokeru."
+      },
+      "goal": {
+        "en": "You want the temperature from every greenhouse, but not the humidity. What do you subscribe to?",
+        "sk": "Chceš teplotu zo všetkých skleníkov, ale nie vlhkosť. Na čo sa prihlásiš?"
+      },
+      "source": {
+        "en": "A topic is a path with levels separated by slashes, for example sklenik/1/teplota. A subscription can use wildcards. + replaces exactly one level: sklenik/+/teplota matches sklenik/1/teplota and sklenik/sever/teplota, but not sklenik/1/a/teplota. # replaces any number of levels and may only be at the end: sklenik/# matches everything under sklenik. Topics that start with $, for example $SYS/..., are the broker's system topics with statistics. A subscription that starts with a wildcard does not match them.",
+        "sk": "Téma je cesta s úrovňami oddelenými lomkou, napríklad sklenik/1/teplota. Pri odbere môžeš použiť zástupné znaky. Znak + nahrádza presne jednu úroveň: sklenik/+/teplota zachytí sklenik/1/teplota aj sklenik/sever/teplota, ale nie sklenik/1/a/teplota. Znak # nahrádza ľubovoľný počet úrovní a smie byť len na konci: sklenik/# zachytí všetko pod sklenik. Témy, ktoré začínajú znakom $, napríklad $SYS/..., sú systémové témy brokera so štatistikami. Odber, ktorý začína zástupným znakom, ich nezachytí."
+      },
+      "slots": [
+        {
+          "id": "m2a",
+          "ask": {
+            "en": "What is the difference between + and # in a subscription?",
+            "sk": "Aký je rozdiel medzi + a # v odbere?"
+          },
+          "askSimple": {
+            "en": "What does + replace, and what does # replace?",
+            "sk": "Čo nahradí + a čo nahradí #?"
+          },
+          "probe": "example"
+        },
+        {
+          "id": "m2b",
+          "ask": {
+            "en": "What are topics that start with $? Does a subscription to # match them?",
+            "sk": "Čo sú témy, ktoré začínajú znakom $? Zachytí ich odber #?"
+          },
+          "askSimple": {
+            "en": "What are topics with $ at the start for?",
+            "sk": "Na čo sú témy so znakom $ na začiatku?"
+          },
+          "probe": null
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "order": 3,
+      "name": {
+        "en": "Delivery quality and retain",
+        "sk": "Kvalita doručenia a retain"
+      },
+      "description": {
+        "en": "QoS 0, 1 and 2 apply to each hop separately. Retain is the last known value of a topic, not a history.",
+        "sk": "QoS 0, 1 a 2 platia zvlášť pre každý úsek. Retain je posledná známa hodnota témy, nie história."
+      },
+      "goal": {
+        "en": "The water counter in the database shows more litres than flowed. Can MQTT be the cause?",
+        "sk": "Počítadlo vody v databáze ukazuje viac litrov, než pretieklo. Môže za to MQTT?"
+      },
+      "source": {
+        "en": "QoS decides how a message is delivered. QoS 0 means at most once: the message can be lost. QoS 1 means at least once: the message arrives, but it can arrive more than once. QoS 2 means exactly once and is the slowest. QoS applies to each hop separately: from the publisher to the broker, and from the broker to the subscriber. The subscriber gets the message with the lower of the two QoS values, the publish QoS and the subscription QoS. The broker keeps a message with the retain flag as the topic's last known value and sends it at once to every new subscriber. It keeps only that one last message, not a history.",
+        "sk": "QoS určuje, ako sa správa doručí. QoS 0 znamená najviac raz: správa sa môže stratiť. QoS 1 znamená aspoň raz: správa príde, ale môže prísť aj viackrát. QoS 2 znamená presne raz a je najpomalšie. QoS platí zvlášť pre každý úsek: od vydavateľa k brokeru a od brokera k odberateľovi. Odberateľ dostane správu s nižším z dvoch QoS, toho pri publikovaní a toho pri odbere. Správu s príznakom retain si broker ponechá ako poslednú známu hodnotu témy a hneď ju pošle každému novému odberateľovi. Ponechá si len jednu, poslednú správu, nie históriu."
+      },
+      "slots": [
+        {
+          "id": "m3a",
+          "ask": {
+            "en": "What do QoS 0, 1 and 2 mean?",
+            "sk": "Čo znamená QoS 0, 1 a 2?"
+          },
+          "askSimple": {
+            "en": "What is the difference between QoS 0, 1 and 2?",
+            "sk": "Aký je rozdiel medzi QoS 0, 1 a 2?"
+          },
+          "probe": "example"
+        },
+        {
+          "id": "m3b",
+          "ask": {
+            "en": "The sensor publishes with QoS 2. Does the phone then also get exactly-once delivery?",
+            "sk": "Senzor posiela s QoS 2. Má potom aj mobil zaručené doručenie presne raz?"
+          },
+          "askSimple": {
+            "en": "Does QoS hold all the way from the sensor to the phone?",
+            "sk": "Platí QoS od senzora až po mobil?"
+          },
+          "probe": "why"
+        },
+        {
+          "id": "m3c",
+          "ask": {
+            "en": "What does the broker do with a message that has the retain flag?",
+            "sk": "Čo spraví broker so správou, ktorá má príznak retain?"
+          },
+          "askSimple": {
+            "en": "What is the retain flag for?",
+            "sk": "Na čo je príznak retain?"
+          },
+          "probe": null
+        }
+      ]
+    },
+    {
+      "id": "m4",
+      "order": 4,
+      "name": {
+        "en": "Last will and the sleeping device",
+        "sk": "Posledná vôľa a spiace zariadenie"
+      },
+      "description": {
+        "en": "The last will is published on an unexpected disconnect. Deep sleep on a microcontroller restarts the program from the beginning.",
+        "sk": "Posledná vôľa sa zverejní pri nečakanom odpojení. Deep sleep na mikrokontroléri spustí program znova od začiatku."
+      },
+      "goal": {
+        "en": "The greenhouse measures once a minute and sleeps in between. Why does the dashboard say \"offline\" and the counter stays at 1?",
+        "sk": "Skleník meria raz za minútu a medzi tým spí. Prečo dashboard hlási „offline“ a počítadlo stojí na 1?"
+      },
+      "source": {
+        "en": "When it connects, a client can leave the broker a Last Will: a topic and a message that the broker publishes if the client disconnects unexpectedly, without a DISCONNECT message, for example when its battery dies or the connection drops. If the client sends nothing within 1.5 times its keepalive interval, the broker treats it as disconnected and publishes the Last Will. On a normal disconnect the Last Will is not sent. On a microcontroller with MicroPython, machine.deepsleep() switches off almost the whole chip. After waking, the program starts again from the beginning, as after a reset, so variables in memory are lost and the connection to the broker must be made again.",
+        "sk": "Pri pripojení môže klient brokeru nechať Poslednú vôľu: tému a správu, ktorú broker zverejní, ak sa klient odpojí nečakane, teda bez správy DISCONNECT, napríklad keď mu dôjde batéria alebo vypadne spojenie. Ak klient do 1,5-násobku intervalu keepalive nič nepošle, broker ho považuje za odpojeného a Poslednú vôľu zverejní. Pri bežnom odhlásení sa Posledná vôľa neposiela. Na mikrokontroléri s MicroPythonom funkcia machine.deepsleep() vypne takmer celý čip. Po prebudení sa program spustí znova od začiatku ako po resete, takže premenné v pamäti sa stratia a spojenie s brokerom treba nadviazať znova."
+      },
+      "slots": [
+        {
+          "id": "m4a",
+          "ask": {
+            "en": "When does the broker publish a client's Last Will?",
+            "sk": "Kedy broker zverejní Poslednú vôľu klienta?"
+          },
+          "askSimple": {
+            "en": "When is the Last Will sent?",
+            "sk": "Kedy sa pošle Posledná vôľa?"
+          },
+          "probe": "example"
+        },
+        {
+          "id": "m4b",
+          "ask": {
+            "en": "Look at the code. What is in the topic sklenik/1/pocet after an hour?",
+            "sk": "Pozri sa na kód. Čo bude v téme sklenik/1/pocet po hodine behu?"
+          },
+          "askSimple": {
+            "en": "What value will the code send to sklenik/1/pocet?",
+            "sk": "Akú hodnotu bude kód posielať do sklenik/1/pocet?"
+          },
+          "probe": "why",
+          "code": "from umqtt.simple import MQTTClient\nfrom senzor import zmeraj_co2\nimport machine\n\nc = MQTTClient(\"sklenik-1\", \"broker.local\", keepalive=30)\nc.set_last_will(\"sklenik/1/stav\", \"offline\", retain=True)\nc.connect()\nc.publish(\"sklenik/1/stav\", \"online\", retain=True)\n\npocet = 0\nwhile True:\n    pocet += 1\n    c.publish(\"sklenik/1/co2\", str(zmeraj_co2()))\n    c.publish(\"sklenik/1/pocet\", str(pocet))\n    machine.deepsleep(60000)"
+        },
+        {
+          "id": "m4c",
+          "ask": {
+            "en": "What does the dashboard see in the topic sklenik/1/stav while the device sleeps?",
+            "sk": "Čo uvidí dashboard v téme sklenik/1/stav, kým zariadenie spí?"
+          },
+          "askSimple": {
+            "en": "What does sklenik/1/stav show during sleep?",
+            "sk": "Čo ukazuje téma sklenik/1/stav počas spánku?"
+          },
+          "probe": "why",
+          "code": "from umqtt.simple import MQTTClient\nfrom senzor import zmeraj_co2\nimport machine\n\nc = MQTTClient(\"sklenik-1\", \"broker.local\", keepalive=30)\nc.set_last_will(\"sklenik/1/stav\", \"offline\", retain=True)\nc.connect()\nc.publish(\"sklenik/1/stav\", \"online\", retain=True)\n\npocet = 0\nwhile True:\n    pocet += 1\n    c.publish(\"sklenik/1/co2\", str(zmeraj_co2()))\n    c.publish(\"sklenik/1/pocet\", str(pocet))\n    machine.deepsleep(60000)"
+        }
+      ]
+    },
+    {
+      "id": "m5",
+      "order": 5,
+      "name": {
+        "en": "S for Security",
+        "sk": "S ako Security"
+      },
+      "description": {
+        "en": "On a public broker, anyone who subscribes to # reads everything. A username and password without TLS travel as plain text. TLS and access rules protect.",
+        "sk": "Na verejnom brokeri číta každý, kto odoberá #. Meno a heslo bez TLS idú sieťou ako text. Chráni TLS a pravidlá prístupu."
+      },
+      "goal": {
+        "en": "The \"S\" in IoT stands for security. Who can read your greenhouse on a public broker?",
+        "sk": "„S“ v skratke IoT znamená bezpečnosť. Kto všetko si prečíta tvoj skleník na verejnom brokeri?"
+      },
+      "source": {
+        "en": "Anyone can connect to a public broker without authentication. Whoever subscribes to # gets the messages of every topic and can also publish to them. An unusual topic name therefore protects nothing. MQTT can authenticate a client with a username and password, but without TLS the username, password and data travel over the network as readable text. TLS encrypts the connection. Access rules (ACLs) on the broker decide who may read or write which topic.",
+        "sk": "Na verejný broker bez overenia sa môže pripojiť ktokoľvek. Kto sa prihlási na odber #, dostáva správy zo všetkých tém a môže do nich aj publikovať. Nezvyčajný názov témy preto neochráni nič. MQTT vie overiť klienta menom a heslom, ale bez TLS idú meno, heslo aj údaje sieťou ako čitateľný text. TLS šifruje spojenie. Kto smie čítať alebo písať do ktorej témy, určujú pravidlá prístupu (ACL) na brokeri."
+      },
+      "slots": [
+        {
+          "id": "m5a",
+          "ask": {
+            "en": "If I put the greenhouse on a public broker under a secret topic name, is it safe?",
+            "sk": "Keď dám skleník na verejný broker pod tajný názov témy, je to bezpečné?"
+          },
+          "askSimple": {
+            "en": "Does an unusual topic name protect me?",
+            "sk": "Ochráni ma nezvyčajný názov témy?"
+          },
+          "probe": "why"
+        },
+        {
+          "id": "m5b",
+          "ask": {
+            "en": "Do a username and password in MQTT also protect the content of messages?",
+            "sk": "Chráni meno a heslo v MQTT aj obsah správ?"
+          },
+          "askSimple": {
+            "en": "What does a username and password do, and what does TLS do?",
+            "sk": "Čo urobí meno a heslo a čo urobí TLS?"
+          },
+          "probe": null
+        }
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "im1",
+      "text": {
+        "en": "Devices send data directly to the receiver, without a broker.",
+        "sk": "Zariadenia posielajú údaje priamo príjemcovi, bez brokera."
+      }
+    },
+    {
+      "id": "im2",
+      "text": {
+        "en": "A message must be addressed with the receiver's IP address or name.",
+        "sk": "Správu treba adresovať IP adresou alebo menom príjemcu."
+      }
+    },
+    {
+      "id": "im3",
+      "text": {
+        "en": "The + wildcard matches any number of levels, like #.",
+        "sk": "Znak + v odbere zachytí ľubovoľný počet úrovní, rovnako ako #."
+      }
+    },
+    {
+      "id": "im4",
+      "text": {
+        "en": "A subscription to # also matches system topics starting with $.",
+        "sk": "Odber # zachytí aj systémové témy začínajúce $."
+      }
+    },
+    {
+      "id": "im5",
+      "text": {
+        "en": "QoS 1 means exactly-once delivery.",
+        "sk": "QoS 1 znamená doručenie presne raz."
+      }
+    },
+    {
+      "id": "im6",
+      "text": {
+        "en": "QoS is one guarantee from the publisher all the way to the subscriber.",
+        "sk": "QoS platí od vydavateľa až po odberateľa ako jedna záruka."
+      }
+    },
+    {
+      "id": "im7",
+      "text": {
+        "en": "The broker or retain keeps the whole message history.",
+        "sk": "Broker alebo retain uchováva celú históriu správ."
+      }
+    },
+    {
+      "id": "im8",
+      "text": {
+        "en": "The Last Will is sent on every disconnect, including a normal one.",
+        "sk": "Posledná vôľa sa pošle pri každom odpojení, aj pri bežnom odhlásení."
+      }
+    },
+    {
+      "id": "im9",
+      "text": {
+        "en": "Variables in memory survive deep sleep.",
+        "sk": "Premenné v pamäti prežijú deep sleep."
+      }
+    },
+    {
+      "id": "im10",
+      "text": {
+        "en": "An unknown topic name protects the data.",
+        "sk": "Neznámy názov témy chráni údaje."
+      }
+    },
+    {
+      "id": "im11",
+      "text": {
+        "en": "A username and password in MQTT encrypt the connection.",
+        "sk": "Meno a heslo v MQTT šifrujú spojenie."
+      }
+    },
+    {
+      "id": "im12",
+      "text": {
+        "en": "A sleeping device stays connected to the broker.",
+        "sk": "Spiace zariadenie zostáva pripojené k brokeru."
+      }
+    }
+  ],
+  "checks": {
+    "questions": [
+      {
+        "id": "km1a",
+        "concept": "m1",
+        "slots": [
+          "m1a"
+        ],
+        "text": {
+          "en": "A phone app wants the greenhouse temperature. What must it do?",
+          "sk": "Mobilná appka chce teplotu zo skleníka. Čo musí spraviť?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Connect straight to the thermometer's IP address",
+              "sk": "Pripojiť sa priamo na IP adresu teplomera"
+            },
+            "misconception": "im1"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Subscribe at the broker to the topic the thermometer publishes to",
+              "sk": "Prihlásiť sa u brokera na odber témy, kam teplomer publikuje"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Send the thermometer its address so it sends data there",
+              "sk": "Poslať teplomeru svoju adresu, aby jej posielal údaje"
+            },
+            "misconception": "im1"
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Wait until the thermometer finds it on the network",
+              "sk": "Čakať, kým ju teplomer nájde v sieti"
+            },
+            "misconception": "im1"
+          }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "km1b",
+        "concept": "m1",
+        "slots": [
+          "m1b"
+        ],
+        "text": {
+          "en": "Which two things does every published message have?",
+          "sk": "Ktoré dve veci má každá publikovaná správa?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "The receiver's IP address and data",
+              "sk": "IP adresu príjemcu a údaje"
+            },
+            "misconception": "im2"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "The subscriber's name and a password",
+              "sk": "Meno odberateľa a heslo"
+            },
+            "misconception": "im2"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "A topic and data",
+              "sk": "Tému a údaje"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Only data; the broker guesses the topic",
+              "sk": "Len údaje, tému si broker domyslí"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "km2a",
+        "concept": "m2",
+        "slots": [
+          "m2a"
+        ],
+        "text": {
+          "en": "You subscribe to sklenik/+/teplota. Do you get a message from sklenik/1/a/teplota?",
+          "sk": "Odoberáš sklenik/+/teplota. Príde ti správa z témy sklenik/1/a/teplota?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "No, + replaces exactly one level",
+              "sk": "Nie, + nahrádza presne jednu úroveň"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Yes, + matches any number of levels",
+              "sk": "Áno, + zachytí ľubovoľný počet úrovní"
+            },
+            "misconception": "im3"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Yes, but only with QoS 2",
+              "sk": "Áno, ale iba s QoS 2"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Yes, + and # mean the same",
+              "sk": "Áno, + a # znamenajú to isté"
+            },
+            "misconception": "im3"
+          }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "km2b",
+        "concept": "m2",
+        "slots": [
+          "m2b"
+        ],
+        "text": {
+          "en": "A tool subscribes to # and also wants $SYS/broker/clients/connected. Does it get it?",
+          "sk": "Nástroj odoberá # a chce aj $SYS/broker/clients/connected. Dostane ju?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Yes, # matches absolutely everything",
+              "sk": "Áno, # zachytí úplne všetko"
+            },
+            "misconception": "im4"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Yes, but only with the retain flag",
+              "sk": "Áno, ale len s príznakom retain"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "No, a subscription to # does not match topics starting with $",
+              "sk": "Nie, témy so $ na začiatku odber # nezachytí"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "No, $SYS topics do not exist",
+              "sk": "Nie, témy $SYS neexistujú"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "km3a",
+        "concept": "m3",
+        "slots": [
+          "m3a"
+        ],
+        "text": {
+          "en": "The sensor publishes with QoS 1. What can happen to the subscriber?",
+          "sk": "Senzor posiela s QoS 1. Čo sa môže stať odberateľovi?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "It gets the same message twice",
+              "sk": "Dostane tú istú správu dvakrát"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Nothing extra, QoS 1 is exactly once",
+              "sk": "Nič navyše, QoS 1 je presne raz"
+            },
+            "misconception": "im5"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "The message is sure to be lost",
+              "sk": "Správa sa určite stratí"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "It gets it only after the sensor confirms, a day later",
+              "sk": "Dostane ju až po potvrdení od senzora o deň neskôr"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "km3b",
+        "concept": "m3",
+        "slots": [
+          "m3b"
+        ],
+        "text": {
+          "en": "The sensor publishes with QoS 2, the phone subscribes with QoS 0. What guarantee does the phone have?",
+          "sk": "Senzor publikuje s QoS 2, mobil odoberá s QoS 0. Akú záruku má mobil?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Exactly once, because the sensor sent QoS 2",
+              "sk": "Presne raz, lebo senzor poslal QoS 2"
+            },
+            "misconception": "im6"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "At least once",
+              "sk": "Aspoň raz"
+            },
+            "misconception": "im6"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "At most once",
+              "sk": "Najviac raz"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "None, it never gets the message",
+              "sk": "Žiadnu, správu nedostane vôbec"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "km3c",
+        "concept": "m3",
+        "slots": [
+          "m3c"
+        ],
+        "text": {
+          "en": "The sensor sent the temperature at 10:00 with retain. A new app subscribes at 10:05. What does it get at once?",
+          "sk": "Senzor poslal teplotu o 10:00 s retain. Nová appka sa prihlási o 10:05. Čo dostane hneď?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "The whole day's history",
+              "sk": "Celú dennú históriu"
+            },
+            "misconception": "im7"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Nothing until a new message arrives",
+              "sk": "Nič, kým nepríde nová správa"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "All messages since 10:00",
+              "sk": "Všetky správy od 10:00"
+            },
+            "misconception": "im7"
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "The temperature from 10:00",
+              "sk": "Teplotu z 10:00"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "km4a",
+        "concept": "m4",
+        "slots": [
+          "m4a"
+        ],
+        "text": {
+          "en": "When does the broker publish a device's Last Will?",
+          "sk": "Kedy broker zverejní Poslednú vôľu zariadenia?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Every time the device disconnects",
+              "sk": "Vždy, keď sa zariadenie odpojí"
+            },
+            "misconception": "im8"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "When it disconnects unexpectedly, without a disconnect message",
+              "sk": "Keď sa odpojí nečakane, bez odhlásenia"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Once a day",
+              "sk": "Raz za deň"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "When the device sends a retained message",
+              "sk": "Keď zariadenie pošle správu s retain"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "km4b",
+        "concept": "m4",
+        "slots": [
+          "m4b"
+        ],
+        "text": {
+          "en": "A device with this code runs for an hour. What is in sklenik/1/pocet?",
+          "sk": "Zariadenie s týmto kódom beží hodinu. Čo je v téme sklenik/1/pocet?"
+        },
+        "code": "from umqtt.simple import MQTTClient\nfrom senzor import zmeraj_co2\nimport machine\n\nc = MQTTClient(\"sklenik-1\", \"broker.local\", keepalive=30)\nc.set_last_will(\"sklenik/1/stav\", \"offline\", retain=True)\nc.connect()\nc.publish(\"sklenik/1/stav\", \"online\", retain=True)\n\npocet = 0\nwhile True:\n    pocet += 1\n    c.publish(\"sklenik/1/co2\", str(zmeraj_co2()))\n    c.publish(\"sklenik/1/pocet\", str(pocet))\n    machine.deepsleep(60000)",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "60",
+              "sk": "60"
+            },
+            "misconception": "im9"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "1",
+              "sk": "1"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "0",
+              "sk": "0"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "A number that keeps growing",
+              "sk": "Číslo stále rastie"
+            },
+            "misconception": "im9"
+          }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "km4c",
+        "concept": "m4",
+        "slots": [
+          "m4c"
+        ],
+        "text": {
+          "en": "A device with this code is asleep. What does sklenik/1/stav show?",
+          "sk": "Zariadenie s týmto kódom práve spí. Čo ukazuje téma sklenik/1/stav?"
+        },
+        "code": "from umqtt.simple import MQTTClient\nfrom senzor import zmeraj_co2\nimport machine\n\nc = MQTTClient(\"sklenik-1\", \"broker.local\", keepalive=30)\nc.set_last_will(\"sklenik/1/stav\", \"offline\", retain=True)\nc.connect()\nc.publish(\"sklenik/1/stav\", \"online\", retain=True)\n\npocet = 0\nwhile True:\n    pocet += 1\n    c.publish(\"sklenik/1/co2\", str(zmeraj_co2()))\n    c.publish(\"sklenik/1/pocet\", str(pocet))\n    machine.deepsleep(60000)",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "\"online\", a sleeping device is still connected",
+              "sk": "„online“, spiace zariadenie je stále pripojené"
+            },
+            "misconception": "im12"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Nothing, the topic is deleted",
+              "sk": "Nič, téma sa vymaže"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "After a while \"offline\", from the Last Will",
+              "sk": "Po chvíli „offline“ z Poslednej vôle"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "\"offline\" at once, deep sleep sends a disconnect",
+              "sk": "„offline“ hneď, deep sleep pošle odhlásenie"
+            },
+            "misconception": "im8"
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "km5a",
+        "concept": "m5",
+        "slots": [
+          "m5a"
+        ],
+        "text": {
+          "en": "The greenhouse is on a public broker under the topic xk29-tajny/sklenik. Who can read it?",
+          "sk": "Skleník je na verejnom brokeri pod témou xk29-tajny/sklenik. Kto ho môže čítať?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Anyone who subscribes to #",
+              "sk": "Ktokoľvek, kto odoberá #"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "No one who does not know the topic name",
+              "sk": "Nikto, kto nepozná názov témy"
+            },
+            "misconception": "im10"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Only the broker's admin",
+              "sk": "Len správca brokera"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "No one, the broker encrypts the messages",
+              "sk": "Nikto, broker správy zašifruje"
+            },
+            "misconception": "im11"
+          }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "km5b",
+        "concept": "m5",
+        "slots": [
+          "m5b"
+        ],
+        "text": {
+          "en": "A client logs in with a username and password, without TLS. What does someone listening on the network see?",
+          "sk": "Klient sa prihlasuje menom a heslom, bez TLS. Čo uvidí niekto, kto odpočúva sieť?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Nothing, the password encrypts the whole connection",
+              "sk": "Nič, heslo zašifruje celé spojenie"
+            },
+            "misconception": "im11"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Only encrypted data",
+              "sk": "Len zašifrované údaje"
+            },
+            "misconception": "im11"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Only the topic name",
+              "sk": "Len názov témy"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "The username, password and data as readable text",
+              "sk": "Meno, heslo aj údaje ako čitateľný text"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "D"
+      }
+    ]
+  },
+  "gym": {
+    "name": {
+      "en": "Final exam: MQTT",
+      "sk": "Záverečná skúška: MQTT"
+    },
+    "questions": [
+      {
+        "id": "mq1",
+        "concept": "m2",
+        "slots": [
+          "m1a",
+          "m2a"
+        ],
+        "text": {
+          "en": "You have 20 greenhouses; each publishes to sklenik/<number>/teplota. The dashboard wants every temperature and nothing else. What does it do?",
+          "sk": "Máš 20 skleníkov, každý publikuje do sklenik/<číslo>/teplota. Dashboard chce teplotu zo všetkých a nič iné. Čo urobí?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "Connects straight to all 20 thermometers",
+              "sk": "Pripojí sa priamo na všetkých 20 teplomerov"
+            },
+            "misconception": "im1"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "Subscribes to sklenik/+/teplota",
+              "sk": "Odoberie sklenik/+/teplota"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "Subscribes to sklenik/teplota",
+              "sk": "Odoberie sklenik/teplota"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Subscribes to sklenik/+, since + also matches the temperature under the number",
+              "sk": "Odoberie sklenik/+, lebo + zachytí aj teplotu pod číslom"
+            },
+            "misconception": "im3"
+          }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "mq2",
+        "concept": "m3",
+        "slots": [
+          "m3a"
+        ],
+        "text": {
+          "en": "A water meter sends each litre as one message with QoS 1, and the database adds them up. It shows more than flowed. Why?",
+          "sk": "Vodomer posiela každý liter ako jednu správu s QoS 1 a databáza ich sčíta. Ukazuje viac, než pretieklo. Prečo?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "QoS 1 delivers at least once, so some messages arrived twice",
+              "sk": "QoS 1 doručí aspoň raz, takže niektoré správy prišli dvakrát"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "QoS 1 loses messages",
+              "sk": "QoS 1 stráca správy"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "The broker keeps the history and sends it again",
+              "sk": "Broker si pamätá históriu a pošle ju znova"
+            },
+            "misconception": "im7"
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "It cannot be MQTT, QoS 1 is exactly once",
+              "sk": "Nemôže to byť MQTT, QoS 1 je presne raz"
+            },
+            "misconception": "im5"
+          }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "mq3",
+        "concept": "m3",
+        "slots": [
+          "m3b",
+          "m3c"
+        ],
+        "text": {
+          "en": "The sensor publishes the temperature with QoS 2 and retain. The phone subscribes with QoS 0 ten minutes later. What is true?",
+          "sk": "Senzor publikuje teplotu s QoS 2 a retain. Mobil sa prihlási s QoS 0 o 10 minút neskôr. Čo platí?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "It gets the whole history, exactly once",
+              "sk": "Dostane celú históriu s doručením presne raz"
+            },
+            "misconception": "im7"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "It gets nothing until the sensor sends a new value",
+              "sk": "Nedostane nič, kým senzor nepošle novú hodnotu"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "It gets the last value and everything after it exactly once",
+              "sk": "Dostane poslednú hodnotu a všetko ďalšie presne raz"
+            },
+            "misconception": "im6"
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "It gets the last value at once, and further messages at most once",
+              "sk": "Hneď dostane poslednú hodnotu, ďalšie správy s doručením najviac raz"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "mq4",
+        "concept": "m4",
+        "slots": [
+          "m4a",
+          "m4c"
+        ],
+        "text": {
+          "en": "The dashboard shows \"online\" although the device's battery died an hour ago. What is missing?",
+          "sk": "Dashboard ukazuje „online“, hoci zariadeniu pred hodinou došla batéria. Čo chýba?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "A higher QoS",
+              "sk": "Vyššie QoS"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "A subscription to #",
+              "sk": "Odber cez #"
+            },
+            "misconception": "im4"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "A Last Will \"offline\" with retain",
+              "sk": "Posledná vôľa „offline“ s retain"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Nothing, a sleeping or dead device stays connected",
+              "sk": "Nič, spiace alebo vybité zariadenie zostáva pripojené"
+            },
+            "misconception": "im12"
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "mq5",
+        "concept": "m4",
+        "slots": [
+          "m4b"
+        ],
+        "text": {
+          "en": "A device counts measurements in a variable and uses deep sleep between them. Why does the counter always show 1?",
+          "sk": "Zariadenie počíta merania v premennej a medzi meraniami používa deep sleep. Prečo počítadlo stále ukazuje 1?"
+        },
+        "code": "from umqtt.simple import MQTTClient\nfrom senzor import zmeraj_co2\nimport machine\n\nc = MQTTClient(\"sklenik-1\", \"broker.local\", keepalive=30)\nc.set_last_will(\"sklenik/1/stav\", \"offline\", retain=True)\nc.connect()\nc.publish(\"sklenik/1/stav\", \"online\", retain=True)\n\npocet = 0\nwhile True:\n    pocet += 1\n    c.publish(\"sklenik/1/co2\", str(zmeraj_co2()))\n    c.publish(\"sklenik/1/pocet\", str(pocet))\n    machine.deepsleep(60000)",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "After waking, the program starts from the beginning and the variable is reset",
+              "sk": "Po prebudení sa program spustí od začiatku a premenná sa vynuluje"
+            },
+            "misconception": null
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "The broker merges the messages",
+              "sk": "Broker správy zlučuje"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "QoS 0 sends only the first message",
+              "sk": "QoS 0 pošle len prvú správu"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "Retain overwrites the number with 1",
+              "sk": "Retain prepíše číslo na 1"
+            },
+            "misconception": "im7"
+          }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "mq6",
+        "concept": "m5",
+        "slots": [
+          "m5a",
+          "m5b"
+        ],
+        "text": {
+          "en": "A team put the greenhouse on a public broker with a username and password, without TLS, under an unusual topic. What protects it?",
+          "sk": "Tím dal skleník na verejný broker s menom a heslom, bez TLS, pod nezvyčajnou témou. Čo ho chráni?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "The unusual topic",
+              "sk": "Nezvyčajná téma"
+            },
+            "misconception": "im10"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "The username and password",
+              "sk": "Meno a heslo"
+            },
+            "misconception": "im11"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "None of it; it needs TLS and access rules on the broker",
+              "sk": "Nič z toho, treba TLS a pravidlá prístupu na brokeri"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "The topic and the password together are enough",
+              "sk": "Téma a heslo spolu stačia"
+            },
+            "misconception": "im10"
+          }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "mq7",
+        "concept": "m2",
+        "slots": [
+          "m1b",
+          "m2b"
+        ],
+        "text": {
+          "en": "A monitoring tool wants to track how many clients are connected to the broker. What does it subscribe to?",
+          "sk": "Monitorovací nástroj chce sledovať, koľko klientov je pripojených k brokeru. Na čo sa prihlási?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "#, which also matches the statistics",
+              "sk": "Na #, to zachytí aj štatistiky"
+            },
+            "misconception": "im4"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "The broker's IP address",
+              "sk": "Na IP adresu brokera"
+            },
+            "misconception": "im2"
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "The topic clients",
+              "sk": "Na tému clients"
+            },
+            "misconception": null
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "The system topic $SYS/broker/clients/connected",
+              "sk": "Na systémovú tému $SYS/broker/clients/connected"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "mq8",
+        "concept": "m1",
+        "slots": [
+          "m1a",
+          "m3c",
+          "m4a"
+        ],
+        "text": {
+          "en": "The phone subscribes while the sensor is switched off. How does it learn the last temperature and that the sensor is not online?",
+          "sk": "Mobil sa prihlási k brokeru, keď je senzor práve vypnutý. Ako sa dozvie poslednú teplotu aj to, že senzor nie je online?"
+        },
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "en": "It must ask the sensor directly",
+              "sk": "Musí sa spýtať priamo senzora"
+            },
+            "misconception": "im1"
+          },
+          {
+            "id": "B",
+            "text": {
+              "en": "From retained messages: the last temperature and \"offline\" from the Last Will",
+              "sk": "Z retained správ: posledná teplota a „offline“ z Poslednej vôle"
+            },
+            "misconception": null
+          },
+          {
+            "id": "C",
+            "text": {
+              "en": "The broker sends it the whole history",
+              "sk": "Broker mu pošle celú históriu"
+            },
+            "misconception": "im7"
+          },
+          {
+            "id": "D",
+            "text": {
+              "en": "It cannot, until the sensor switches on",
+              "sk": "Nijako, kým sa senzor nezapne"
+            },
+            "misconception": null
+          }
+        ],
+        "answer": "B"
+      }
+    ]
+  }
+}

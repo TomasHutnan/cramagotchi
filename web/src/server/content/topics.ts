@@ -16,11 +16,19 @@ const OptionSchema = z.object({
   misconception: z.string().nullable(),
 });
 
-export const LEVELS = ["younger", "older", "advanced"] as const;
+/** In order: a topic without the cat's level uses its highest level (`levelIn`). */
+export const LEVELS = ["younger", "older", "advanced", "university"] as const;
 export type Level = (typeof LEVELS)[number];
 export const LevelSchema = z.enum(LEVELS);
 /** Per-level overrides of a text; missing levels use the default wording. */
-const ByLevel = z.object({ younger: LocalizedText.optional(), older: LocalizedText.optional(), advanced: LocalizedText.optional() });
+const ByLevel = z.object({
+  younger: LocalizedText.optional(),
+  older: LocalizedText.optional(),
+  advanced: LocalizedText.optional(),
+  university: LocalizedText.optional(),
+});
+/** Program code that belongs to a slot question or a check/exam question (shown as a code block, sent to the model with the question). */
+const Code = z.string().min(1);
 
 const QuestionSchema = z.object({
   id: z.string().min(1),
@@ -32,6 +40,7 @@ const QuestionSchema = z.object({
   slots: z.array(z.string().min(1)).min(1).optional(),
   /** Levels this question exists for; missing = all levels. */
   levels: z.array(LevelSchema).min(1).optional(),
+  code: Code.optional(),
 });
 
 export const PROBES = ["why", "how", "example"] as const;
@@ -45,6 +54,7 @@ const SlotSchema = z.object({
   askByLevel: ByLevel.optional(),
   probe: z.enum(PROBES).nullable(),
   levels: z.array(LevelSchema).min(1).optional(),
+  code: Code.optional(),
 });
 
 /** `order`, `goal`, `source` and `slots` are the step fields. A concept with all four is one step of the path. */
@@ -64,6 +74,10 @@ export const TopicSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   level: z.string().min(1),
   subject: z.string().min(1),
+  /** The topic's place in its subject (1 = first). Required for visible topics. */
+  order: z.number().int().positive().optional(),
+  /** Hidden topics load and validate but never reach the student UI. */
+  hidden: z.boolean().optional(),
   title: LocalizedText,
   levels: z.array(LevelSchema).min(1).optional(),
   defaultLevel: LevelSchema.optional(),
@@ -164,7 +178,38 @@ export function loadTopicsFrom(dir: string): Topic[] {
     return topic;
   });
   for (const d of duplicates(topics.map((t) => t.id))) throw new Error(`duplicate topic id "${d}"`);
+  const problems = checkAcrossTopics(topics);
+  if (problems.length > 0) throw new Error(`content: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   return topics;
+}
+
+/** Ids that must be unique across all topics: notes, checks and messages store concept, slot and question ids without a topic. */
+export function idsOf(topic: Topic): { concept: string[]; slot: string[]; question: string[] } {
+  return {
+    concept: topic.concepts.map((c) => c.id),
+    slot: topic.concepts.flatMap((c) => (c.slots ?? []).map((s) => s.id)),
+    question: [...topic.gym.questions, ...(topic.checks?.questions ?? [])].map((q) => q.id),
+  };
+}
+
+export function checkAcrossTopics(topics: Topic[]): string[] {
+  const problems: string[] = [];
+  for (const kind of ["concept", "slot", "question"] as const) {
+    const owner = new Map<string, string>();
+    for (const t of topics) {
+      for (const id of new Set(idsOf(t)[kind])) {
+        const other = owner.get(id);
+        if (other) problems.push(`${kind} id "${id}" is in both ${other} and ${t.id}`);
+        else owner.set(id, t.id);
+      }
+    }
+  }
+  for (const t of topics) {
+    if (!t.hidden && isPathTopic(t) && t.order === undefined) problems.push(`topic ${t.id}: visible path topics need "order"`);
+  }
+  const places = topics.filter((t) => !t.hidden && t.order !== undefined).map((t) => `${t.subject}#${t.order}`);
+  for (const d of duplicates(places)) problems.push(`two visible topics share subject and order ${d}`);
+  return problems;
 }
 
 let cache: Topic[] | null = null;
@@ -178,7 +223,19 @@ export function getTopic(id: string): Topic | undefined {
   return getTopics().find((t) => t.id === id);
 }
 
-/** The one path topic of the demo build. */
+/** The visible path topics (not `hidden`), by subject and then `order`. */
+export function getVisibleTopics(): Topic[] {
+  return getTopics()
+    .filter((t) => !t.hidden && isPathTopic(t))
+    .sort((a, b) => a.subject.localeCompare(b.subject) || (a.order ?? 0) - (b.order ?? 0));
+}
+
+/** The visible topic a step (concept) belongs to. Concept ids are unique across topics. */
+export function topicOfConcept(conceptId: string): Topic | undefined {
+  return getVisibleTopics().find((t) => t.concepts.some((c) => c.id === conceptId));
+}
+
+/** The topic of the teacher app, the seed and the stage demo (TASK10: the teacher app covers photosynthesis only). */
 export const DEMO_TOPIC_ID = "photosynthesis";
 
 export function getDemoTopic(): Topic {
@@ -189,6 +246,22 @@ export function getDemoTopic(): Topic {
 
 export function getStep(topic: Topic, conceptId: string): StepConcept | undefined {
   return getSteps(topic).find((c) => c.id === conceptId);
+}
+
+/** A step of any visible topic, with its topic. */
+export function findStep(conceptId: string): { topic: Topic; step: StepConcept } | undefined {
+  const topic = topicOfConcept(conceptId);
+  const step = topic && getStep(topic, conceptId);
+  return topic && step ? { topic, step } : undefined;
+}
+
+/** A slot of a topic (any step), with its step. */
+export function findSlot(topic: Topic, slotId: string): { concept: Concept; slot: Slot } | undefined {
+  for (const concept of topic.concepts) {
+    const slot = concept.slots?.find((s) => s.id === slotId);
+    if (slot) return { concept, slot };
+  }
+  return undefined;
 }
 
 /** The UI is Slovak; topic text falls back to English when `sk` is missing. */

@@ -19,9 +19,10 @@ export interface AnswerNote {
 }
 
 /** Options and notes are written with JSON.stringify, so a quote inside a note never ends it early. */
-export function buildAnswerUser(question: string, options: { id: string; text: string }[], notes: AnswerNote[]): string {
+export function buildAnswerUser(question: string, options: { id: string; text: string }[], notes: AnswerNote[], code?: string): string {
   return [
     `Question: ${question}`,
+    ...(code ? ["", "Code that is part of the question:", "```", code, "```"] : []),
     "",
     "Options:",
     ...options.map((o) => `${o.id}) ${JSON.stringify(o.text)}`),

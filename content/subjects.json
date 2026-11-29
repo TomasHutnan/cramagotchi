@@ -1,0 +1,69 @@
+{
+  "_comment": "Subjects on the Predmety screen. Topics come from content/topics/*.json (field subject, order). comingSoon entries are shown greyed and do nothing.",
+  "subjects": [
+    {
+      "id": "biology",
+      "name": {
+        "en": "Biology",
+        "sk": "Biológia"
+      },
+      "order": 1,
+      "comingSoon": [
+        {
+          "en": "The cell",
+          "sk": "Bunka"
+        },
+        {
+          "en": "Plant respiration",
+          "sk": "Dýchanie rastlín"
+        },
+        {
+          "en": "Food chains",
+          "sk": "Potravové reťazce"
+        }
+      ]
+    },
+    {
+      "id": "iot",
+      "name": {
+        "en": "Internet of Things",
+        "sk": "Internet vecí"
+      },
+      "order": 2,
+      "badge": {
+        "en": "University",
+        "sk": "Vysoká škola"
+      },
+      "comingSoon": [
+        {
+          "en": "LoRaWAN",
+          "sk": "LoRaWAN"
+        },
+        {
+          "en": "Sensors and the ADC",
+          "sk": "Senzory a A/D prevodník"
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "name": {
+        "en": "Physics",
+        "sk": "Fyzika"
+      },
+      "order": 3,
+      "comingSoon": [],
+      "locked": true
+    },
+    {
+      "id": "chemistry",
+      "name": {
+        "en": "Chemistry",
+        "sk": "Chémia"
+      },
+      "order": 4,
+      "comingSoon": [],
+      "locked": true
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { t } from "@/lib/i18n";
 import { slotExistsAt } from "../content/levels";
-import { getDemoTopic, localize, OPTION_IDS, type Level, type OptionId, type Question } from "../content/topics";
+import { findSlot, localize, topicOfConcept, OPTION_IDS, type Level, type OptionId, type Question } from "../content/topics";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
 import { cosineSimilarity, llm, mockEmbedding } from "./client";
@@ -38,11 +38,11 @@ export interface QuestionResult {
   retrieved: number;
 }
 
-/** The question's slots that exist at this level. */
+/** The question's slots that exist at this level. Exam questions may name slots of several steps of the topic. */
 export function questionSlotIds(q: Question, level: Level): string[] {
-  const concept = getDemoTopic().concepts.find((c) => c.id === q.concept);
+  const topic = topicOfConcept(q.concept);
   return (q.slots ?? []).filter((id) => {
-    const slot = concept?.slots?.find((s) => s.id === id);
+    const slot = topic && findSlot(topic, id)?.slot;
     return slot !== undefined && slotExistsAt(slot, level);
   });
 }
@@ -87,7 +87,7 @@ export async function answerQuestion(db: Db, catId: string, q: Question, level: 
       catId,
       temperature: 0,
       system: ANSWER_SYSTEM,
-      user: buildAnswerUser(localize(q.text), options, notes.map((n) => ({ id: n.alias, text: n.text }))),
+      user: buildAnswerUser(localize(q.text), options, notes.map((n) => ({ id: n.alias, text: n.text })), q.code),
       schema: AnswerReplySchema,
       mock: () => mockAnswer(q, notes),
     });

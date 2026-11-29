@@ -1,10 +1,10 @@
 import { getCatLines } from "./content/catLines";
 import { goalFor, sourceFor } from "./content/levels";
-import { getDemoTopic, getStep, localize } from "./content/topics";
+import { findStep, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
 import { getSwitches } from "./debug/switches";
-import { loadSlots } from "./dialogueState";
+import { loadSlots, stepLevel } from "./dialogueState";
 import { isReady, openingLine } from "./game/dialogue";
 import { seedKey } from "./game/lines";
 
@@ -54,7 +54,7 @@ export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[
 }
 
 export function getStepView(db: Db, catId: string, conceptId: string): StepView | undefined {
-  const step = getStep(getDemoTopic(), conceptId);
+  const step = findStep(conceptId)?.step;
   const cat = repo.getCat(db, catId);
   const progress = repo.getStepProgress(db, catId, conceptId);
   if (!step || !cat || !progress) return undefined;
@@ -68,8 +68,8 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
     conceptId,
     order: step.order,
     name: localize(step.name),
-    goal: localize(goalFor(step, cat.level)),
-    source: localize(sourceFor(step, cat.level)),
+    goal: localize(goalFor(step, stepLevel(cat, step.id))),
+    source: localize(sourceFor(step, stepLevel(cat, step.id))),
     status: progress.status,
     // Debug switch "Skip reading sheet": the sheet does not open by itself.
     sourceSeen: progress.sourceSeen || getSwitches().skipReading,
