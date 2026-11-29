@@ -54,3 +54,4 @@ One line per decision. Newest last.
 - M2: the stamp sound is synthesized with Web Audio (no sound file); if audio is blocked the stamps still land.
 - M2: mic support is read with `useSyncExternalStore` instead of setState in an effect (lint rule).
 - TASK3: slots are a fourth step field (order, goal, source, slots: all set or all missing); recursion stays hidden. Level helpers and the slot schema rules live in `content/levels.ts`; `askSimple` has one wording for all levels.
+- TASK3 part 2: slot_progress rows are created lazily (`ensureSlotProgress`, INSERT OR IGNORE) when a step is opened at the cat's level; a `position` column keeps slot order. The embedding column is nullable until part 6 removes embedding calls.

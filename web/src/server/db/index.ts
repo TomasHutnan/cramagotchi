@@ -9,13 +9,14 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 3;
-const TABLES = ["check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
+export const SCHEMA_VERSION = 4;
+const TABLES = ["slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS cats (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
+  level       TEXT NOT NULL DEFAULT 'older' CHECK (level IN ('younger', 'older', 'advanced')),
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -34,6 +35,8 @@ CREATE TABLE IF NOT EXISTS messages (
   concept_id  TEXT NOT NULL,
   role        TEXT NOT NULL CHECK (role IN ('student', 'cat')),
   text        TEXT NOT NULL,
+  slot_id     TEXT,
+  kind        TEXT,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   seq         INTEGER NOT NULL
 );
@@ -43,9 +46,10 @@ CREATE TABLE IF NOT EXISTS notebook_entries (
   id                 TEXT PRIMARY KEY,
   cat_id             TEXT NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
   concept_id         TEXT NOT NULL,
+  slot_id            TEXT,
   text               TEXT NOT NULL,
   source_message_id  TEXT NOT NULL REFERENCES messages(id),
-  embedding          BLOB NOT NULL,
+  embedding          BLOB,
   active             INTEGER NOT NULL DEFAULT 1,
   created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   seq                INTEGER NOT NULL
@@ -56,6 +60,18 @@ CREATE INDEX IF NOT EXISTS notebook_cat ON notebook_entries (cat_id, concept_id,
 CREATE TABLE IF NOT EXISTS embedding_cache (
   key     TEXT PRIMARY KEY,
   vector  BLOB NOT NULL
+);
+
+-- One row per slot of a step at the cat's level, created when the step becomes current.
+CREATE TABLE IF NOT EXISTS slot_progress (
+  cat_id           TEXT NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
+  concept_id       TEXT NOT NULL,
+  slot_id          TEXT NOT NULL,
+  position         INTEGER NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'probing', 'answered', 'skipped')),
+  dont_know_count  INTEGER NOT NULL DEFAULT 0,
+  confused_count   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (cat_id, concept_id, slot_id)
 );
 
 -- A quick check of one step ('step') or the final exam ('exam'). Totals are computed in code.

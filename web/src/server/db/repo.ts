@@ -5,10 +5,13 @@ import { blobToVector, vectorToBlob } from "./vectors";
 
 export type StepStatus = "locked" | "current" | "passed";
 export type MessageRole = "student" | "cat";
+export type CatLevel = "younger" | "older" | "advanced";
+export type SlotStatus = "open" | "probing" | "answered" | "skipped";
 
 export interface Cat {
   id: string;
   name: string;
+  level: CatLevel;
   createdAt: string;
 }
 
@@ -25,6 +28,8 @@ export interface Message {
   conceptId: string;
   role: MessageRole;
   text: string;
+  slotId: string | null;
+  kind: string | null;
   createdAt: string;
 }
 
@@ -32,6 +37,7 @@ export interface NotebookEntry {
   id: string;
   catId: string;
   conceptId: string;
+  slotId: string | null;
   text: string;
   sourceMessageId: string;
   active: boolean;
@@ -45,18 +51,18 @@ export interface NotebookEntryWithSource extends NotebookEntry {
 // ---- cats and progress ----
 
 /** Creates the cat; the first step in `stepIds` becomes current, the rest locked. */
-export function createCat(db: Db, name: string, stepIds: string[]): Cat {
+export function createCat(db: Db, name: string, stepIds: string[], level: CatLevel = "older"): Cat {
   const id = randomUUID();
   const insertProgress = db.prepare("INSERT INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, ?)");
   db.transaction(() => {
-    db.prepare("INSERT INTO cats (id, name) VALUES (?, ?)").run(id, name);
+    db.prepare("INSERT INTO cats (id, name, level) VALUES (?, ?, ?)").run(id, name, level);
     stepIds.forEach((conceptId, i) => insertProgress.run(id, conceptId, i === 0 ? "current" : "locked"));
   })();
   return getCat(db, id)!;
 }
 
 export function getCat(db: Db, id: string): Cat | undefined {
-  const row = db.prepare("SELECT id, name, created_at AS createdAt FROM cats WHERE id = ?").get(id) as Cat | undefined;
+  const row = db.prepare("SELECT id, name, level, created_at AS createdAt FROM cats WHERE id = ?").get(id) as Cat | undefined;
   return row;
 }
 
@@ -84,15 +90,25 @@ export function markSourceSeen(db: Db, catId: string, conceptId: string): void {
 
 // ---- messages ----
 
-export function insertMessage(db: Db, catId: string, conceptId: string, role: MessageRole, text: string): Message {
+export interface MessageMeta {
+  slotId?: string | null;
+  kind?: string | null;
+}
+
+export function insertMessage(db: Db, catId: string, conceptId: string, role: MessageRole, text: string, meta: MessageMeta = {}): Message {
   const id = randomUUID();
   db.prepare(
-    "INSERT INTO messages (id, cat_id, concept_id, role, text, seq) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM messages))",
-  ).run(id, catId, conceptId, role, text);
+    "INSERT INTO messages (id, cat_id, concept_id, role, text, slot_id, kind, seq) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM messages))",
+  ).run(id, catId, conceptId, role, text, meta.slotId ?? null, meta.kind ?? null);
   return getMessage(db, id)!;
 }
 
-const MESSAGE_COLS = "id, cat_id AS catId, concept_id AS conceptId, role, text, created_at AS createdAt";
+/** The classifier labels the student message after it was stored raw. */
+export function setMessageMeta(db: Db, id: string, meta: MessageMeta): void {
+  db.prepare("UPDATE messages SET slot_id = ?, kind = ? WHERE id = ?").run(meta.slotId ?? null, meta.kind ?? null, id);
+}
+
+const MESSAGE_COLS = "id, cat_id AS catId, concept_id AS conceptId, role, text, slot_id AS slotId, kind, created_at AS createdAt";
 
 export function getMessage(db: Db, id: string): Message | undefined {
   return db.prepare(`SELECT ${MESSAGE_COLS} FROM messages WHERE id = ?`).get(id) as Message | undefined;
@@ -110,17 +126,18 @@ export function listStepMessages(db: Db, catId: string, conceptId: string, limit
 
 export interface NewEntry {
   text: string;
-  embedding: number[];
+  slotId?: string | null;
+  embedding?: number[] | null;
 }
 
 export function insertEntries(db: Db, catId: string, conceptId: string, sourceMessageId: string, entries: NewEntry[]): NotebookEntry[] {
   const stmt = db.prepare(
-    "INSERT INTO notebook_entries (id, cat_id, concept_id, text, source_message_id, embedding, seq) VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM notebook_entries))",
+    "INSERT INTO notebook_entries (id, cat_id, concept_id, slot_id, text, source_message_id, embedding, seq) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM notebook_entries))",
   );
   const ids = db.transaction(() =>
     entries.map((e) => {
       const id = randomUUID();
-      stmt.run(id, catId, conceptId, e.text, sourceMessageId, vectorToBlob(e.embedding));
+      stmt.run(id, catId, conceptId, e.slotId ?? null, e.text, sourceMessageId, e.embedding ? vectorToBlob(e.embedding) : null);
       return id;
     }),
   )();
@@ -131,6 +148,7 @@ interface EntryRow {
   id: string;
   catId: string;
   conceptId: string;
+  slotId: string | null;
   text: string;
   sourceMessageId: string;
   active: number;
@@ -139,7 +157,7 @@ interface EntryRow {
 }
 
 const ENTRY_SELECT = `
-  SELECT e.id, e.cat_id AS catId, e.concept_id AS conceptId, e.text, e.source_message_id AS sourceMessageId,
+  SELECT e.id, e.cat_id AS catId, e.concept_id AS conceptId, e.slot_id AS slotId, e.text, e.source_message_id AS sourceMessageId,
          e.active, e.created_at AS createdAt, m.text AS sourceText
   FROM notebook_entries e JOIN messages m ON m.id = e.source_message_id`;
 
@@ -170,14 +188,14 @@ export function countMessages(db: Db, catId: string): number {
 
 /** The stored embedding of one entry (unit length, float32 precision). */
 export function getEntryEmbedding(db: Db, id: string): number[] | undefined {
-  const row = db.prepare("SELECT embedding FROM notebook_entries WHERE id = ?").get(id) as { embedding: Buffer } | undefined;
-  return row && blobToVector(row.embedding);
+  const row = db.prepare("SELECT embedding FROM notebook_entries WHERE id = ?").get(id) as { embedding: Buffer | null } | undefined;
+  return row?.embedding ? blobToVector(row.embedding) : undefined;
 }
 
 /** Active entries from all pages with their embeddings: the only notes the cat may answer from. */
 export function listActiveEntriesWithEmbeddings(db: Db, catId: string): (NotebookEntryWithSource & { embedding: number[] })[] {
   const rows = db
-    .prepare(`${ENTRY_SELECT.replace("e.active,", "e.active, e.embedding,")} WHERE e.cat_id = ? AND e.active = 1 ORDER BY e.seq`)
+    .prepare(`${ENTRY_SELECT.replace("e.active,", "e.active, e.embedding,")} WHERE e.cat_id = ? AND e.active = 1 AND e.embedding IS NOT NULL ORDER BY e.seq`)
     .all(catId) as (EntryRow & { embedding: Buffer })[];
   return rows.map((r) => ({ ...toEntry(r), embedding: blobToVector(r.embedding) }));
 }
@@ -268,4 +286,62 @@ export function getCheck(db: Db, id: string): StoredCheck | undefined {
     line: a.line,
   }));
   return { ...row, passed: row.passed === 1, answers };
+}
+
+// ---- slot progress ----
+
+export interface SlotProgress {
+  slotId: string;
+  position: number;
+  status: SlotStatus;
+  dontKnowCount: number;
+  confusedCount: number;
+}
+
+/** Creates missing rows (status open) for the step's slots at the cat's level. Existing rows are kept. */
+export function ensureSlotProgress(db: Db, catId: string, conceptId: string, slotIds: string[]): void {
+  const stmt = db.prepare("INSERT OR IGNORE INTO slot_progress (cat_id, concept_id, slot_id, position) VALUES (?, ?, ?, ?)");
+  db.transaction(() => slotIds.forEach((slotId, i) => stmt.run(catId, conceptId, slotId, i)))();
+}
+
+/** The step's slot rows in slot order. */
+export function getSlotProgress(db: Db, catId: string, conceptId: string): SlotProgress[] {
+  return db
+    .prepare(
+      "SELECT slot_id AS slotId, position, status, dont_know_count AS dontKnowCount, confused_count AS confusedCount FROM slot_progress WHERE cat_id = ? AND concept_id = ? ORDER BY position",
+    )
+    .all(catId, conceptId) as SlotProgress[];
+}
+
+export function updateSlot(
+  db: Db,
+  catId: string,
+  conceptId: string,
+  slotId: string,
+  patch: Partial<Pick<SlotProgress, "status" | "dontKnowCount" | "confusedCount">>,
+): void {
+  const cur = getSlotProgress(db, catId, conceptId).find((s) => s.slotId === slotId);
+  if (!cur) return;
+  const next = { ...cur, ...patch };
+  db.prepare(
+    "UPDATE slot_progress SET status = ?, dont_know_count = ?, confused_count = ? WHERE cat_id = ? AND concept_id = ? AND slot_id = ?",
+  ).run(next.status, next.dontKnowCount, next.confusedCount, catId, conceptId, slotId);
+}
+
+/** Active notes of one step, oldest first. */
+export function listActiveStepEntries(db: Db, catId: string, conceptId: string): NotebookEntryWithSource[] {
+  return (
+    db.prepare(`${ENTRY_SELECT} WHERE e.cat_id = ? AND e.concept_id = ? AND e.active = 1 ORDER BY e.seq`).all(catId, conceptId) as EntryRow[]
+  ).map(toEntry);
+}
+
+/** Active notes filed under any of these slots, most recent first: the only notes a question may be answered from. */
+export function listActiveSlotEntries(db: Db, catId: string, slotIds: string[], limit = 6): NotebookEntryWithSource[] {
+  if (slotIds.length === 0) return [];
+  const marks = slotIds.map(() => "?").join(", ");
+  return (
+    db
+      .prepare(`${ENTRY_SELECT} WHERE e.cat_id = ? AND e.active = 1 AND e.slot_id IN (${marks}) ORDER BY e.seq DESC LIMIT ?`)
+      .all(catId, ...slotIds, limit) as EntryRow[]
+  ).map(toEntry);
 }
