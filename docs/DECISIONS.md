@@ -96,3 +96,6 @@ One line per decision. Newest last.
 - TASK7 part 3: an exam counts as passed (checks.passed) with any grade better than 5; the grade itself is stored in checks.grade. The old POST /api/cats/:id/exam is removed; the exam runs at /api/cats/:id/topics/:topicId/exam.
 - TASK9 part 5: the diploma replaces the earlier share card (/share and shareView are gone); the exam paper's primary button is DIPLOM and POZRI CHYBY is always shown for an exam.
 - TASK10 part 2: seeded students who stopped stop in the middle of a step (some slots taught, no check); the late wrong-revisit rate is (1 - skill) * 0.35 so the exam scores still peak at 6 of 8.
+- TASK7 part 4: new messages, notes, checks, passes and cats are stamped with the app clock (clock.ts), so a note taught after "+7 dní" is fresh; the clock offset is global, not per cat.
+- TASK7 part 4: forgotten slots reopen when the step view is built (the teach page and its GET route both use getStepView); the old notes stay active but are ignored by the gate until a new note makes the slot fresh.
+- TASK10 part 4: no extra seed data for forgetting: the students who stopped studying 4 to 9 days ago already have notes 7+ days old, which gives 6 students in Zabúdajú.

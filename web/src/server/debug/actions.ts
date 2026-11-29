@@ -10,6 +10,7 @@ import * as repo from "../db/repo";
 import { loadSlots, startTopic } from "../dialogueState";
 import { formatCatName } from "../game/names";
 import { tidyNote } from "../game/notes";
+import { nowIso } from "../clock";
 import { debugAnswer, type AnswerVariant } from "./answers";
 
 export type FillMode = "none" | "correct" | "wrong";
@@ -91,9 +92,9 @@ function fillStep(db: Db, cat: repo.Cat, conceptId: string, variant: AnswerVaria
 function setStatus(db: Db, catId: string, conceptId: string, status: repo.StepStatus): void {
   db.prepare(
     `UPDATE step_progress SET status = ?,
-       passed_at = CASE WHEN ? = 'passed' THEN COALESCE(passed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ELSE NULL END
+       passed_at = CASE WHEN ? = 'passed' THEN COALESCE(passed_at, ?) ELSE NULL END
      WHERE cat_id = ? AND concept_id = ?`,
-  ).run(status, status, catId, conceptId);
+  ).run(status, status, nowIso(db), catId, conceptId);
 }
 
 /**

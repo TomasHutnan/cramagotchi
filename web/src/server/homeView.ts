@@ -10,6 +10,7 @@ import type { Db } from "./db";
 import type * as repo from "./db/repo";
 import { getLatestExam, type ExamSummary } from "./db/viewQueries";
 import { getPathView, type PathStep } from "./path";
+import { now } from "./clock";
 import { gradeWord } from "./game/grade";
 import { currentTopicId, topicProgress as topicProgressView } from "./progressView";
 
@@ -34,6 +35,16 @@ export interface NavView {
   /** The best exam grade of the topic so far (exam hall). */
   bestGrade: { value: number; word: string } | null;
   homeLine: string;
+  /** The cat forgets (TASK7 part 4): sad on Home, the button goes straight to the step. */
+  mood: "ok" | "fading" | "forgetting";
+  remindHref: string | null;
+}
+
+/** The Home line when the cat forgets: a line from homeFading or homeForgetting, {ask} filled in. */
+export function moodLine(lines: Pick<ScreenLines, "homeFading" | "homeForgetting">, mood: "fading" | "forgetting", ask: string | null, pick = 0): string | null {
+  const pool = mood === "forgetting" ? lines.homeForgetting : lines.homeFading;
+  if (pool.length === 0) return null;
+  return fill(pool[pick % pool.length], { ask: ask ?? "" });
 }
 
 export type CardRow =
@@ -103,6 +114,12 @@ export function getNavView(db: Db, cat: repo.Cat, topicId?: string): NavView {
       const best = topicProgressView(db, cat.id, topic.id)?.exam.bestGrade ?? null;
       return best ? { value: best, word: gradeWord(best) } : null;
     })(),
-    homeLine: homeLine(getScreenLines().home, { topic: path.topicTitle, passed, total: steps.length, exam }),
+    ...(() => {
+      const p = topicProgressView(db, cat.id, topic.id);
+      const base = homeLine(getScreenLines().home, { topic: path.topicTitle, passed, total: steps.length, exam });
+      if (!p || p.mood === "ok") return { homeLine: base, mood: "ok" as const, remindHref: null };
+      const line = moodLine(getScreenLines(), p.mood, p.moodAsk, now(db).getDate());
+      return { homeLine: line ?? base, mood: p.mood, remindHref: p.moodConceptId ? `/step/${p.moodConceptId}` : null };
+    })(),
   };
 }

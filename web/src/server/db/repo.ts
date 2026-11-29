@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "./index";
 import { DEMO_TOPIC_ID, topicOfConcept } from "../content/topics";
+import { nowIso } from "../clock";
 import { blobToVector, vectorToBlob } from "./vectors";
 
 /** `passed`: the latest check of the step is all correct. `done`: checked, but the latest check has errors. */
@@ -62,8 +63,8 @@ export function createCat(db: Db, name: string, stepIds: string[], level: CatLev
   const insertProgress = db.prepare("INSERT INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, ?)");
   db.transaction(() => {
     const inClass = db.prepare("SELECT 1 FROM classes WHERE id = ?").get(DEMO_CLASS_ID) !== undefined;
-    db.prepare("INSERT INTO cats (id, name, level, class_id, student_label) VALUES (?, ?, ?, ?, ?)").run(
-      id, name, level, inClass ? DEMO_CLASS_ID : null, inClass ? LIVE_STUDENT_LABEL : null,
+    db.prepare("INSERT INTO cats (id, name, level, class_id, student_label, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(
+      id, name, level, inClass ? DEMO_CLASS_ID : null, inClass ? LIVE_STUDENT_LABEL : null, nowIso(db),
     );
     stepIds.forEach((conceptId, i) => insertProgress.run(id, conceptId, i === 0 ? "current" : "locked"));
   })();
@@ -127,8 +128,8 @@ export interface MessageMeta {
 export function insertMessage(db: Db, catId: string, conceptId: string, role: MessageRole, text: string, meta: MessageMeta = {}): Message {
   const id = randomUUID();
   db.prepare(
-    "INSERT INTO messages (id, cat_id, concept_id, role, text, slot_id, kind, seq) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM messages))",
-  ).run(id, catId, conceptId, role, text, meta.slotId ?? null, meta.kind ?? null);
+    "INSERT INTO messages (id, cat_id, concept_id, role, text, slot_id, kind, created_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM messages))",
+  ).run(id, catId, conceptId, role, text, meta.slotId ?? null, meta.kind ?? null, nowIso(db));
   return getMessage(db, id)!;
 }
 
@@ -161,12 +162,13 @@ export interface NewEntry {
 
 export function insertEntries(db: Db, catId: string, conceptId: string, sourceMessageId: string, entries: NewEntry[]): NotebookEntry[] {
   const stmt = db.prepare(
-    "INSERT INTO notebook_entries (id, cat_id, concept_id, slot_id, text, source_message_id, embedding, seq) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM notebook_entries))",
+    "INSERT INTO notebook_entries (id, cat_id, concept_id, slot_id, text, source_message_id, embedding, created_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM notebook_entries))",
   );
+  const at = nowIso(db);
   const ids = db.transaction(() =>
     entries.map((e) => {
       const id = randomUUID();
-      stmt.run(id, catId, conceptId, e.slotId ?? null, e.text, sourceMessageId, e.embedding ? vectorToBlob(e.embedding) : null);
+      stmt.run(id, catId, conceptId, e.slotId ?? null, e.text, sourceMessageId, e.embedding ? vectorToBlob(e.embedding) : null, at);
       return id;
     }),
   )();
@@ -250,8 +252,8 @@ export function finishStep(db: Db, catId: string, conceptId: string, passed: boo
   db.transaction(() => {
     if (passed) {
       db.prepare(
-        "UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE cat_id = ? AND concept_id = ?",
-      ).run(catId, conceptId);
+        "UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, ?) WHERE cat_id = ? AND concept_id = ?",
+      ).run(nowIso(db), catId, conceptId);
     } else {
       db.prepare("UPDATE step_progress SET status = 'done' WHERE cat_id = ? AND concept_id = ?").run(catId, conceptId);
     }
@@ -312,8 +314,8 @@ export function insertCheck(
     "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   db.transaction(() => {
-    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
-      id, c.catId, c.kind, c.conceptId, topicId, c.grade ?? null, c.score, c.total, c.passed ? 1 : 0,
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, score, total, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+      id, c.catId, c.kind, c.conceptId, topicId, c.grade ?? null, c.score, c.total, c.passed ? 1 : 0, nowIso(db),
     );
     c.answers.forEach((a, i) =>
       ins.run(id, i, a.questionId, a.choice, a.unknown ? 1 : 0, a.correct ? 1 : 0, a.misconceptionId, JSON.stringify(a.citedEntryIds), a.line),

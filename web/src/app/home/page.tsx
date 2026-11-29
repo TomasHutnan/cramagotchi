@@ -23,7 +23,13 @@ export default async function HomePage() {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <Header catName={view.catName} progress={view.progress} right={<HeaderActions streak={view.streak} />} />
-      <HomeScreen homeLine={view.homeLine} petLines={getScreenLines().pet} assignment={assignmentLine(cat.id)} />
+      <HomeScreen
+        homeLine={view.homeLine}
+        petLines={getScreenLines().pet}
+        assignment={assignmentLine(cat.id)}
+        mood={view.mood}
+        remindHref={view.remindHref}
+      />
     </main>
   );
 }

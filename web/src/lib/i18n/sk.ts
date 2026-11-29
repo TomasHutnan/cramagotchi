@@ -48,6 +48,8 @@ export const sk = {
   examHallInfo: (n: number, name: string) => `${n} otázok · ${name} odpovedá len z toho, čo si pamätá. Pomôcť jej už nemôžeš.`,
   examBest: (value: number, word: string) => `Najlepšie zatiaľ: ${value} · ${word}`,
   examRetry: "Skúsiť znova",
+  helpRemember: "Pomôž jej spomenúť si",
+  forgottenLabel: "zabudnuté",
   gradeLabel: (value: number, word: string) => `${value} · ${word}`,
   examDoneLine: "Skúšku mám za sebou.",
   diploma: "Diplom",

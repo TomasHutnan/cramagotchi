@@ -27,19 +27,27 @@ export const CatLinesSchema = z.object({
   // Screen lines for Home (TASK6): optional, so the dialogue code never depends on them.
   pet: Pool.optional(),
   home: z.object({ new: LocalizedText, inProgress: LocalizedText, ready: LocalizedText, done: LocalizedText }).optional(),
+  // Home when the cat forgets (TASK7 part 4); homeForgetting has {ask}.
+  homeFading: Pool.optional(),
+  homeForgetting: Pool.optional(),
 });
 export type CatLinesRaw = z.infer<typeof CatLinesSchema>;
 
 /** The same pools as plain Slovak strings (falling back to English), ready for the dialogue code. */
-export type PoolName = Exclude<keyof CatLinesRaw, "probe" | "pet" | "home">;
+export type PoolName = Exclude<keyof CatLinesRaw, "probe" | "pet" | "home" | "homeFading" | "homeForgetting">;
 export interface CatLines {
   pools: Record<PoolName, string[]>;
   probes: Record<Probe, string[]>;
 }
 
+/** Pools for screens, not for the dialogue. */
+const SCREEN_ONLY = ["pet", "home", "homeFading", "homeForgetting"] as const;
+const SCREEN_KEYS = new Set<string>(SCREEN_ONLY);
+
 export function parseCatLines(raw: unknown): CatLines {
   const parsed = CatLinesSchema.parse(raw);
-  const { probe, pet: _pet, home: _home, ...rest } = parsed;
+  const { probe, ...all } = parsed;
+  const rest = Object.fromEntries(Object.entries(all).filter(([k]) => !SCREEN_KEYS.has(k))) as Omit<typeof all, (typeof SCREEN_ONLY)[number]>;
   const pools = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.map(localize)])) as Record<PoolName, string[]>;
   const probes = Object.fromEntries(PROBES.map((p) => [p, probe[p].map(localize)])) as Record<Probe, string[]>;
   return { pools, probes };
@@ -60,6 +68,8 @@ export function getCatLines(): CatLines {
 export interface ScreenLines {
   pet: string[];
   home: { new: string; inProgress: string; ready: string; done: string };
+  homeFading: string[];
+  homeForgetting: string[];
 }
 
 export function parseScreenLines(raw: unknown): ScreenLines {
@@ -67,6 +77,8 @@ export function parseScreenLines(raw: unknown): ScreenLines {
   const home = parsed.home;
   return {
     pet: (parsed.pet ?? [{ en: "Hm?" }]).map(localize),
+    homeFading: (parsed.homeFading ?? []).map(localize),
+    homeForgetting: (parsed.homeForgetting ?? []).map(localize),
     home: {
       new: home ? localize(home.new) : "",
       inProgress: home ? localize(home.inProgress) : "",

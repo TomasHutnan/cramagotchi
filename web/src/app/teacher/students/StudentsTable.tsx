@@ -13,6 +13,8 @@ export interface StudentRow {
   done: number;
   /** The best exam grade. */
   grade: number | null;
+  /** Forgotten slots (newest note 7+ days old, no finished exam). */
+  forgotten: number;
   totalSteps: number;
   exam: number | null;
   examTotal: number;
@@ -24,7 +26,7 @@ export interface StudentRow {
   risk: string | null;
 }
 
-type Key = "display" | "passed" | "done" | "exam" | "grade" | "open" | "self" | "lastActivity" | "streak" | "risk";
+type Key = "display" | "passed" | "done" | "exam" | "grade" | "forgotten" | "open" | "self" | "lastActivity" | "streak" | "risk";
 
 const COLUMNS: { key: Key; label: string; numeric?: boolean }[] = [
   { key: "display", label: "Žiak" },
@@ -34,6 +36,7 @@ const COLUMNS: { key: Key; label: string; numeric?: boolean }[] = [
   { key: "grade", label: "Známka", numeric: true },
   { key: "open", label: "Otvorené chyby", numeric: true },
   { key: "self", label: "Opravil sám", numeric: true },
+  { key: "forgotten", label: "Zabúda", numeric: true },
   { key: "lastActivity", label: "Posledná aktivita" },
   { key: "streak", label: "Séria", numeric: true },
   { key: "risk", label: "Potrebuje pomoc" },
@@ -90,6 +93,7 @@ export function StudentsTable({ rows }: { rows: StudentRow[] }) {
             <td className={`tnum font-black ${r.grade === 5 ? "text-wrong" : ""}`}>{r.grade ?? "–"}</td>
             <td className={`tnum ${r.open > 0 ? "font-extrabold text-wrong" : "text-text-muted"}`}>{r.open}</td>
             <td className="tnum">{r.self}</td>
+            <td className={`tnum whitespace-nowrap ${r.forgotten > 0 ? "font-extrabold text-name" : "text-text-muted"}`}>{r.forgotten > 0 ? `zzz ${r.forgotten}` : "–"}</td>
             <td className="whitespace-nowrap">{r.lastActivityLabel}</td>
             <td className="tnum">{r.streak > 0 ? `🔥 ${r.streak}` : "0"}</td>
             <td>{r.risk && <span className="rounded-full bg-wrong-bg px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-wrong">{r.risk}</span>}</td>

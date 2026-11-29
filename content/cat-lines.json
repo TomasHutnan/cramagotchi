@@ -221,5 +221,25 @@
       "sk": "Skúšku mám za sebou: {score} z {total}.",
       "en": "Exam done: {score} of {total}."
     }
-  }
+  },
+  "homeFading": [
+    {
+      "sk": "Niečo mi začína unikať. Zopakujeme si to?",
+      "en": "Something is starting to slip away. Shall we go over it?"
+    },
+    {
+      "sk": "Hm. Už si to nepamätám tak dobre.",
+      "en": "Hm. I don't remember it that well anymore."
+    }
+  ],
+  "homeForgetting": [
+    {
+      "sk": "Zabúdam… {ask}",
+      "en": "I'm forgetting… {ask}"
+    },
+    {
+      "sk": "Pomôž mi. Už neviem: {ask}",
+      "en": "Help me. I don't know anymore: {ask}"
+    }
+  ]
 }

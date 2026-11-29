@@ -18,6 +18,8 @@ export const teacherSk = {
   kpiExamMean: "Priemer skúšky",
   kpiMedian: (m: string) => `medián ${m}`,
   kpiGradeMean: (m: string) => `priemerná známka ${m}`,
+  kpiForgetting: "Zabúdajú",
+  kpiForgettingDetail: "mačka zabudla poznámky (7+ dní)",
   gradesTitle: "Známky",
   gradesHint: "najlepšia známka každého žiaka",
   heatLegendDone: "s chybou (neopravený)",

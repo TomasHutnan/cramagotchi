@@ -7,6 +7,7 @@ import { getSwitches } from "./debug/switches";
 import { loadSlots, stepLevel } from "./dialogueState";
 import { isReady, openingLine } from "./game/dialogue";
 import { seedKey } from "./game/lines";
+import { reopenForgottenSlots } from "./freshness";
 
 export type ChatItem =
   | { kind: "student"; id: string; text: string }
@@ -70,6 +71,8 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
   const cat = repo.getCat(db, catId);
   const progress = repo.getStepProgress(db, catId, conceptId);
   if (!step || !cat || !progress) return undefined;
+  // Loading the teach screen reopens forgotten slots, so the cat asks them again (TASK7 part 4).
+  reopenForgottenSlots(db, catId, conceptId);
   const slots = loadSlots(db, cat, step);
   const entries = repo.listEntries(db, catId).filter((e) => e.conceptId === conceptId);
   const messages = repo.listStepMessages(db, catId, conceptId);

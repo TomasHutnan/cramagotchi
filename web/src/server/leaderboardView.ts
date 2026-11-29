@@ -1,6 +1,7 @@
 /** The student's class leaderboard (TASK8 part 5). SQL plus the pure ranking; no exam scores, no student labels. */
 import type { Db } from "./db";
 import { rankBoard, type Board } from "./game/leaderboard";
+import { now as clockNow } from "./clock";
 import { catStreak } from "./path";
 
 export type BoardTab = "week" | "streak";
@@ -13,7 +14,7 @@ export interface LeaderboardView {
 
 const WEEK_MS = 7 * 86_400_000;
 
-export function getLeaderboardView(db: Db, catId: string, tab: BoardTab, now = new Date()): LeaderboardView {
+export function getLeaderboardView(db: Db, catId: string, tab: BoardTab, now = clockNow(db)): LeaderboardView {
   const me = db.prepare("SELECT k.class_id AS classId, c.name AS className FROM cats k LEFT JOIN classes c ON c.id = k.class_id WHERE k.id = ?").get(catId) as
     | { classId: string | null; className: string | null }
     | undefined;

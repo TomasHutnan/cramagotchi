@@ -7,6 +7,8 @@ import { getDemoTopic, getSteps, localize, type Question, type StepConcept, type
 import type { Db } from "../db";
 import { DEMO_CLASS_ID } from "../db/repo";
 import { bestGrade, gradeFor, type GradeValue } from "../game/grade";
+import { now as clockNow } from "../clock";
+import { slotFreshness } from "../freshness";
 import { catStreak } from "../path";
 import {
   activity, atRisk, coverage, forTomorrow, gradeDistribution, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
@@ -40,6 +42,8 @@ export interface StudentSummary {
   /** The best grade over all exam attempts. */
   bestGrade: number | null;
   examAttempts: number;
+  /** Slots of the topic the cat has forgotten (none after a finished exam). */
+  forgottenSlots: number;
   openMisconceptions: number;
   selfCorrections: number;
   lastActivity: string | null;
@@ -102,7 +106,7 @@ interface CatRow {
   seeded: number;
 }
 
-export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): ClassData | undefined {
+export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = clockNow(db)): ClassData | undefined {
   const info = getClassInfo(db, classId);
   if (!info) return undefined;
   const topic = getDemoTopic();
@@ -220,6 +224,7 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = new Date()): Cl
       exam,
       bestGrade: bestGrade(examGrades.get(c.id) ?? []),
       examAttempts: examGrades.get(c.id)?.length ?? 0,
+      forgottenSlots: [...slotFreshness(db, c.id, topic, now.getTime()).values()].filter((f) => f === "forgotten").length,
       openMisconceptions: open,
       selfCorrections: self.perStudent[c.id]?.corrected ?? 0,
       lastActivity: lastActivity.get(c.id) ?? null,

@@ -8,7 +8,19 @@ import { Stage } from "@/components/ui/Stage";
 import { t } from "@/lib/i18n";
 
 /** Home: the cat on the stage with a status bubble; a tap pets it (a `pet` line for 2 s, lines in turn). */
-export function HomeScreen({ homeLine, petLines, assignment }: { homeLine: string; petLines: string[]; assignment?: string | null }) {
+export function HomeScreen({
+  homeLine,
+  petLines,
+  assignment,
+  mood = "ok",
+  remindHref = null,
+}: {
+  homeLine: string;
+  petLines: string[];
+  assignment?: string | null;
+  mood?: "ok" | "fading" | "forgetting";
+  remindHref?: string | null;
+}) {
   const s = t();
   const [pet, setPet] = useState<{ line: string; n: number } | null>(null);
   const next = useRef(0);
@@ -39,7 +51,7 @@ export function HomeScreen({ homeLine, petLines, assignment }: { homeLine: strin
           <span aria-hidden className="absolute -bottom-[9px] left-1/2 size-4 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-outline bg-white" />
         </p>
         <button type="button" onClick={onPet} aria-label="Pohladkať mačku" className="cursor-pointer" data-testid="home-cat">
-          <Cat expression={pet ? "gotit" : "idle"} size={300} preload motionKey={pet?.n} />
+          <Cat expression={pet ? "gotit" : mood === "ok" ? "idle" : "sad"} size={300} preload motionKey={pet?.n} />
         </button>
       </Stage>
       <div className="shrink-0 bg-band px-6 pt-6 pb-9">
@@ -48,9 +60,15 @@ export function HomeScreen({ homeLine, petLines, assignment }: { homeLine: strin
             {assignment}
           </p>
         )}
-        <Button href="/subjects" block icon={<CapIcon className="size-8" />}>
-          {s.startTeaching}
-        </Button>
+        {mood !== "ok" && remindHref ? (
+          <Button href={remindHref} block icon={<CapIcon className="size-8" />} data-testid="remind">
+            {s.helpRemember}
+          </Button>
+        ) : (
+          <Button href="/subjects" block icon={<CapIcon className="size-8" />}>
+            {s.startTeaching}
+          </Button>
+        )}
       </div>
     </>
   );

@@ -2,6 +2,7 @@ import { askFor, levelIn, slotsFor } from "./content/levels";
 import { DEMO_TOPIC_ID, getSteps, getTopic, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
+import { slotFreshness, type Freshness } from "./freshness";
 
 export interface NotebookNote {
   id: string;
@@ -15,6 +16,8 @@ export interface NotebookSlot {
   id: string;
   question: string;
   skipped: boolean;
+  /** Null for a slot without notes. Ink: fresh 100 %, fading 55 %, forgotten 25 %. */
+  freshness: Freshness | null;
   notes: NotebookNote[];
 }
 
@@ -35,6 +38,7 @@ export function getNotebook(db: Db, catId: string, topicId: string = DEMO_TOPIC_
   const level = levelIn(topic, cat?.level ?? "older");
   const progress = new Map(repo.getProgress(db, catId).map((p) => [p.conceptId, p.status]));
   const entries = repo.listEntries(db, catId);
+  const fresh = slotFreshness(db, catId, topic);
   return getSteps(topic).map((step) => {
     const locked = (progress.get(step.id) ?? "locked") === "locked";
     // Read only: rows that do not exist yet count as open.
@@ -50,6 +54,7 @@ export function getNotebook(db: Db, catId: string, topicId: string = DEMO_TOPIC_
             id: slot.id,
             question: localize(askFor(slot, level)),
             skipped: status.get(slot.id) === "skipped",
+            freshness: fresh.get(slot.id) ?? null,
             notes: entries
               .filter((e) => e.conceptId === step.id && e.slotId === slot.id)
               .map((e) => ({ id: e.id, text: e.text, active: e.active, sourceText: e.sourceText })),

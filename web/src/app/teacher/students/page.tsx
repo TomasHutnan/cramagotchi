@@ -6,15 +6,16 @@ import { StudentsTable, type StudentRow } from "./StudentsTable";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ score?: string; risk?: string }> }) {
+export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ score?: string; risk?: string; forgetting?: string }> }) {
   const q = await searchParams;
   const data = loadClass(getDb());
   if (!data) return null;
   const score = q.score !== undefined && /^\d+$/.test(q.score) ? Number(q.score) : null;
   const risk = q.risk === "1";
+  const forgetting = q.forgetting === "1";
 
   const rows: StudentRow[] = data.students
-    .filter((s) => (score === null || s.exam?.score === score) && (!risk || s.risk !== null))
+    .filter((s) => (score === null || s.exam?.score === score) && (!risk || s.risk !== null) && (!forgetting || s.forgottenSlots > 0))
     .map((s) => ({
       catId: s.catId,
       display: s.display,
@@ -22,6 +23,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       passed: s.passed,
       done: s.doneSteps,
       grade: s.bestGrade,
+      forgotten: s.forgottenSlots,
       totalSteps: s.totalSteps,
       exam: s.exam?.score ?? null,
       examTotal: data.examTotal,
@@ -33,7 +35,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       risk: s.riskLabel,
     }));
 
-  const filter = score !== null ? `skúška ${score} z ${data.examTotal}` : risk ? "potrebujú pomoc" : null;
+  const filter = score !== null ? `skúška ${score} z ${data.examTotal}` : risk ? "potrebujú pomoc" : forgetting ? "zabúdajú" : null;
   return (
     <div className="flex max-w-[1180px] flex-col gap-5">
       <PageTitle sub={`${rows.length} z ${data.students.length} žiakov`}>Žiaci</PageTitle>

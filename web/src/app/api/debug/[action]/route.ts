@@ -1,12 +1,13 @@
 /**
  * Debug menu API (TASK4). Every route here answers 404 unless DEBUG_TOOLS=1.
  * GET  /api/debug/state | /api/debug/calls
- * POST /api/debug/reset-all | reset-step | new-cat | goto-step | goto-exam | set-level | inject | switches
+ * POST /api/debug/reset-all | reset-step | new-cat | goto-step | goto-exam | set-level | inject | switches | clock
  */
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { lastCalls } from "@/server/ai/callLog";
 import { findStep, LevelSchema } from "@/server/content/topics";
+import { clockOffsetDays, setClockOffsetDays } from "@/server/clock";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
 import { goToExam, goToStep, injectAnswer, newCat, resetEverything, resetStep, setLevel } from "@/server/debug/actions";
@@ -26,6 +27,7 @@ const Bodies = {
   "goto-step": z.object({ n: z.number().int().min(1), fill: Fill, topicId: z.string().optional() }),
   "goto-exam": z.object({ fill: Fill, topicId: z.string().optional() }),
   "set-level": z.object({ level: LevelSchema }),
+  clock: z.object({ addDays: z.number().int().min(1).max(60).optional(), reset: z.boolean().optional() }),
   inject: z.object({ slotId: z.string().min(1), variant: z.enum(["correct", "wrong"]) }),
   switches: z.object({
     allowPaste: z.boolean().optional(),
@@ -66,6 +68,13 @@ export async function POST(req: Request, ctx: Ctx) {
       const created = newCat(db, p.data.name, p.data.level);
       jar.set(CAT_COOKIE, created.id, { path: "/", maxAge: CAT_COOKIE_MAX_AGE, sameSite: "lax" });
       return done(`Done: ${created.name} (${created.level}), step 1 is current`, { href: "/path" });
+    }
+    case "clock": {
+      const p = Bodies.clock.safeParse(body);
+      if (!p.success) return fail("bad clock");
+      const days = p.data.reset ? 0 : clockOffsetDays(db) + (p.data.addDays ?? 0);
+      setClockOffsetDays(db, days);
+      return done(`Done: clock offset ${days} day(s)`, { offsetDays: days });
     }
     case "switches": {
       const p = Bodies.switches.safeParse(body);

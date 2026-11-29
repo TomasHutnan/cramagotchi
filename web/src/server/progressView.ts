@@ -8,11 +8,13 @@ import { getSubjects } from "./content/subjects";
 import { getSteps, getTopic, getVisibleTopics, localize, type Topic } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
+import { slotFreshness } from "./freshness";
+import { worstFreshness, type Freshness } from "./game/freshness";
 import { bestGrade, gradeFor, type GradeValue } from "./game/grade";
 
 export type TopicStatus = "locked" | "open" | "examDone";
 export type StepViewStatus = "locked" | "current" | "passed" | "done";
-export type Freshness = "fresh" | "fading" | "forgotten";
+export type { Freshness } from "./game/freshness";
 export type Mood = "ok" | "fading" | "forgetting";
 
 export interface StepProgressView {
@@ -95,6 +97,8 @@ export function topicProgress(db: Db, catId: string, topicId: string): TopicProg
   const progress = new Map(repo.getProgress(db, catId).map((p) => [p.conceptId, p]));
   const checks = repo.listChecks(db, catId, { topicId });
   const stepChecks = checks.filter((c) => c.kind === "step");
+  const fresh = slotFreshness(db, catId, topic);
+  const stepSlots = (s: ReturnType<typeof getSteps>[number]) => s.slots.filter((x) => fresh.has(x.id));
 
   const steps: StepProgressView[] = getSteps(topic).map((s) => {
     const mine = stepChecks.filter((c) => c.conceptId === s.id);
@@ -104,7 +108,7 @@ export function topicProgress(db: Db, catId: string, topicId: string): TopicProg
       name: localize(s.name),
       goal: localize(s.goalByLevel?.[level] ?? s.goal),
       status: (progress.get(s.id)?.status ?? "locked") as StepViewStatus,
-      freshness: "fresh",
+      freshness: worstFreshness(stepSlots(s).map((x) => fresh.get(x.id)!)),
       failedChecks: mine.filter((c) => !c.passed).length,
       latestCheckId: mine.at(-1)?.id ?? null,
     };
@@ -115,7 +119,11 @@ export function topicProgress(db: Db, catId: string, topicId: string): TopicProg
   const best = bestGrade(graded.map((g) => g.grade));
   const finished = steps.filter((s) => s.status === "passed" || s.status === "done").length;
   const stalest = steps.find((s) => s.freshness === "forgotten") ?? steps.find((s) => s.freshness === "fading");
-  const stalestSlot = stalest ? getSteps(topic).find((s) => s.id === stalest.conceptId)?.slots[0] : undefined;
+  const stalestSlot = (() => {
+    if (!stalest) return undefined;
+    const slots = stepSlots(getSteps(topic).find((s) => s.id === stalest.conceptId)!);
+    return slots.find((x) => fresh.get(x.id) === stalest.freshness) ?? slots[0];
+  })();
 
   return {
     topicId,

@@ -16,13 +16,14 @@ export default function OverviewPage() {
   const { students, histogram: h, examTotal, steps, topic } = data;
   const live = students.filter((x) => x.live).length;
   const atRisk = students.filter((x) => x.risk).length;
+  const forgetting = students.filter((x) => x.forgottenSlots > 0).length;
   const passedSteps = students.reduce((a, x) => a + x.passed, 0);
   const qIndex = questionIndex(topic);
   const maxActivity = Math.max(1, ...data.activity.map((d) => d.count));
 
   return (
     <div className="flex max-w-[1180px] flex-col gap-5">
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-6 gap-4">
         <Kpi label={s.kpiStudents} value={String(students.length)} detail={s.kpiLive(live)} />
         <Kpi
           label={s.kpiExamMean}
@@ -39,6 +40,9 @@ export default function OverviewPage() {
           value={String(data.selfCorrections.corrected)}
           detail={s.kpiSelfDetail(pct(data.selfCorrections.share))}
         />
+        <Link href="/teacher/students?forgetting=1" className="block" data-testid="kpi-forgetting">
+          <Kpi label={s.kpiForgetting} value={String(forgetting)} detail={s.kpiForgettingDetail} />
+        </Link>
         <Link href="/teacher/students?risk=1" className="block">
           <Kpi label={s.kpiRisk} value={String(atRisk)} detail={`${s.kpiRiskLink} →`} danger={atRisk > 0} />
         </Link>

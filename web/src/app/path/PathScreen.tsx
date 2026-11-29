@@ -85,6 +85,15 @@ export function PathScreen({ topicId, steps, examUnlocked }: { topicId: string; 
                 style={{ transform: `translateX(${offset}px)` }}
               >
                 <span className={`relative block ${shaking === step.conceptId ? "shake" : ""}`}>
+                {step.freshness === "forgotten" && (
+                  <span
+                    className="absolute -top-3 -right-4 z-20 rounded-full border-2 border-outline bg-white px-1.5 text-sm leading-tight font-black text-outline italic"
+                    data-testid="zzz"
+                    aria-label={s.forgottenLabel}
+                  >
+                    zzz
+                  </span>
+                )}
                 {step.status === "current" && (
                   <span className="pointer-events-none absolute bottom-[26px] left-1/2 z-10 -translate-x-1/2">
                     <Cat variant="path" size={110} />

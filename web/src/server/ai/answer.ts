@@ -10,6 +10,7 @@ import { findSlot, localize, topicOfConcept, OPTION_IDS, type Level, type Option
 import type { Db } from "../db";
 import * as repo from "../db/repo";
 import { cosineSimilarity, llm, mockEmbedding } from "./client";
+import { forgottenSlotIds } from "../freshness";
 import { ANSWER_SYSTEM, buildAnswerUser } from "./prompts";
 
 /** Most recent notes first, at most 6 (docs/DIALOGUE.md, "Answering with slots"). */
@@ -47,10 +48,15 @@ export function questionSlotIds(q: Question, level: Level): string[] {
   });
 }
 
-/** The slot gate: active notes filed under the question's slots, most recent first, at most 6. No embeddings. */
+/**
+ * The slot gate: active notes filed under the question's slots, most recent first, at most 6. No embeddings.
+ * A forgotten slot (newest note 7 or more days old, no finished exam) counts as empty (TASK7 part 4).
+ */
 export function slotNotes(db: Db, catId: string, q: Question, level: Level): RetrievedNote[] {
+  const topic = topicOfConcept(q.concept);
+  const forgotten = topic ? forgottenSlotIds(db, catId, topic) : new Set<string>();
   return repo
-    .listActiveSlotEntries(db, catId, questionSlotIds(q, level), MAX_SLOT_NOTES)
+    .listActiveSlotEntries(db, catId, questionSlotIds(q, level).filter((id) => !forgotten.has(id)), MAX_SLOT_NOTES)
     .map((e, i) => ({ alias: `n${i + 1}`, entryId: e.id, text: e.text }));
 }
 

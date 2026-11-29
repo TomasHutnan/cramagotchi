@@ -71,12 +71,19 @@ export function NotebookScreen({ catName, pages, initialPage }: { catName: strin
               <p className="hand py-4 text-center text-5xl text-stone-400">{s.lockedPage}</p>
             ) : (
               page.slots.map((slot) => (
-                <div key={slot.id} className="mt-3" data-testid="notebook-slot" data-slot={slot.id}>
-                  <h3 className="text-lg leading-snug font-extrabold text-text">{slot.question}</h3>
+                <div key={slot.id} className="mt-3" data-testid="notebook-slot" data-slot={slot.id} data-freshness={slot.freshness ?? undefined}>
+                  <h3 className="text-lg leading-snug font-extrabold text-text">
+                    {slot.question}
+                    {slot.freshness === "forgotten" && (
+                      <span className="ml-2 rounded-full bg-locked-circle px-2 py-0.5 align-middle text-xs font-extrabold text-text-muted" data-testid="forgotten">
+                        {s.forgottenLabel}
+                      </span>
+                    )}
+                  </h3>
                   {slot.notes.length === 0 ? (
                     <p className="hand text-[24px] text-stone-400">{slot.skipped ? s.skippedSlot : "…"}</p>
                   ) : (
-                    <ul>
+                    <ul style={{ opacity: slot.freshness === "forgotten" ? 0.25 : slot.freshness === "fading" ? 0.55 : 1 }}>
                       {slot.notes.map((note) => (
                         <li key={note.id}>
                           <button

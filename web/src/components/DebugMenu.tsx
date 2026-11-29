@@ -217,6 +217,16 @@ export function DebugMenu() {
             Reset this step
           </Btn>
         </div>
+        <div className="flex flex-wrap items-center gap-2" data-testid="debug-clock">
+          {([1, 3, 7] as const).map((d) => (
+            <Btn key={d} disabled={busy} onClick={() => void run(`clock +${d}`, () => api("/api/debug/clock", { addDays: d }))}>
+              {d === 1 ? "Čas +1 deň" : d === 3 ? "+3 dni" : "+7 dní"}
+            </Btn>
+          ))}
+          <Btn disabled={busy} onClick={() => void run("clock reset", () => api("/api/debug/clock", { reset: true }))}>
+            Čas: reset
+          </Btn>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={name}

@@ -3,6 +3,7 @@ import { askFor, slotsFor } from "../content/levels";
 import { localize, type Level } from "../content/topics";
 import type { Db } from "../db";
 import { DEMO_CLASS_ID } from "../db/repo";
+import { now as clockNow } from "../clock";
 import { gradeFor } from "../game/grade";
 import type { AnswerRow, CellState, NoteRow } from "../game/stats";
 import { loadClass, localDay, misconceptionText, type ClassData, type StudentSummary } from "./classData";
@@ -37,7 +38,7 @@ export interface StudentDetail {
   data: ClassData;
 }
 
-export function loadStudent(db: Db, catId: string, now = new Date()): StudentDetail | undefined {
+export function loadStudent(db: Db, catId: string, now = clockNow(db)): StudentDetail | undefined {
   const data = loadClass(db, DEMO_CLASS_ID, now);
   const summary = data?.students.find((s) => s.catId === catId);
   if (!data || !summary) return undefined;

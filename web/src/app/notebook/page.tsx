@@ -6,8 +6,10 @@ import { NotebookScreen } from "./NotebookScreen";
 
 export const dynamic = "force-dynamic";
 
-export default async function NotebookPage() {
+/** `?step=c1` opens that step's page. */
+export default async function NotebookPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
   const cat = await getCurrentCat();
   if (!cat) redirect("/");
-  return <NotebookScreen catName={cat.name} pages={getNotebook(getDb(), cat.id)} />;
+  const { step } = await searchParams;
+  return <NotebookScreen catName={cat.name} pages={getNotebook(getDb(), cat.id)} initialPage={step} />;
 }
