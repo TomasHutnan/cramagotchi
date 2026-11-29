@@ -1,6 +1,6 @@
 /**
- * Deterministic line selection (pure). The same cat, step and message count always pick the same line,
- * so a stage demo replays identically with LLM_CACHE=replay.
+ * Deterministic line selection (pure). The same cat name, step and message count always pick the same line,
+ * so a stage demo replays identically with LLM_CACHE=replay, even with a new cat of the same name.
  */
 
 /** FNV-1a, 32 bit. Small, stable across runs and platforms. */
@@ -14,16 +14,22 @@ export function hashString(s: string): number {
 }
 
 export interface LineSeed {
-  catId: string;
+  /** `seedKey(cat.name)`, not the cat id: a new cat with the same name says the same lines (TASK5 part 3). */
+  catKey: string;
   conceptId: string;
   /** Messages already in this step (student and cat). */
   messageCount: number;
 }
 
-/** `hash(catId + conceptId + messageCount) % pool.length`. `salt` separates two picks in one reply. */
+/** The cat's part of the line seed: its name, trimmed and lower case. */
+export function seedKey(catName: string): string {
+  return catName.trim().toLocaleLowerCase("sk");
+}
+
+/** `hash(catKey + conceptId + messageCount) % pool.length`. `salt` separates two picks in one reply. */
 export function pickLine(pool: readonly string[], seed: LineSeed, salt = ""): string {
   if (pool.length === 0) throw new Error("empty line pool");
-  const i = hashString(`${seed.catId}${seed.conceptId}${seed.messageCount}${salt}`) % pool.length;
+  const i = hashString(`${seed.catKey}${seed.conceptId}${seed.messageCount}${salt}`) % pool.length;
   return pool[i];
 }
 

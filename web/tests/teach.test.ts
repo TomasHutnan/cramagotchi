@@ -183,3 +183,19 @@ describe("step view", () => {
     expect(view.ready).toBe(false);
   });
 });
+
+describe("line seed (TASK5 part 3)", () => {
+  it("a new cat with the same name says the same lines, so the classifier prompt is the same and replay hits", async () => {
+    const spy = vi.spyOn(llm, "chatJson");
+    const other = repo.createCat(db, " mica ", steps.map((s) => s.id)).id;
+    openStep(db, other, "c1");
+    const a = await teach(db, { catId, conceptId: "c1", text: "nevim", pasted: false });
+    const b = await teach(db, { catId: other, conceptId: "c1", text: "nevim", pasted: false });
+    const c = await teach(db, { catId, conceptId: "c1", text: "Rastlina neje hlinu, vyrába si jedlo sama.", pasted: false });
+    const d = await teach(db, { catId: other, conceptId: "c1", text: "Rastlina neje hlinu, vyrába si jedlo sama.", pasted: false });
+    expect(a.ok && b.ok && a.lines).toEqual(b.ok && b.lines);
+    expect(c.ok && c.lines).toEqual(d.ok && d.lines);
+    const users = spy.mock.calls.map((call) => call[0].user);
+    expect(users[2]).toBe(users[3]);
+  });
+});

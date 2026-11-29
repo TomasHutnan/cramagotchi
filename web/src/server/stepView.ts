@@ -6,6 +6,7 @@ import * as repo from "./db/repo";
 import { getSwitches } from "./debug/switches";
 import { loadSlots } from "./dialogueState";
 import { isReady, openingLine } from "./game/dialogue";
+import { seedKey } from "./game/lines";
 
 export type ChatItem =
   | { kind: "student"; id: string; text: string }
@@ -60,7 +61,7 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
   const slots = loadSlots(db, cat, step);
   const entries = repo.listEntries(db, catId).filter((e) => e.conceptId === conceptId);
   const messages = repo.listStepMessages(db, catId, conceptId);
-  const opening = openingLine(slots, getCatLines(), { catId, conceptId, messageCount: messages.length });
+  const opening = openingLine(slots, getCatLines(), { catKey: seedKey(cat.name), conceptId, messageCount: messages.length });
   const chat = buildChat(messages, entries);
   return {
     catId,

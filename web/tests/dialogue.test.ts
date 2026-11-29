@@ -21,7 +21,7 @@ const lines: CatLines = {
   },
   probes: { why: P("WHY"), how: P("HOW"), example: P("EX") },
 };
-const seed = { catId: "cat", conceptId: "c1", messageCount: 1 };
+const seed = { catKey: "cat", conceptId: "c1", messageCount: 1 };
 
 function slots(): DialogueSlot[] {
   return [

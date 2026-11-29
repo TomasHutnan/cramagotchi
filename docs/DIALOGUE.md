@@ -102,7 +102,7 @@ Then the reply: one `ack` line, then the probe line if the current slot is now `
 
 ## Line selection
 
-Lines come from `content/cat-lines.json`. The index is deterministic: `hash(catId + conceptId + messageCount) % pool.length`. That keeps the stage demo repeatable with `LLM_CACHE=replay`. Replace `{ask}` placeholders if any.
+Lines come from `content/cat-lines.json`. The index is deterministic: `hash(catName + conceptId + messageCount) % pool.length` (the name trimmed and lower case, not the cat id, so a new cat with the same name replays the same lines). That keeps the stage demo repeatable with `LLM_CACHE=replay`. Replace `{ask}` placeholders if any.
 
 The reply sent to the client:
 ```

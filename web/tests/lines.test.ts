@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fillLine, hashString, pickLine } from "@/server/game/lines";
 
 const pool = ["a", "b", "c", "d", "e"];
-const seed = { catId: "cat-1", conceptId: "c1", messageCount: 3 };
+const seed = { catKey: "cat-1", conceptId: "c1", messageCount: 3 };
 
 describe("line selection", () => {
   it("is deterministic", () => {
@@ -10,7 +10,7 @@ describe("line selection", () => {
     expect(hashString("abc")).toBe(hashString("abc"));
   });
 
-  it("follows hash(catId + conceptId + messageCount) % length", () => {
+  it("follows hash(catKey + conceptId + messageCount) % length", () => {
     expect(pickLine(pool, seed)).toBe(pool[hashString("cat-1c13") % pool.length]);
   });
 

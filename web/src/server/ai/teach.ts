@@ -21,7 +21,7 @@ import {
   type DialogueSlot,
   type ReplyKind,
 } from "../game/dialogue";
-import { pickLine, type LineSeed } from "../game/lines";
+import { pickLine, seedKey, type LineSeed } from "../game/lines";
 import { wordCount } from "../game/notes";
 import { classify } from "./classify";
 
@@ -76,7 +76,8 @@ const slotStates = (slots: DialogueSlot[]): SlotState[] => slots.map((s) => ({ i
 /** Before the first message of a step, the opening question is stored so the chat history reads in order. */
 export function ensureOpening(db: Db, catId: string, conceptId: string, slots: DialogueSlot[]): void {
   if (repo.listStepMessages(db, catId, conceptId, 1).length > 0) return;
-  const line = openingLine(slots, getCatLines(), { catId, conceptId, messageCount: 0 });
+  const catKey = seedKey(repo.getCat(db, catId)?.name ?? catId);
+  const line = openingLine(slots, getCatLines(), { catKey, conceptId, messageCount: 0 });
   repo.insertMessage(db, catId, conceptId, "cat", line, { slotId: currentSlot(slots)?.id ?? null });
 }
 
@@ -90,7 +91,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   const refusal = validateTeach(input.text, input.pasted && !getSwitches().allowPaste, status);
   if (refusal || !cat || !step) {
     const r = refusal ?? "locked";
-    return { ok: false, refusal: r, line: refusalLine(r, { catId, conceptId, messageCount: countBefore }) };
+    return { ok: false, refusal: r, line: refusalLine(r, { catKey: seedKey(cat?.name ?? catId), conceptId, messageCount: countBefore }) };
   }
 
   const before = loadSlots(db, cat, step);
@@ -125,7 +126,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
     message: classified,
     notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId })),
     lines: getCatLines(),
-    seed: { catId, conceptId, messageCount: history.length },
+    seed: { catKey: seedKey(cat.name), conceptId, messageCount: history.length },
     wordCount: wordCount(text),
   });
 
@@ -168,7 +169,7 @@ export function skip(db: Db, catId: string, conceptId: string): TeachResult {
   const before = loadSlots(db, cat, step);
   ensureOpening(db, catId, conceptId, before);
   const messageCount = repo.listStepMessages(db, catId, conceptId).length;
-  const out = skipCurrent(before, getCatLines(), { catId, conceptId, messageCount });
+  const out = skipCurrent(before, getCatLines(), { catKey: seedKey(cat.name), conceptId, messageCount });
   db.transaction(() => {
     saveSlots(db, catId, conceptId, before, out.slots);
     repo.insertMessage(db, catId, conceptId, "cat", out.lines.join(" "), { slotId: currentSlot(out.slots)?.id ?? null, kind: "skip" });
