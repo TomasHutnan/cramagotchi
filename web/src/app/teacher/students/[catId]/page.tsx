@@ -7,7 +7,7 @@ import { Card, Chip, daysAgo, LiveBadge, Quote, shortDate } from "../../_compone
 
 export const dynamic = "force-dynamic";
 
-const LEVELS: Record<string, string> = { younger: "5. – 7. ročník", older: "8. – 9. ročník", advanced: "stredná škola" };
+const LEVELS: Record<string, string> = { younger: "5. – 7. ročník", older: "8. – 9. ročník", advanced: "stredná škola", university: "vysoká škola" };
 
 export default async function StudentPage({ params }: { params: Promise<{ catId: string }> }) {
   const { catId } = await params;

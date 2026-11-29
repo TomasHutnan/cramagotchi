@@ -58,7 +58,7 @@ export function resetStep(db: Db, catId: string, conceptId: string): void {
 }
 
 export function newCat(db: Db, name: string, level: Level): repo.Cat {
-  const cat = repo.createCat(db, formatCatName(name.trim() || "Mica"), [], level);
+  const cat = repo.createCat(db, formatCatName(name.trim() || "Lea"), [], level);
   for (const topic of getVisibleTopics()) startTopic(db, cat.id, topic);
   return cat;
 }

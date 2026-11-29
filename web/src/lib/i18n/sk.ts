@@ -5,13 +5,22 @@ export const sk = {
 
   // 1. Name your cat
   nameQuestion: "Ako sa bude volať?",
-  namePlaceholder: "napr. Mica",
+  namePlaceholder: "napr. Lea",
+  defaultName: "Lea",
+  pets: [
+    { id: "lea", name: "Lea", kind: "mačka" },
+    { id: "drak", name: "Drak", kind: "drak" },
+    { id: "vydra", name: "Vydra", kind: "vydra" },
+    { id: "sova", name: "Sova", kind: "sova" },
+  ] as const,
+  petPicker: "Vyber si zvieratko",
   start: "Začať",
   gradeQuestion: "Ktorý ročník?",
   grades: [
     { level: "younger", label: "5. – 7. ročník ZŠ" },
     { level: "older", label: "8. – 9. ročník ZŠ" },
     { level: "advanced", label: "Stredná škola" },
+    { level: "university", label: "Vysoká škola" },
   ] as const,
 
   // 2. Home

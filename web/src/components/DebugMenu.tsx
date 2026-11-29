@@ -58,7 +58,7 @@ export function DebugMenu() {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const [fill, setFill] = useState<Fill>("none");
-  const [name, setName] = useState("Mica");
+  const [name, setName] = useState("Lea");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("older");
   const [expression, setExpression] = useState<string>("-");
   const typed = useRef("");
