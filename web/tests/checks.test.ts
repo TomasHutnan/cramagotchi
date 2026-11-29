@@ -6,6 +6,7 @@ import { getCheckView } from "@/server/checkView";
 import { getDemoTopic, getSteps, localize } from "@/server/content/topics";
 import { resetDbForTests, type Db } from "@/server/db";
 import * as repo from "@/server/db/repo";
+import { openStep, reopenEmptySlots } from "@/server/dialogueState";
 
 const topic = getDemoTopic();
 const steps = getSteps(topic);
@@ -14,18 +15,20 @@ const RIGHT = "Nie, cukor si vyrobí sama, hmota je hlavne z oxidu uhličitého 
 let db: Db;
 let catId: string;
 
-const teachC1 = (text: string) => teach(db, { catId, conceptId: "c1", goal: localize(steps[0].goal), text, pasted: false });
+const teachC1 = (text: string) => teach(db, { catId, conceptId: "c1", text, pasted: false });
 const status = (c: string) => repo.getStepProgress(db, catId, c)?.status;
 
 beforeEach(() => {
   db = resetDbForTests();
   catId = repo.createCat(db, "Mica", steps.map((s) => s.id)).id;
+  openStep(db, catId, "c1");
 });
 
 describe("quick check", () => {
   it("uses only the questions of that step", () => {
-    expect(stepQuestions(topic, "c1").map((q) => q.id)).toEqual(["q1"]);
-    expect(stepQuestions(topic, "c4").map((q) => q.id)).toEqual(["q4", "q5"]);
+    expect(stepQuestions(topic, "c1", "older").map((q) => q.id)).toEqual(["q1"]);
+    expect(stepQuestions(topic, "c4", "older").map((q) => q.id)).toEqual(["q5"]);
+    expect(stepQuestions(topic, "c4", "advanced").map((q) => q.id)).toEqual(["q4", "q5"]);
   });
 
   it("a locked step cannot be checked", async () => {
@@ -59,6 +62,9 @@ describe("quick check", () => {
     // "Nauč ma to znova": the cited note is crossed out (kept, inactive).
     expect(repo.deactivateEntries(db, catId, stored.answers[0].citedEntryIds)).toBe(1);
     expect(repo.listEntries(db, catId).map((e) => e.active)).toEqual([false]);
+    // Its question reopens, so the cat asks it again.
+    expect(reopenEmptySlots(db, catId, "c1")).toEqual(["c1a"]);
+    expect(repo.getSlotProgress(db, catId, "c1")[0].status).toBe("open");
 
     await teachC1(RIGHT);
     const second = await runStepCheck(db, catId, "c1");
@@ -66,6 +72,7 @@ describe("quick check", () => {
     expect(second).toMatchObject({ passed: true, score: 1, total: 1 });
     expect(status("c1")).toBe("passed");
     expect(status("c2")).toBe("current");
+    expect(repo.getSlotProgress(db, catId, "c2").map((r) => r.status)).toEqual(["open", "open"]);
     expect(status("c3")).toBe("locked");
     expect(repo.getStepProgress(db, catId, "c1")?.passedAt).toBeTruthy();
     expect(getCheckView(db, second.checkId)!.nextHref).toBe("/step/c2");

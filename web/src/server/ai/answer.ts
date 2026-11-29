@@ -1,29 +1,19 @@
 /**
  * Answering engine shared by the quick check and the final exam.
- * retrieve -> gate (no relevant note: unknown, the LLM is NOT called) -> answer -> validate citations in code.
+ * slot gate (no active note under the question's slots: unknown, the LLM is NOT called) -> answer -> validate citations in code.
  * Grading happens in game/grading.ts, never here and never in the model.
  */
 import { z } from "zod";
 import { t } from "@/lib/i18n";
-import { localize, OPTION_IDS, type OptionId, type Question } from "../content/topics";
+import { slotExistsAt } from "../content/levels";
+import { getDemoTopic, localize, OPTION_IDS, type Level, type OptionId, type Question } from "../content/topics";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
-import { getEnv } from "../env";
 import { cosineSimilarity, llm, mockEmbedding } from "./client";
-import { embedTexts } from "./embeddings";
 import { ANSWER_SYSTEM, buildAnswerUser } from "./prompts";
 
-export const MAX_RETRIEVED = 5;
-/**
- * Mock bag-of-words vectors of a short note and a long question score low even when they share a word,
- * so mock mode counts any shared word stem as relevant. Live mode uses RELEVANCE_THRESHOLD (tuned by the eval).
- */
-export const MOCK_RELEVANCE_THRESHOLD = 0.05;
-
-export function relevanceThreshold(): number {
-  const env = getEnv();
-  return env.llmMode === "mock" ? MOCK_RELEVANCE_THRESHOLD : env.relevanceThreshold;
-}
+/** Most recent notes first, at most 6 (docs/DIALOGUE.md, "Answering with slots"). */
+export const MAX_SLOT_NOTES = 6;
 
 export const AnswerReplySchema = z.object({
   choice: z.enum(OPTION_IDS).nullable(),
@@ -37,7 +27,6 @@ export interface RetrievedNote {
   alias: string;
   entryId: string;
   text: string;
-  score: number;
 }
 
 export interface QuestionResult {
@@ -49,23 +38,20 @@ export interface QuestionResult {
   retrieved: number;
 }
 
-/** The retrieval query: the question with its options, so a note about any option's idea can be found. */
-export function retrievalText(q: Question): string {
-  return [localize(q.text), ...q.options.map((o) => localize(o.text))].join("\n");
+/** The question's slots that exist at this level. */
+export function questionSlotIds(q: Question, level: Level): string[] {
+  const concept = getDemoTopic().concepts.find((c) => c.id === q.concept);
+  return (q.slots ?? []).filter((id) => {
+    const slot = concept?.slots?.find((s) => s.id === id);
+    return slot !== undefined && slotExistsAt(slot, level);
+  });
 }
 
-/** Active notes from all pages above the threshold, best first, at most 5. */
-export async function retrieve(db: Db, catId: string, q: Question): Promise<RetrievedNote[]> {
-  const entries = repo.listActiveEntriesWithEmbeddings(db, catId);
-  if (entries.length === 0) return [];
-  const [qv] = await embedTexts(db, [retrievalText(q)]);
-  const threshold = relevanceThreshold();
-  return entries
-    .map((e) => ({ entryId: e.id, text: e.text, score: cosineSimilarity(qv, e.embedding) }))
-    .filter((e) => e.score >= threshold)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_RETRIEVED)
-    .map((e, i) => ({ alias: `n${i + 1}`, ...e }));
+/** The slot gate: active notes filed under the question's slots, most recent first, at most 6. No embeddings. */
+export function slotNotes(db: Db, catId: string, q: Question, level: Level): RetrievedNote[] {
+  return repo
+    .listActiveSlotEntries(db, catId, questionSlotIds(q, level), MAX_SLOT_NOTES)
+    .map((e, i) => ({ alias: `n${i + 1}`, entryId: e.id, text: e.text }));
 }
 
 /**
@@ -86,11 +72,11 @@ export function mockAnswer(q: Question, notes: RetrievedNote[]): AnswerReply {
   return { choice: best.id, citedEntryIds: used.map((n) => n.alias), line: `Mám zapísané: ${used[0].text}` };
 }
 
-export async function answerQuestion(db: Db, catId: string, q: Question): Promise<QuestionResult> {
-  const notes = await retrieve(db, catId, q);
+export async function answerQuestion(db: Db, catId: string, q: Question, level: Level): Promise<QuestionResult> {
+  const notes = slotNotes(db, catId, q, level);
   const unknown = (line = t().unknownLine): QuestionResult => ({ choice: null, unknown: true, citedEntryIds: [], line, retrieved: notes.length });
 
-  // Gate: nothing relevant in the notebook -> "Nobody taught me that", and no LLM call at all.
+  // Gate: no note under the question's slots -> "Nobody taught me that", and no LLM call at all.
   if (notes.length === 0) return unknown();
 
   const options = q.options.map((o) => ({ id: o.id, text: localize(o.text) }));

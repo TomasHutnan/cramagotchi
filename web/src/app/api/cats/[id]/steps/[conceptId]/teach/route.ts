@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { teach } from "@/server/ai/teach";
-import { getDemoTopic, getStep, localize } from "@/server/content/topics";
+import { getDemoTopic, getStep } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
 
@@ -16,7 +16,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; co
   const step = getStep(getDemoTopic(), conceptId);
   if (!repo.getCat(db, id) || !step) return Response.json({ error: "unknown cat or step" }, { status: 404 });
 
-  const result = await teach(db, { catId: id, conceptId, goal: localize(step.goal), ...parsed.data });
+  const result = await teach(db, { catId: id, conceptId, ...parsed.data });
   const status = result.ok ? 200 : result.refusal === "locked" ? 403 : 422;
   return Response.json(result, { status });
 }

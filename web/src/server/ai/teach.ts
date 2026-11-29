@@ -1,60 +1,55 @@
-import { z } from "zod";
+/**
+ * The teach flow (docs/DIALOGUE.md): validate, store the raw message, classify (one LLM call),
+ * deterministic overrides, the pure state machine, store notes and slot states, reply.
+ * The LLM never writes the cat's lines and never decides the flow.
+ */
 import { t } from "@/lib/i18n";
+import { getCatLines } from "../content/catLines";
+import { getDemoTopic, getStep } from "../content/topics";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
-import { finalizeNotes, isDontKnow, isNoClaim, stripFiller } from "../game/notes";
-import { llm } from "./client";
-import { embedTexts } from "./embeddings";
-import { buildTeachUser, TEACH_SYSTEM } from "./prompts";
+import { loadSlots, saveSlots } from "../dialogueState";
+import {
+  currentSlot,
+  openingLine,
+  respond,
+  skipCurrent,
+  type ClassifiedMessage,
+  type ClientAction,
+  type DialogueExpression,
+  type DialogueSlot,
+  type MessageKind,
+} from "../game/dialogue";
+import { pickLine, type LineSeed } from "../game/lines";
+import { classify } from "./classify";
 
 export const MAX_TEACH_CHARS = 300;
-const HISTORY_MESSAGES = 6;
-
-export const TEACH_MOODS = ["gotIt", "curious", "confused"] as const;
-export type TeachMood = (typeof TEACH_MOODS)[number];
-
-// Loose on purpose: the limits (3 notes, 140 chars) are applied in code by finalizeNotes, not by rejecting the reply.
-export const TeachReplySchema = z.object({
-  understood: z.array(z.string()).max(8),
-  followUp: z.string().trim().min(1).max(300),
-  mood: z.enum(TEACH_MOODS),
-});
-export type TeachReply = z.infer<typeof TeachReplySchema>;
-
-/**
- * Deterministic offline reply that behaves like the live prompt: no note for a message without a claim
- * ("neviem" points to the reading), otherwise one note = the message without filler words.
- * The claim itself is never changed. Follow-ups rotate through a fixed Slovak list.
- */
-export function mockTeachReply(studentText: string, turn: number): TeachReply {
-  const s = t();
-  if (isDontKnow(studentText)) return { understood: [], followUp: s.dontKnowFollowUp, mood: "confused" };
-  const followUp = s.followUps[turn % s.followUps.length];
-  if (isNoClaim(studentText)) return { understood: [], followUp, mood: "curious" };
-  const note = stripFiller(studentText);
-  return note ? { understood: [note], followUp, mood: "gotIt" } : { understood: [], followUp, mood: "curious" };
-}
 
 export type TeachRefusal = "empty" | "tooLong" | "pasted" | "locked";
 
-export type TeachResult =
-  | { ok: false; refusal: TeachRefusal; line: string }
-  | {
-      ok: true;
-      studentMessage: { id: string; text: string };
-      entries: { id: string; text: string; sourceMessageId: string }[];
-      followUp: string;
-      mood: TeachMood;
-      activeEntries: number;
-      /** The cat pointed to "Pripomeň mi"; the client makes that button pulse. */
-      pointToReading: boolean;
-    };
+export interface SlotState {
+  id: string;
+  status: repo.SlotStatus;
+}
+
+/** The reply shape from docs/DIALOGUE.md, plus the stored student message. */
+export interface TeachReply {
+  ok: true;
+  kind: MessageKind | "skip";
+  studentMessage: { id: string; text: string } | null;
+  notes: { id: string; slotId: string; text: string; sourceMessageId: string }[];
+  retracted: string[];
+  lines: string[];
+  expression: DialogueExpression;
+  actions: ClientAction[];
+  slots: SlotState[];
+}
+
+export type TeachResult = { ok: false; refusal: TeachRefusal; line: string } | TeachReply;
 
 export interface TeachInput {
   catId: string;
   conceptId: string;
-  /** The step's goal: the cat's question. The only topic text the prompt sees. */
-  goal: string;
   text: string;
   pasted: boolean;
 }
@@ -68,69 +63,120 @@ export function validateTeach(text: string, pasted: boolean, status: repo.StepSt
   return null;
 }
 
-function refusalLine(r: TeachRefusal): string {
-  const s = t();
-  if (r === "empty") return s.emptyMessage;
-  if (r === "locked") return s.stepLocked;
-  return s.dizzy;
+function refusalLine(r: TeachRefusal, seed: LineSeed): string {
+  if (r === "empty") return t().emptyMessage;
+  if (r === "locked") return t().stepLocked;
+  return pickLine(getCatLines().pools.refusedPaste, seed, "refusedPaste");
+}
+
+const slotStates = (slots: DialogueSlot[]): SlotState[] => slots.map((s) => ({ id: s.id, status: s.status }));
+
+/** Before the first message of a step, the opening question is stored so the chat history reads in order. */
+function ensureOpening(db: Db, catId: string, conceptId: string, slots: DialogueSlot[]): void {
+  if (repo.listStepMessages(db, catId, conceptId, 1).length > 0) return;
+  const line = openingLine(slots, getCatLines(), { catId, conceptId, messageCount: 0 });
+  repo.insertMessage(db, catId, conceptId, "cat", line, { slotId: currentSlot(slots)?.id ?? null });
 }
 
 export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
-  const status = repo.getStepProgress(db, input.catId, input.conceptId)?.status;
+  const { catId, conceptId } = input;
+  const cat = repo.getCat(db, catId);
+  const step = getStep(getDemoTopic(), conceptId);
+  const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
+  const countBefore = repo.listStepMessages(db, catId, conceptId).length;
   const refusal = validateTeach(input.text, input.pasted, status);
-  if (refusal) return { ok: false, refusal, line: refusalLine(refusal) };
+  if (refusal || !cat || !step) {
+    const r = refusal ?? "locked";
+    return { ok: false, refusal: r, line: refusalLine(r, { catId, conceptId, messageCount: countBefore }) };
+  }
 
+  const before = loadSlots(db, cat, step);
+  ensureOpening(db, catId, conceptId, before);
+  const history = repo.listStepMessages(db, catId, conceptId);
+  const previousCatLine = [...history].reverse().find((m) => m.role === "cat")?.text ?? null;
+  const activeNotes = repo.listActiveStepEntries(db, catId, conceptId);
+  const cur = currentSlot(before);
+
+  // Stored raw and unchanged, before the model sees it.
   const text = input.text.trim();
-  const history = repo.listStepMessages(db, input.catId, input.conceptId, HISTORY_MESSAGES);
-  // All cat replies in the step, not just the recent history window, so mock follow-ups keep rotating.
-  const turn = repo.listStepMessages(db, input.catId, input.conceptId).filter((m) => m.role === "cat").length;
-  const studentMessage = repo.insertMessage(db, input.catId, input.conceptId, "student", text);
+  const studentMessage = repo.insertMessage(db, catId, conceptId, "student", text, { slotId: cur?.id ?? null });
 
-  let reply: TeachReply;
+  let classified: ClassifiedMessage;
   try {
-    reply = await llm.chatJson({
-      kind: "teach",
-      temperature: 0.3,
-      system: TEACH_SYSTEM,
-      user: buildTeachUser(input.goal, history, text),
-      schema: TeachReplySchema,
-      mock: () => mockTeachReply(text, turn),
+    classified = await classify({
+      level: cat.level,
+      slots: before.map((s) => ({ id: s.id, ask: s.ask, current: s.id === cur?.id })),
+      previousCatLine,
+      notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId, text: n.text })),
+      message: text,
     });
   } catch (err) {
-    // chatJson already retried once. Safe fallback: no notes, a neutral follow-up.
-    console.warn(`[teach] invalid LLM reply, using fallback: ${String(err)}`);
-    reply = { understood: [], followUp: t().fallbackFollowUp, mood: "confused" };
+    // chatJson already retried. Safe fallback: no notes, the cat asks to finish the thought.
+    console.warn(`[teach] classifier failed, treating as incomplete: ${String(err)}`);
+    classified = { kind: "incomplete", notes: [], retracts: [] };
   }
 
-  // "neviem": the cat only points to the reading. A fixed line keeps live and mock identical.
-  if (isDontKnow(text) && reply.understood.length === 0) {
-    reply = { understood: [], followUp: t().dontKnowFollowUp, mood: "confused" };
-  }
-  const existing = repo
-    .listEntries(db, input.catId)
-    .filter((e) => e.conceptId === input.conceptId && e.active)
-    .map((e) => e.text);
-  const notes = finalizeNotes(reply.understood, existing);
-  const embeddings = await embedTexts(db, notes);
-  const entries = db.transaction(() => {
-    const stored = repo.insertEntries(
+  const out = respond({
+    slots: before,
+    message: classified,
+    notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId })),
+    lines: getCatLines(),
+    seed: { catId, conceptId, messageCount: history.length },
+  });
+
+  const stored = db.transaction(() => {
+    repo.setMessageMeta(db, studentMessage.id, { slotId: out.store[0]?.slot ?? cur?.id ?? null, kind: out.kind });
+    if (out.retract.length > 0) repo.deactivateEntries(db, catId, out.retract);
+    const entries = repo.insertEntries(
       db,
-      input.catId,
-      input.conceptId,
+      catId,
+      conceptId,
       studentMessage.id,
-      notes.map((note, i) => ({ text: note, embedding: embeddings[i] })),
+      out.store.map((n) => ({ text: n.text, slotId: n.slot })),
     );
-    repo.insertMessage(db, input.catId, input.conceptId, "cat", reply.followUp);
-    return stored;
+    saveSlots(db, catId, conceptId, before, out.slots);
+    repo.insertMessage(db, catId, conceptId, "cat", out.lines.join(" "), { slotId: currentSlot(out.slots)?.id ?? null, kind: out.kind });
+    return entries;
   })();
 
   return {
     ok: true,
+    kind: out.kind,
     studentMessage: { id: studentMessage.id, text: studentMessage.text },
-    entries: entries.map((e) => ({ id: e.id, text: e.text, sourceMessageId: e.sourceMessageId })),
-    followUp: reply.followUp,
-    mood: entries.length > 0 ? "gotIt" : reply.mood === "gotIt" ? "curious" : reply.mood,
-    activeEntries: repo.countActiveEntries(db, input.catId, input.conceptId),
-    pointToReading: reply.followUp.includes(t().remindMe),
+    notes: stored.map((e) => ({ id: e.id, slotId: e.slotId!, text: e.text, sourceMessageId: e.sourceMessageId })),
+    retracted: out.retract,
+    lines: out.lines,
+    expression: out.expression,
+    actions: out.actions,
+    slots: slotStates(out.slots),
+  };
+}
+
+/** "Preskočiť": skips the current slot. */
+export function skip(db: Db, catId: string, conceptId: string): TeachResult {
+  const cat = repo.getCat(db, catId);
+  const step = getStep(getDemoTopic(), conceptId);
+  const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
+  if (!cat || !step || (status !== "current" && status !== "passed")) {
+    return { ok: false, refusal: "locked", line: t().stepLocked };
+  }
+  const before = loadSlots(db, cat, step);
+  ensureOpening(db, catId, conceptId, before);
+  const messageCount = repo.listStepMessages(db, catId, conceptId).length;
+  const out = skipCurrent(before, getCatLines(), { catId, conceptId, messageCount });
+  db.transaction(() => {
+    saveSlots(db, catId, conceptId, before, out.slots);
+    repo.insertMessage(db, catId, conceptId, "cat", out.lines.join(" "), { slotId: currentSlot(out.slots)?.id ?? null, kind: "skip" });
+  })();
+  return {
+    ok: true,
+    kind: "skip",
+    studentMessage: null,
+    notes: [],
+    retracted: [],
+    lines: out.lines,
+    expression: out.expression,
+    actions: out.actions,
+    slots: slotStates(out.slots),
   };
 }

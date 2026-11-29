@@ -1,188 +1,174 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { llm } from "@/server/ai/client";
-import { TEACH_SYSTEM, buildTeachUser } from "@/server/ai/prompts";
-import { MAX_TEACH_CHARS, teach, validateTeach } from "@/server/ai/teach";
-import { getDemoTopic, getSteps, localize } from "@/server/content/topics";
+import { MAX_TEACH_CHARS, skip, teach, validateTeach, type TeachReply } from "@/server/ai/teach";
+import { getCatLines } from "@/server/content/catLines";
+import { getDemoTopic, getSteps } from "@/server/content/topics";
 import { resetDbForTests, type Db } from "@/server/db";
 import * as repo from "@/server/db/repo";
-import { t } from "@/lib/i18n";
+import { openStep } from "@/server/dialogueState";
+import { getStepView } from "@/server/stepView";
 
 let db: Db;
 let catId: string;
 const steps = getSteps(getDemoTopic());
-const goal = localize(steps[0].goal);
 const WRONG = "Rastlina berie jedlo z hliny cez korene.";
+const lines = getCatLines();
 
 beforeEach(() => {
   db = resetDbForTests();
   catId = repo.createCat(db, "Mica", steps.map((s) => s.id)).id;
+  openStep(db, catId, "c1");
 });
 afterEach(() => vi.restoreAllMocks());
 
-function stored() {
-  return { messages: repo.countMessages(db, catId), entries: repo.listEntries(db, catId).length };
+const say = (text: string, conceptId = "c1", pasted = false) => teach(db, { catId, conceptId, text, pasted });
+async function ok(text: string): Promise<TeachReply> {
+  const r = await say(text);
+  if (!r.ok) throw new Error(`refused: ${r.refusal}`);
+  return r;
 }
+const statuses = () => repo.getSlotProgress(db, catId, "c1").map((s) => s.status);
+const stored = () => ({ messages: repo.countMessages(db, catId), entries: repo.listEntries(db, catId).length });
 
-describe("teach: refusals store nothing", () => {
-  it("refuses more than 300 characters with the dizzy line", async () => {
+describe("teach: refusals store nothing and never call the LLM", () => {
+  it("more than 300 characters: the dizzy line", async () => {
     const spy = vi.spyOn(llm, "chatJson");
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "a".repeat(MAX_TEACH_CHARS + 1), pasted: false });
-    expect(res).toEqual({ ok: false, refusal: "tooLong", line: t().dizzy });
+    const res = await say("a".repeat(MAX_TEACH_CHARS + 1));
+    expect(res).toMatchObject({ ok: false, refusal: "tooLong" });
+    expect(lines.pools.refusedPaste).toContain(res.ok ? "" : res.line);
     expect(stored()).toEqual({ messages: 0, entries: 0 });
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("accepts exactly 300 characters", () => {
+  it("exactly 300 characters is accepted", () => {
     expect(validateTeach("a".repeat(MAX_TEACH_CHARS), false, "current")).toBeNull();
   });
 
-  it("refuses a paste with the dizzy line", async () => {
+  it("a paste: the dizzy line", async () => {
     const spy = vi.spyOn(llm, "chatJson");
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: true });
-    expect(res).toEqual({ ok: false, refusal: "pasted", line: t().dizzy });
+    expect(await say(WRONG, "c1", true)).toMatchObject({ ok: false, refusal: "pasted" });
     expect(stored()).toEqual({ messages: 0, entries: 0 });
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("refuses an empty message", async () => {
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "   ", pasted: false });
-    expect(res.ok).toBe(false);
+  it("empty and locked", async () => {
+    expect((await say("   ")).ok).toBe(false);
+    expect(await say(WRONG, "c2")).toMatchObject({ ok: false, refusal: "locked" });
     expect(stored()).toEqual({ messages: 0, entries: 0 });
-  });
-
-  it("refuses teaching on a locked step", async () => {
-    const spy = vi.spyOn(llm, "chatJson");
-    const res = await teach(db, { catId, conceptId: "c2", goal, text: WRONG, pasted: false });
-    expect(res.ok === false && res.refusal).toBe("locked");
-    expect(stored()).toEqual({ messages: 0, entries: 0 });
-    expect(spy).not.toHaveBeenCalled();
   });
 });
 
-describe("teach: accepted message", () => {
-  it("stores the message, a faithful note with source_message_id and concept_id, and the cat reply", async () => {
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.entries).toHaveLength(1);
-    expect(res.entries[0].text).toBe(WRONG); // the wrong claim is kept, not corrected
-    expect(res.mood).toBe("gotIt");
-    expect(res.followUp.length).toBeGreaterThan(0);
-    expect(res.activeEntries).toBe(1);
+describe("teach: stored data", () => {
+  it("opening bubble, raw message unchanged, a note with slot_id and source_message_id, the cat reply", async () => {
+    const raw = "  nooo rastlina berie jedlo z hliny cez korene 🌱 ";
+    const res = await ok(raw);
+    expect(res.kind).toBe("claim");
+    expect(res.notes).toEqual([{ id: expect.any(String), slotId: "c1a", text: WRONG, sourceMessageId: res.studentMessage!.id }]);
 
+    expect(repo.getMessage(db, res.studentMessage!.id)).toMatchObject({ text: raw.trim(), slotId: "c1a", kind: "claim" });
     const [entry] = repo.listEntries(db, catId);
-    expect(entry.sourceMessageId).toBe(res.studentMessage.id);
-    expect(entry.conceptId).toBe("c1");
-    expect(entry.sourceText).toBe(WRONG);
+    expect(entry).toMatchObject({ slotId: "c1a", sourceMessageId: res.studentMessage!.id, sourceText: raw.trim(), conceptId: "c1" });
 
     const msgs = repo.listStepMessages(db, catId, "c1");
-    expect(msgs.map((m) => m.role)).toEqual(["student", "cat"]);
-    expect(msgs[1].text).toBe(res.followUp);
+    expect(msgs.map((m) => m.role)).toEqual(["cat", "student", "cat"]);
+    expect(msgs[0].text).toBe("Je rastlina hlinu?");
+    expect(msgs[2].text).toBe(res.lines.join(" "));
   });
 
-  it("the prompt gets the goal and the student's words, never the source, description or answers", async () => {
+  it("the reply has the spec shape", async () => {
+    const res = await ok(WRONG);
+    expect(Object.keys(res).sort()).toEqual(["actions", "expression", "kind", "lines", "notes", "ok", "retracted", "slots", "studentMessage"]);
+    expect(res.slots).toEqual([
+      { id: "c1a", status: "probing" },
+      { id: "c1b", status: "open" },
+      { id: "c1c", status: "open" },
+    ]);
+  });
+
+  it("a younger cat only gets the younger slots", async () => {
+    const young = repo.createCat(db, "Bobo", steps.map((s) => s.id), "younger").id;
+    openStep(db, young, "c1");
+    expect(repo.getSlotProgress(db, young, "c1").map((s) => s.slotId)).toEqual(["c1a", "c1b"]);
+    expect(getStepView(db, young, "c1")!.opening).toBe("Papá rastlina hlinu z kvetináča?");
+  });
+
+  it("a failed classifier stores no notes and asks to finish", async () => {
+    vi.spyOn(llm, "chatJson").mockRejectedValue(new Error("LLM call failed"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await ok(WRONG);
+    expect(res).toMatchObject({ kind: "incomplete", notes: [] });
+    expect(lines.pools.incomplete).toContain(res.lines[0]);
+  });
+
+  it("the classifier never sees the source, descriptions, exam questions or keys", async () => {
     const spy = vi.spyOn(llm, "chatJson");
-    await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: false });
+    await ok(WRONG);
     const req = spy.mock.calls[0][0];
     const prompt = req.system + req.user;
-    expect(req.user).toContain(goal);
-    expect(req.user).toContain(WRONG);
-    const topic = getDemoTopic();
-    const c1 = steps[0];
-    for (const secret of [c1.source.sk!, c1.source.en, c1.description.sk!, c1.description.en]) expect(prompt).not.toContain(secret);
-    for (const q of topic.gym.questions) expect(prompt).not.toContain(q.text.sk!);
-  });
-
-  it("an invalid LLM reply falls back to no notes and still stores the cat reply", async () => {
-    vi.spyOn(llm, "chatJson").mockRejectedValue(new Error("LLM returned invalid JSON twice"));
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.entries).toEqual([]);
-    expect(res.followUp).toBe(t().fallbackFollowUp);
-    expect(stored()).toEqual({ messages: 2, entries: 0 });
-  });
-
-  it("follow-ups rotate across turns, also past the history window", async () => {
-    const followUps: string[] = [];
-    for (let i = 1; i <= 5; i++) {
-      const r = await teach(db, { catId, conceptId: "c1", goal, text: `Rastlina má korene číslo ${i}.`, pasted: false });
-      if (!r.ok) throw new Error("expected ok");
-      followUps.push(r.followUp);
-    }
-    for (let i = 1; i < followUps.length; i++) expect(followUps[i]).not.toBe(followUps[i - 1]);
+    expect(req.kind).toBe("classify");
+    for (const c of steps) for (const secret of [c.source.sk!, c.description.sk!]) expect(prompt).not.toContain(secret);
+    for (const q of getDemoTopic().gym.questions) expect(prompt).not.toContain(q.text.sk!);
   });
 });
 
-describe("teach: clean notes, raw message", () => {
-  it("stores the raw message unchanged (only trimmed) and a cleaned note", async () => {
-    const raw = "  nooo rastlina je hlinu cez korene 🌱 ";
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: raw, pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(repo.getMessage(db, res.studentMessage.id)?.text).toBe(raw.trim());
-    expect(res.entries.map((e) => e.text)).toEqual(["Rastlina je hlinu cez korene."]);
-    expect(repo.listEntries(db, catId)[0].sourceText).toBe(raw.trim());
+describe("teach: the done-check conversation (mock)", () => {
+  it("claim → probe → answered → guess → dontKnow twice → skip offer → retraction reopens → ready", async () => {
+    const a = await ok("ano, je hlinu cez korene");
+    expect(lines.probes.why).toContain(a.lines[1]);
+    expect(statuses()).toEqual(["probing", "open", "open"]);
+
+    const b = await ok("lebo z nej rastie");
+    expect(b.notes[0].slotId).toBe("c1a");
+    expect(b.lines[1]).toBe("Tak odkiaľ berie jedlo?");
+    expect(statuses()).toEqual(["answered", "open", "open"]);
+
+    const c = await ok("korene?");
+    expect(c).toMatchObject({ kind: "guess", notes: [] });
+
+    const d1 = await ok("neviem");
+    expect(d1.actions).toEqual(["pulseRemind"]);
+    const d2 = await ok("neviem");
+    expect(d2.actions).toEqual(["offerSkip"]);
+
+    const e = await ok("z hliny");
+    expect(e.notes[0].slotId).toBe("c1b");
+    expect(lines.probes.how).toContain(e.lines[1]);
+    const f = await ok("nasava ju korenmi");
+    expect(f.lines[1]).toBe("Z čoho je väčšina hmoty rastliny?");
+
+    // Retract both c1a notes: the slot reopens because nothing replaced them.
+    const c1aNotes = repo.listActiveStepEntries(db, catId, "c1").filter((n) => n.slotId === "c1a");
+    vi.spyOn(llm, "chatJson").mockResolvedValueOnce({ kind: "retraction", notes: [], retracts: ["n1", "n2"] });
+    const g = await ok("nie, to som povedal zle");
+    expect(g.retracted.sort()).toEqual(c1aNotes.map((n) => n.id).sort());
+    expect(statuses()).toEqual(["open", "answered", "open"]);
+    expect(g.lines[1]).toBe("Je rastlina hlinu?");
+    expect(repo.listEntries(db, catId).filter((n) => !n.active)).toHaveLength(2);
+
+    await ok("rastlina hlinu neje");
+    expect(statuses()).toEqual(["probing", "answered", "open"]);
+    await ok("neviem"); // the probe is optional
+    expect(statuses()).toEqual(["answered", "answered", "open"]);
+    const last = await ok("zo vzduchu a z vody");
+    expect(last.actions).toContain("ready");
+    expect(lines.pools.ready).toContain(last.lines[1]);
+    expect(getStepView(db, catId, "c1")!.ready).toBe(true);
   });
 
-  it("'neviem' stores the message, writes no note and points to the reading", async () => {
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "neviem", pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.entries).toEqual([]);
-    expect(res.pointToReading).toBe(true);
-    expect(res.followUp).toBe(t().dontKnowFollowUp);
-    expect(stored()).toEqual({ messages: 2, entries: 0 });
-  });
-
-  it("'lebo..' writes no note and does not point to the reading", async () => {
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "lebo..", pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.entries).toEqual([]);
-    expect(res.pointToReading).toBe(false);
-  });
-
-  it("the same claim taught twice is written once", async () => {
-    await teach(db, { catId, conceptId: "c1", goal, text: WRONG, pasted: false });
-    const again = await teach(db, { catId, conceptId: "c1", goal, text: "rastlina berie jedlo z hliny cez korene", pasted: false });
-    if (!again.ok) throw new Error("expected ok");
-    expect(again.entries).toEqual([]);
-    expect(repo.countActiveEntries(db, catId, "c1")).toBe(1);
-  });
-
-  it("live 'neviem' is forced to the pointer line even if the model answers differently", async () => {
-    vi.spyOn(llm, "chatJson").mockResolvedValue({ understood: [], followUp: "Prečo?", mood: "curious" });
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "netuším", pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.followUp).toBe(t().dontKnowFollowUp);
-    expect(res.pointToReading).toBe(true);
-  });
-
-  it("model notes go through the code limits", async () => {
-    vi.spyOn(llm, "chatJson").mockResolvedValue({
-      understood: ["listy berú oxid uhličitý", "ok", "Korene berú vodu", "Rastlina rastie", "Svetlo je energia"],
-      followUp: "A ako?",
-      mood: "gotIt",
-    });
-    const res = await teach(db, { catId, conceptId: "c1", goal, text: "listy berú oxid a korene vodu", pasted: false });
-    if (!res.ok) throw new Error("expected ok");
-    expect(res.entries.map((e) => e.text)).toEqual(["Listy berú oxid uhličitý.", "Korene berú vodu.", "Rastlina rastie."]);
+  it("skip: the current slot is skipped and the next question asked", async () => {
+    const r = skip(db, catId, "c1");
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.lines[1]).toBe("Tak odkiaľ berie jedlo?");
+    expect(statuses()).toEqual(["skipped", "open", "open"]);
+    expect(skip(db, catId, "c2").ok).toBe(false);
   });
 });
 
-describe("teach prompt", () => {
-  it("has the cleaning rules and the few-shot examples", () => {
-    expect(TEACH_SYSTEM).toMatch(/Keep the meaning exactly/);
-    expect(TEACH_SYSTEM).toContain("Rastlina sa živí oxidom uhličitým, nie zeminou.");
-    expect(TEACH_SYSTEM).toContain("Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz.");
-  });
-
-  it("keeps the follow-up on the step goal", () => {
-    expect(TEACH_SYSTEM).toContain("Your follow-up question must help the student answer YOUR step question (the goal).");
-    expect(TEACH_SYSTEM).toContain('"followUp": "A tú hlinu teda je, alebo nie?"');
-  });
-
-  it("includes up to the given history and the new message", () => {
-    const user = buildTeachUser("Otázka?", [{ role: "student", text: "ahoj" }, { role: "cat", text: "Prečo?" }], "nová");
-    expect(user).toMatch(/Student: ahoj\nCat: Prečo\?/);
-    expect(user).toMatch(/New student message: nová$/);
-    expect(TEACH_SYSTEM).toMatch(/Never correct the student/);
+describe("step view", () => {
+  it("an untouched step shows the current slot question as the first bubble", () => {
+    const view = getStepView(db, catId, "c1")!;
+    expect(view.chat).toEqual([{ kind: "cat", id: "opening", text: "Je rastlina hlinu?" }]);
+    expect(view.slots.map((s) => s.status)).toEqual(["open", "open", "open"]);
+    expect(view.ready).toBe(false);
   });
 });

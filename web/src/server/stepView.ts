@@ -1,27 +1,42 @@
+import { getCatLines } from "./content/catLines";
+import { goalFor, sourceFor } from "./content/levels";
 import { getDemoTopic, getStep, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
+import { loadSlots } from "./dialogueState";
+import { isReady, openingLine } from "./game/dialogue";
 
 export type ChatItem =
   | { kind: "student"; id: string; text: string }
   | { kind: "notes"; id: string; notes: { id: string; text: string; active: boolean }[] }
   | { kind: "cat"; id: string; text: string };
 
+export interface StepSlotView {
+  id: string;
+  status: repo.SlotStatus;
+}
+
 export interface StepView {
   catId: string;
   conceptId: string;
   order: number;
   name: string;
+  /** Level wording. */
   goal: string;
-  /** Read-first text. Sent to the client only for the sheet; never part of the chat or any prompt. */
+  /** Read-first text at the cat's level. Sent to the client only for the sheet; never part of the chat or any prompt. */
   source: string;
   status: repo.StepStatus;
   sourceSeen: boolean;
   activeEntries: number;
+  slots: StepSlotView[];
+  /** Every slot answered or skipped: "Otestuj ma!" is shown. */
+  ready: boolean;
+  /** The current slot's question (or the ready line); the first bubble when the chat is empty. */
+  opening: string;
   chat: ChatItem[];
 }
 
-/** Rebuilds the chat: each student message, then the notes it produced, then the cat's follow-up. */
+/** Rebuilds the chat: each student message, then the notes it produced, then the cat's reply. */
 export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[]): ChatItem[] {
   const bySource = new Map<string, repo.NotebookEntry[]>();
   for (const e of entries) bySource.set(e.sourceMessageId, [...(bySource.get(e.sourceMessageId) ?? []), e]);
@@ -38,19 +53,27 @@ export function buildChat(messages: repo.Message[], entries: repo.NotebookEntry[
 
 export function getStepView(db: Db, catId: string, conceptId: string): StepView | undefined {
   const step = getStep(getDemoTopic(), conceptId);
+  const cat = repo.getCat(db, catId);
   const progress = repo.getStepProgress(db, catId, conceptId);
-  if (!step || !progress) return undefined;
+  if (!step || !cat || !progress) return undefined;
+  const slots = loadSlots(db, cat, step);
   const entries = repo.listEntries(db, catId).filter((e) => e.conceptId === conceptId);
+  const messages = repo.listStepMessages(db, catId, conceptId);
+  const opening = openingLine(slots, getCatLines(), { catId, conceptId, messageCount: messages.length });
+  const chat = buildChat(messages, entries);
   return {
     catId,
     conceptId,
     order: step.order,
     name: localize(step.name),
-    goal: localize(step.goal),
-    source: localize(step.source),
+    goal: localize(goalFor(step, cat.level)),
+    source: localize(sourceFor(step, cat.level)),
     status: progress.status,
     sourceSeen: progress.sourceSeen,
     activeEntries: entries.filter((e) => e.active).length,
-    chat: buildChat(repo.listStepMessages(db, catId, conceptId), entries),
+    slots: slots.map((s) => ({ id: s.id, status: s.status })),
+    ready: isReady(slots),
+    opening,
+    chat: chat.length === 0 ? [{ kind: "cat", id: "opening", text: opening }] : chat,
   };
 }

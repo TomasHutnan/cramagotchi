@@ -83,7 +83,7 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [phase, setPhase] = useState<Phase>(view.chat.length > 0 ? "curious" : "idle");
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [activeEntries, setActiveEntries] = useState(view.activeEntries);
+  const [ready, setReady] = useState(view.ready);
   const [sheetOpen, setSheetOpen] = useState(!view.sourceSeen);
   const [sourceSeen, setSourceSeen] = useState(view.sourceSeen);
   // Server render: no mic. Browser: shown only when the Web Speech API exists.
@@ -215,24 +215,26 @@ export function TeachScreen({ view }: { view: StepView }) {
     }
 
     const ok = result;
-    if (ok.pointToReading) {
+    if (ok.actions.includes("pulseRemind")) {
       // The cat only points to the reading ("Pripomeň mi"); it explains nothing itself.
       setRemindPulse(true);
       setTimeout(() => setRemindPulse(false), REMIND_PULSE_MS);
     }
-    if (ok.entries.length > 0) {
+    const bubble = ok.lines.join(" ");
+    if (ok.notes.length > 0) {
       setItems((prev) => [
         ...withoutTyping(prev),
-        { kind: "notes", id: nextId(), notes: ok.entries.map((e) => ({ id: e.id, text: e.text, active: true })) },
+        { kind: "notes", id: nextId(), notes: ok.notes.map((e) => ({ id: e.id, text: e.text, active: true })) },
       ]);
       setPhase("gotit");
-      setActiveEntries(ok.activeEntries);
       await new Promise((r) => setTimeout(r, FOLLOW_UP_DELAY_MS));
-      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: ok.followUp }]);
+      setItems((prev) => [...prev, { kind: "cat", id: nextId(), text: bubble }]);
+      setPhase("curious");
     } else {
-      setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: ok.followUp }]);
+      setItems((prev) => [...withoutTyping(prev), { kind: "cat", id: nextId(), text: bubble }]);
+      setPhase(ok.expression === "gotit" ? "curious" : ok.expression === "idle" ? "idle" : ok.expression);
     }
-    setPhase("curious");
+    setReady(ok.actions.includes("ready"));
     setBusy(false);
   }
 
@@ -304,7 +306,7 @@ export function TeachScreen({ view }: { view: StepView }) {
       </div>
 
       <footer className="flex shrink-0 flex-col gap-2 border-t-4 border-foreground/10 bg-background px-3 pt-2 pb-4">
-        {activeEntries > 0 && (
+        {ready && (
           <Link
             href={`/step/${view.conceptId}/check`}
             className="pop-in rounded-2xl border-4 border-foreground bg-emerald-400 py-3 text-center text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"

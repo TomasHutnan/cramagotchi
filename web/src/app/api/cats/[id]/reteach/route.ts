@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDemoTopic } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
+import { reopenEmptySlots } from "@/server/dialogueState";
 
 const Body = z.object({ checkId: z.string().min(1), questionId: z.string().min(1) });
 
@@ -22,5 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!answer || !question) return Response.json({ error: "unknown check or question" }, { status: 404 });
 
   const crossedOut = answer.correct ? 0 : repo.deactivateEntries(db, id, answer.citedEntryIds);
-  return Response.json({ crossedOut, href: `/step/${question.concept}` });
+  // Questions whose notes are all crossed out reopen, so the cat asks them again.
+  const reopened = reopenEmptySlots(db, id, question.concept);
+  return Response.json({ crossedOut, reopened, href: `/step/${question.concept}` });
 }
