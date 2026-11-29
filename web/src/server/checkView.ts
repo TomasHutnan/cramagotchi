@@ -24,6 +24,8 @@ export interface CheckRow {
    * neodpovedal:"). For a question with several slots, the first one that is open or skipped. Null otherwise.
    */
   unknownAsk: string | null;
+  /** Correct rows: the raw student message behind the most recent cited note ("Vďaka tebe: '...'"). Never a key. */
+  thanks: string | null;
 }
 
 export interface CheckView {
@@ -45,7 +47,14 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
   const check = repo.getCheck(db, checkId);
   if (!check) return undefined;
   const topic = getDemoTopic();
-  const entries = new Map(repo.listEntries(db, check.catId).map((e) => [e.id, e]));
+  const allEntries = repo.listEntries(db, check.catId);
+  const entries = new Map(allEntries.map((e) => [e.id, e]));
+  const seqOf = new Map(allEntries.map((e, i) => [e.id, i]));
+  /** The raw message behind the most recent cited note (listEntries is oldest first). */
+  const thanks = (cited: string[]): string | null => {
+    const latest = cited.filter((id) => entries.has(id)).sort((a, b) => seqOf.get(b)! - seqOf.get(a)!)[0];
+    return latest ? entries.get(latest)!.sourceText : null;
+  };
   const step = check.conceptId ? getStep(topic, check.conceptId) : undefined;
   const showKeys = getSwitches().showKeys;
   const cat = repo.getCat(db, check.catId);
@@ -71,6 +80,7 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
     return {
       debugKey: key ? `${key.id}) ${localize(key.text)}` : null,
       unknownAsk: status === "unknown" ? unknownAsk(q) : null,
+      thanks: status === "correct" ? thanks(a.citedEntryIds) : null,
       questionId: q.id,
       question: localize(q.text),
       status,

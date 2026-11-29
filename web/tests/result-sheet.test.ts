@@ -79,3 +79,16 @@ describe("Nauč ma to (reteach on an unknown row)", () => {
     expect(slot("c1b")).toBe("open");
   });
 });
+
+describe("Vďaka tebe (TASK5 part 6)", () => {
+  it("a correct row carries the raw message of the most recent cited note; other rows none", async () => {
+    injectAnswer(db, catId, "c1", "c1a", "correct");
+    injectAnswer(db, catId, "c1", "c1b", "correct");
+    const r = await runStepCheck(db, catId, "c1");
+    if (!r.ok) throw new Error("expected ok");
+    for (const row of getCheckView(db, r.checkId)!.rows) {
+      if (row.status === "correct") expect(row.thanks).toBeTruthy();
+      else expect(row.thanks).toBeNull();
+    }
+  });
+});

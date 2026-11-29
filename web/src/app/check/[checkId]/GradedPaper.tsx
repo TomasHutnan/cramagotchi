@@ -96,6 +96,11 @@ export function GradedPaper({ view }: { view: CheckView }) {
                 <p className="hand text-[28px]" data-testid="paper-answer">
                   {row.chosen ? `${row.chosen.id}) ${row.chosen.text}` : s.unknownLine}
                 </p>
+                {row.thanks && i < stamped && (
+                  <p className="text-sm text-stone-500" data-testid="thanks">
+                    {s.thanksTo(row.thanks)}
+                  </p>
+                )}
                 {row.debugKey && <p className="text-xs text-stone-400" data-testid="debug-key">key: {row.debugKey}</p>}
               </div>
               <div className="flex size-14 shrink-0 items-center justify-center">{i < stamped && <Stamp status={row.status} />}</div>

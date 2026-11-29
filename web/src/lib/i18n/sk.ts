@@ -94,6 +94,7 @@ export const sk = {
   teachAgain: "Nauč ma to znova",
   nobodyTaught: (concept: string) => `To ma nikto nenaučil: ${concept}`,
   nobodyAnswered: "Na toto mi nikto neodpovedal:",
+  thanksTo: (text: string) => `Vďaka tebe: '${text}'`,
   teachMe: "Nauč ma to",
   close: "Zavrieť",
   rowCorrect: "Správne",

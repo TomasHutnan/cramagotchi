@@ -73,6 +73,11 @@ export function ResultSheet({ view }: { view: CheckView }) {
                 <RowBadge status={row.status} />
               </div>
               <p className="text-lg leading-snug font-semibold">{row.question}</p>
+              {row.thanks && (
+                <p className="mt-1 text-sm text-stone-500" data-testid="thanks">
+                  {s.thanksTo(row.thanks)}
+                </p>
+              )}
               {row.debugKey && <p className="text-xs text-stone-400" data-testid="debug-key">key: {row.debugKey}</p>}
               {row.status === "unknown" && (
                 <p className="mt-1 text-base text-stone-600" data-testid="nobody-answered">
