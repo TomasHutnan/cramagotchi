@@ -1,27 +1,111 @@
 @import "tailwindcss";
 
+/* Design tokens: design/tokens.md. Every color is a CSS variable and a Tailwind color (bg-header, text-name, ...). */
 :root {
-  --background: #fff8ec;
-  --foreground: #1f1b16;
-  --accent: #ff7a45;
+  --header: #f2d06c;
+  --avatar-ring: #fcf0d8;
+  --name: #7b6152;
+  --bar-track: #e1ae55;
+  --bar-fill: #ace03d;
+  --stage-top: #e4973b;
+  --stage-horizon: #f5b64e;
+  --stage-bottom: #e7a743;
+  --band: #fce19a;
+  --card-head: #fad160;
+  --card-title: #cc9437;
+  --card-body: #fbe09b;
+  --text: #60605f;
+  --text-muted: #aea07d;
+  --primary: #b6f15b;
+  --primary-side: #79ab30;
+  --primary-text: #4e7f1c;
+  --done-circle: #d9e87b;
+  --locked-circle: #e4d6b3;
+  --locked-face: #cccccc;
+  --locked-side: #999999;
+  --exam-face: #fad160;
+  --exam-side: #cc9437;
+  --dashed: #636361;
   --paper: #fffdf4;
   --paper-line: #b9d3ee;
   --ink: #233a8a;
+  --sheet: #fff8ec;
+  --outline: #1f1b16;
+  --wrong: #e5484d;
+  --wrong-bg: #fff1f0;
+  --student-bubble: #f5b64e;
+  --disabled-side: #cabd9a;
+
+  --background: var(--sheet);
+  --foreground: var(--outline);
+  /* Old orange accent: only the screens TASK6 part 4 restyles still use it. */
+  --accent: #ff7a45;
 }
 
 @theme inline {
+  --color-header: var(--header);
+  --color-avatar-ring: var(--avatar-ring);
+  --color-name: var(--name);
+  --color-bar-track: var(--bar-track);
+  --color-bar-fill: var(--bar-fill);
+  --color-stage-top: var(--stage-top);
+  --color-stage-horizon: var(--stage-horizon);
+  --color-stage-bottom: var(--stage-bottom);
+  --color-band: var(--band);
+  --color-card-head: var(--card-head);
+  --color-card-title: var(--card-title);
+  --color-card-body: var(--card-body);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-side: var(--primary-side);
+  --color-primary-text: var(--primary-text);
+  --color-done-circle: var(--done-circle);
+  --color-locked-circle: var(--locked-circle);
+  --color-locked-face: var(--locked-face);
+  --color-locked-side: var(--locked-side);
+  --color-exam-face: var(--exam-face);
+  --color-exam-side: var(--exam-side);
+  --color-dashed: var(--dashed);
+  --color-paper: var(--paper);
+  --color-paper-line: var(--paper-line);
+  --color-ink: var(--ink);
+  --color-sheet: var(--sheet);
+  --color-outline: var(--outline);
+  --color-wrong: var(--wrong);
+  --color-wrong-bg: var(--wrong-bg);
+  --color-student-bubble: var(--student-bubble);
+  --color-disabled-side: var(--disabled-side);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
+  --font-sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-hand: "Caveat", "Segoe Print", cursive;
 }
 
 body {
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 700;
 }
+
+/* The orange stage: the PNG, with the token gradient underneath as the fallback. */
+.stage-bg {
+  background-color: var(--stage-horizon);
+  background-image: url("/bg/home.png"), linear-gradient(to bottom, var(--stage-top) 0%, var(--stage-horizon) 55%, var(--stage-bottom) 100%);
+  background-size: cover, cover;
+  background-position: center;
+}
+
+/* 3D buttons (design/tokens.md "Shapes"). Pressed: 4 px down, the edge shrinks to 2 px. */
+.btn-3d { transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
+.btn-primary { background: var(--primary); color: var(--primary-text); box-shadow: 0 6px 0 var(--primary-side); }
+.btn-primary:not(:disabled):active { transform: translateY(4px); box-shadow: 0 2px 0 var(--primary-side); }
+.btn-secondary { background: #fff; color: var(--name); border: 3px solid var(--bar-track); box-shadow: 0 5px 0 var(--bar-track); }
+.btn-secondary:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 var(--bar-track); }
+.btn-dashed { background: transparent; color: var(--dashed); border: 3px dashed var(--dashed); }
+.btn-dashed:not(:disabled):active { transform: translateY(2px); }
+.btn-3d.btn-disabled, .btn-3d:disabled { background: var(--locked-circle); color: var(--text-muted); border-color: var(--disabled-side); box-shadow: 0 6px 0 var(--disabled-side); }
 
 /* Notebook notes: handwriting on lined paper. Chat bubbles never use this. */
 .paper {
@@ -57,14 +141,19 @@ body {
   to { transform: none; }
 }
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgb(255 122 69 / 0.55); }
-  100% { box-shadow: 0 0 0 18px rgb(255 122 69 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(182 241 91 / 0.7); }
+  100% { box-shadow: 0 0 0 18px rgb(182 241 91 / 0); }
 }
 .cat-bob { animation: bob 2.4s ease-in-out infinite; }
 .cat-wobble { animation: wobble 0.5s ease-in-out 3; }
 .cat-think { animation: think 0.9s ease-in-out infinite; }
 .pop-in { animation: pop-in 0.35s ease-out both; }
 .sheet-up { animation: sheet-up 0.3s ease-out both; }
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in { animation: fade-in 0.2s ease-out both; }
 .pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
 .pulse-once { animation: pulse-ring 1.2s ease-out 1; }
 

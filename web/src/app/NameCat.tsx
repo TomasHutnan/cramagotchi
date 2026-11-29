@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Cat } from "@/components/Cat";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/lib/i18n";
 
 export function NameCat() {
@@ -69,13 +70,9 @@ export function NameCat() {
           </div>
         </fieldset>
         {error && <p className="text-center text-lg text-red-700">{s.networkError}</p>}
-        <button
-          type="submit"
-          disabled={!name.trim() || busy}
-          className="rounded-2xl border-4 border-foreground bg-accent py-4 text-2xl font-extrabold text-white shadow-[0_5px_0_0_var(--foreground)] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
-        >
+        <Button type="submit" block disabled={!name.trim() || busy}>
           {s.start}
-        </button>
+        </Button>
       </form>
     </main>
   );

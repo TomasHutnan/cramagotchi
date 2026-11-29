@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource/nunito/700.css";
+import "@fontsource/nunito/800.css";
+import "@fontsource/nunito/900.css";
 import "@fontsource/caveat/500.css";
 import "@fontsource/caveat/700.css";
 import "./globals.css";
@@ -9,7 +12,7 @@ export const metadata: Metadata = {
   description: t().tagline,
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff8ec" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f2d06c" };
 
 /** Student screens are designed for 440 x 956 (iPhone 16 Pro Max); wider windows get a centered 440 px column. */
 export default function RootLayout({ children }: LayoutProps<"/">) {

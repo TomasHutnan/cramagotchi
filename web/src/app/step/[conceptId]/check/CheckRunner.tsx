@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Cat } from "@/components/Cat";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/lib/i18n";
 
 export function CheckRunner({ catId, conceptId }: { catId: string; conceptId: string }) {
@@ -36,12 +37,12 @@ export function CheckRunner({ catId, conceptId }: { catId: string; conceptId: st
       </p>
       {failed && (
         <div className="flex gap-3">
-          <button type="button" onClick={() => void run()} className="rounded-2xl border-4 border-foreground bg-accent px-6 py-3 text-xl font-extrabold text-white">
+          <Button size="md" onClick={() => void run()}>
             {s.tryAgain}
-          </button>
-          <Link href={`/step/${conceptId}`} className="rounded-2xl border-4 border-foreground bg-white px-6 py-3 text-xl font-extrabold">
+          </Button>
+          <Button size="md" variant="secondary" href={`/step/${conceptId}`}>
             {s.back}
-          </Link>
+          </Button>
         </div>
       )}
     </main>
