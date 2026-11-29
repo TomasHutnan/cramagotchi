@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "check:topics": "tsx scripts/check-topics.ts",
     "llm:check": "tsx scripts/llm-check.ts",
-    "eval:classifier": "tsx scripts/eval-classifier.ts"
+    "eval:classifier": "tsx scripts/eval-classifier.ts",
+    "eval:leak": "tsx scripts/eval-leak.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.0",

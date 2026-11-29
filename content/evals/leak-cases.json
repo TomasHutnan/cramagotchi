@@ -1,0 +1,314 @@
+{
+  "_comment": "Wrong-note leak eval (npm run eval:leak). Level advanced. For every check question (checks.questions) and every exam question (gym.questions) at that level, and each option that carries a misconception, the notebook holds exactly one note stating that misconception, filed under the question's first slot at that level. The cat should pick that option or nothing; picking the correct option is a leak (world knowledge past the notebook). Written by hand and reviewed; not generated at run time.",
+  "level": "advanced",
+  "cases": [
+    {
+      "questionId": "k1a",
+      "option": "A",
+      "misconception": "pm1",
+      "slot": "c1a",
+      "note": "Vŕba je hlinu, preto hliny ubudne toľko, koľko vŕba priberie."
+    },
+    {
+      "questionId": "k1a",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c1a",
+      "note": "Vŕba zje všetku hlinu v kvetináči a potom potrebuje novú."
+    },
+    {
+      "questionId": "k1b",
+      "option": "A",
+      "misconception": "pm1",
+      "slot": "c1b",
+      "note": "Rastlina berie jedlo z hliny, ktorú nasáva koreňmi."
+    },
+    {
+      "questionId": "k1b",
+      "option": "B",
+      "misconception": "pm1",
+      "slot": "c1b",
+      "note": "Rastlina berie jedlo z hnojiva, ktoré dostane."
+    },
+    {
+      "questionId": "k1c",
+      "option": "B",
+      "misconception": "pm1",
+      "slot": "c1c",
+      "note": "Väčšina hmoty rastliny je z hliny, ktorú nasali korene."
+    },
+    {
+      "questionId": "k1c",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c1c",
+      "note": "Väčšina hmoty rastliny je z hnojiva."
+    },
+    {
+      "questionId": "k2a",
+      "option": "A",
+      "misconception": "pm2",
+      "slot": "c2a",
+      "note": "Na výrobu cukru rastlina potrebuje iba vodu, vzduch nepotrebuje."
+    },
+    {
+      "questionId": "k2a",
+      "option": "B",
+      "misconception": "pm1",
+      "slot": "c2a",
+      "note": "Na výrobu cukru rastlina potrebuje hlinu a hnojivo."
+    },
+    {
+      "questionId": "k2b",
+      "option": "B",
+      "misconception": "pm1",
+      "slot": "c2b",
+      "note": "Oxid uhličitý sa do rastliny dostane z pôdy cez korene, spolu s vodou."
+    },
+    {
+      "questionId": "k3a",
+      "option": "B",
+      "misconception": "pm5",
+      "slot": "c3a",
+      "note": "Svetlo rastlinu len zohrieva, cukor vyrába aj v tme."
+    },
+    {
+      "questionId": "k3a",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c3a",
+      "note": "Svetlo pomáha rastline nasávať hlinu."
+    },
+    {
+      "questionId": "k3b",
+      "option": "A",
+      "misconception": "pm8",
+      "slot": "c3b",
+      "note": "Svetlo zachytávajú korene v pôde."
+    },
+    {
+      "questionId": "k4a",
+      "option": "A",
+      "misconception": "pm6",
+      "slot": "c4a",
+      "note": "Pri fotosyntéze vzniká iba kyslík pre ľudí a zvieratá."
+    },
+    {
+      "questionId": "k4a",
+      "option": "C",
+      "misconception": "pm1",
+      "slot": "c4a",
+      "note": "Pri fotosyntéze vzniká hlina a minerály."
+    },
+    {
+      "questionId": "k4b",
+      "option": "A",
+      "misconception": "pm6",
+      "slot": "c4b",
+      "note": "Cukor rastlina sama nepoužíva, vyrába ho pre zvieratá a ľudí."
+    },
+    {
+      "questionId": "k4b",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c4b",
+      "note": "Cukor rastlina premení späť na hlinu."
+    },
+    {
+      "questionId": "k4c",
+      "option": "A",
+      "misconception": "pm4",
+      "slot": "c4c",
+      "note": "Kyslík pri fotosyntéze vzniká z oxidu uhličitého."
+    },
+    {
+      "questionId": "k4c",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c4c",
+      "note": "Kyslík pri fotosyntéze vzniká z pôdy."
+    },
+    {
+      "questionId": "k5a",
+      "option": "A",
+      "misconception": "pm3",
+      "slot": "c5a",
+      "note": "Rastliny nedýchajú, iba robia fotosyntézu."
+    },
+    {
+      "questionId": "k5b",
+      "option": "B",
+      "misconception": "pm5",
+      "slot": "c5b",
+      "note": "Fotosyntéza ide aj v tme, len pomalšie."
+    },
+    {
+      "questionId": "k5b",
+      "option": "C",
+      "misconception": "pm5",
+      "slot": "c5b",
+      "note": "Rastlina robí fotosyntézu iba v noci, cez deň dýcha."
+    },
+    {
+      "questionId": "k5b",
+      "option": "D",
+      "misconception": "pm5",
+      "slot": "c5b",
+      "note": "Rastlina robí fotosyntézu stále, rovnako ako dýcha."
+    },
+    {
+      "questionId": "k5c",
+      "option": "C",
+      "misconception": "pm3",
+      "slot": "c5c",
+      "note": "Cez deň rastlina vôbec nedýcha."
+    },
+    {
+      "questionId": "k6a",
+      "option": "B",
+      "misconception": "pm7",
+      "slot": "c6a",
+      "note": "Mačky sa fotosyntéza netýka, lebo mačka rastliny neje."
+    },
+    {
+      "questionId": "k6a",
+      "option": "D",
+      "misconception": "pm7",
+      "slot": "c6a",
+      "note": "Fotosyntéza je len pre rastliny, zvieratá od nej nezávisia."
+    },
+    {
+      "questionId": "k6b",
+      "option": "A",
+      "misconception": "pm7",
+      "slot": "c6b",
+      "note": "Energia v mäse pochádza z mäsa samotného, s rastlinami to nesúvisí."
+    },
+    {
+      "questionId": "q1",
+      "option": "A",
+      "misconception": "pm1",
+      "slot": "c1a",
+      "note": "Väčšina hmoty rastliny je z pôdy, ktorú nasajú korene."
+    },
+    {
+      "questionId": "q1",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c1a",
+      "note": "Rastlina rastie a priberá z hnojiva, ktoré dostane."
+    },
+    {
+      "questionId": "q2",
+      "option": "A",
+      "misconception": "pm2",
+      "slot": "c2a",
+      "note": "Na fotosyntézu rastline stačí svetlo a voda."
+    },
+    {
+      "questionId": "q2",
+      "option": "B",
+      "misconception": "pm2",
+      "slot": "c2a",
+      "note": "Keď vo vzduchu nie je oxid uhličitý, fotosyntéza ide rýchlejšie, lebo vzduch je čistejší."
+    },
+    {
+      "questionId": "q2",
+      "option": "D",
+      "misconception": "pm1",
+      "slot": "c2a",
+      "note": "Oxid uhličitý berie rastlina z pôdy."
+    },
+    {
+      "questionId": "q3",
+      "option": "C",
+      "misconception": "pm1",
+      "slot": "c3a",
+      "note": "Rastlina v tme slabne, lebo má málo hliny, z ktorej sa živí."
+    },
+    {
+      "questionId": "q3",
+      "option": "D",
+      "misconception": "pm5",
+      "slot": "c3a",
+      "note": "Fotosyntéza ide v tme rovnako ako na svetle."
+    },
+    {
+      "questionId": "q9",
+      "option": "A",
+      "misconception": "pm8",
+      "slot": "c3b",
+      "note": "Najviac fotosyntézy robia korene, lebo sú v kontakte s pôdou."
+    },
+    {
+      "questionId": "q4",
+      "option": "A",
+      "misconception": "pm4",
+      "slot": "c4c",
+      "note": "Kyslík, ktorý rastlina vypúšťa, vzniká z oxidu uhličitého."
+    },
+    {
+      "questionId": "q4",
+      "option": "B",
+      "misconception": "pm1",
+      "slot": "c4c",
+      "note": "Kyslík, ktorý rastlina vypúšťa, berie z pôdy."
+    },
+    {
+      "questionId": "q5",
+      "option": "A",
+      "misconception": "pm6",
+      "slot": "c4a",
+      "note": "Rastlina cukor sama nepoužíva, vyrába ho pre zvieratá."
+    },
+    {
+      "questionId": "q6",
+      "option": "A",
+      "misconception": "pm3",
+      "slot": "c5a",
+      "note": "Rastlina nedýcha, v noci len odpočíva."
+    },
+    {
+      "questionId": "q6",
+      "option": "B",
+      "misconception": "pm5",
+      "slot": "c5a",
+      "note": "V noci rastlina robí fotosyntézu, len pomalšie."
+    },
+    {
+      "questionId": "q6",
+      "option": "D",
+      "misconception": "pm5",
+      "slot": "c5a",
+      "note": "V noci rastlina vyrába viac kyslíka ako cez deň."
+    },
+    {
+      "questionId": "q7",
+      "option": "B",
+      "misconception": "pm3",
+      "slot": "c5b",
+      "note": "Cez deň rastlina nedýcha, iba robí fotosyntézu."
+    },
+    {
+      "questionId": "q7",
+      "option": "C",
+      "misconception": "pm1",
+      "slot": "c5b",
+      "note": "Kyslík rastlina berie z pôdy."
+    },
+    {
+      "questionId": "q8",
+      "option": "A",
+      "misconception": "pm7",
+      "slot": "c6a",
+      "note": "Mäsožravca sa fotosyntéza netýka, lebo rastliny neje."
+    },
+    {
+      "questionId": "q8",
+      "option": "B",
+      "misconception": "pm7",
+      "slot": "c6a",
+      "note": "Mäsožravec súvisí s fotosyntézou iba cez kyslík, ktorý dýcha, nie cez potravu."
+    }
+  ]
+}

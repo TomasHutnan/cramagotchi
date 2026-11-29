@@ -7,6 +7,7 @@ import "./load-env";
 import fs from "node:fs";
 import path from "node:path";
 import { applyOverrides, classifyRaw, type ClassifyInput } from "../src/server/ai/classify";
+import { llm } from "../src/server/ai/client";
 import { getCatLines } from "../src/server/content/catLines";
 import { askFor, slotsFor } from "../src/server/content/levels";
 import { getDemoTopic, getStep, localize } from "../src/server/content/topics";
@@ -27,6 +28,22 @@ interface Case {
 }
 
 const LEVEL = "older" as const;
+
+// Eval only: wait and retry on rate limits (HTTP 429), so a busy gateway does not show up as wrong labels.
+// The app itself never retries 4xx.
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const originalChat = llm.chatJson.bind(llm);
+llm.chatJson = (async (req: Parameters<typeof originalChat>[0]) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await originalChat(req);
+    } catch (err) {
+      if (!/429/.test(String(err)) || attempt >= 5) throw err;
+      console.log(`   429, waiting ${20 * attempt} s`);
+      await sleep(20_000 * attempt);
+    }
+  }
+}) as typeof llm.chatJson;
 const root = path.resolve(process.cwd(), "..");
 const cases = (JSON.parse(fs.readFileSync(path.join(root, "content/evals/classifier-cases.json"), "utf8")) as { cases: Case[] }).cases;
 const topic = getDemoTopic();

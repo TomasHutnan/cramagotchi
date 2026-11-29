@@ -70,6 +70,8 @@ export const TopicSchema = z.object({
   concepts: z.array(ConceptSchema).min(1),
   misconceptions: z.array(z.object({ id: z.string().min(1), text: LocalizedText })),
   gym: z.object({ name: LocalizedText, questions: z.array(QuestionSchema).min(1) }),
+  /** Per-slot quick-check questions (docs/DIALOGUE.md). Loaded and validated; the quick check still uses `gym` until TASK5. */
+  checks: z.object({ questions: z.array(QuestionSchema) }).optional(),
 });
 
 export type Topic = z.infer<typeof TopicSchema>;
@@ -102,13 +104,13 @@ export function checkTopicIntegrity(topic: Topic): string[] {
   const problems: string[] = [];
   const conceptIds = topic.concepts.map((c) => c.id);
   const misconceptionIds = topic.misconceptions.map((m) => m.id);
-  const questionIds = topic.gym.questions.map((q) => q.id);
+  const questionIds = [...topic.gym.questions, ...(topic.checks?.questions ?? [])].map((q) => q.id);
 
   for (const [label, ids] of [["concept", conceptIds], ["misconception", misconceptionIds], ["question", questionIds]] as const) {
     for (const d of duplicates([...ids])) problems.push(`duplicate ${label} id "${d}"`);
   }
 
-  for (const q of topic.gym.questions) {
+  for (const q of [...topic.gym.questions, ...(topic.checks?.questions ?? [])]) {
     const where = `question ${q.id}`;
     if (!conceptIds.includes(q.concept)) problems.push(`${where}: unknown concept "${q.concept}"`);
     const optionIds = q.options.map((o) => o.id);

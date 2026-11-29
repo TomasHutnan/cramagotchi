@@ -256,6 +256,255 @@
     { "id": "pm7", "text": { "en": "Meat-eaters do not depend on photosynthesis.", "sk": "Mäsožravce od fotosyntézy nezávisia." } },
     { "id": "pm8", "text": { "en": "Photosynthesis happens mainly in the roots.", "sk": "Fotosyntéza prebieha hlavne v koreňoch." } }
   ],
+  "checks": {
+    "_comment": "Quick check of each step: one question per slot, and the cat sees only the notes under that slot. The final exam (gym) mixes slots.",
+    "questions": [
+      {
+        "id": "k1a",
+        "concept": "c1",
+        "slots": ["c1a"],
+        "text": {
+          "en": "A willow grew in a pot for five years and gained over 70 kg. What happened to the soil in the pot?",
+          "sk": "Vŕba rástla päť rokov v kvetináči a pribrala vyše 70 kg. Čo sa stalo s hlinou v kvetináči?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "About 70 kg of it was gone, the willow ate it", "sk": "Ubudlo z nej asi 70 kg, vŕba ju zjedla" }, "misconception": "pm1" },
+          { "id": "B", "text": { "en": "It hardly got less at all, a plant does not eat soil", "sk": "Skoro vôbec neubudla, rastlina hlinu neje" }, "misconception": null },
+          { "id": "C", "text": { "en": "There is more of it, the roots make soil", "sk": "Pribudlo jej, korene ju vyrábajú" }, "misconception": null },
+          { "id": "D", "text": { "en": "All of it was gone, the willow needed new soil", "sk": "Ubudla celá, vŕba potrebovala novú hlinu" }, "misconception": "pm1" }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "k1b",
+        "concept": "c1",
+        "slots": ["c1b"],
+        "text": {
+          "en": "Nobody feeds the cactus in the pot, but it still grows. Where does it get its food?",
+          "sk": "Kaktus v kvetináči nikto nekŕmi, a predsa rastie. Odkiaľ má jedlo?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "From soil that it takes in through its roots", "sk": "Z hliny, ktorú nasáva koreňmi" }, "misconception": "pm1" },
+          { "id": "B", "text": { "en": "From the fertilizer it gets now and then", "sk": "Z hnojiva, ktoré občas dostane" }, "misconception": "pm1" },
+          { "id": "C", "text": { "en": "It makes it itself by photosynthesis", "sk": "Vyrobí si ho sám fotosyntézou" }, "misconception": null },
+          { "id": "D", "text": { "en": "From water, water is its food", "sk": "Z vody, voda je jeho jedlo" }, "misconception": null }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "k1c",
+        "concept": "c1",
+        "slots": ["c1c"],
+        "levels": ["older", "advanced"],
+        "text": {
+          "en": "A plant grows and keeps getting heavier. What is most of the mass it gains made from?",
+          "sk": "Rastlina rastie a je stále ťažšia. Z čoho je väčšina hmoty, ktorú priberie?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "From carbon dioxide in the air and from water", "sk": "Z oxidu uhličitého zo vzduchu a z vody" }, "misconception": null },
+          { "id": "B", "text": { "en": "From soil that the roots took in", "sk": "Z hliny, ktorú nasali korene" }, "misconception": "pm1" },
+          { "id": "C", "text": { "en": "From sunlight that turned into mass", "sk": "Zo slnečného svetla, ktoré sa zmenilo na hmotu" }, "misconception": null },
+          { "id": "D", "text": { "en": "From fertilizer", "sk": "Z hnojiva" }, "misconception": "pm1" }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "k2a",
+        "concept": "c2",
+        "slots": ["c2a"],
+        "text": {
+          "en": "A plant has enough light. What else does it need to make sugar?",
+          "sk": "Rastlina má dosť svetla. Čo ešte potrebuje, aby si vyrobila cukor?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Only water, it does not need air", "sk": "Iba vodu, vzduch nepotrebuje" }, "misconception": "pm2" },
+          { "id": "B", "text": { "en": "Soil and fertilizer", "sk": "Hlinu a hnojivo" }, "misconception": "pm1" },
+          { "id": "C", "text": { "en": "Oxygen and warmth", "sk": "Kyslík a teplo" }, "misconception": null },
+          { "id": "D", "text": { "en": "Carbon dioxide and water", "sk": "Oxid uhličitý a vodu" }, "misconception": null }
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "k2b",
+        "concept": "c2",
+        "slots": ["c2b"],
+        "text": {
+          "en": "How does carbon dioxide get into a plant?",
+          "sk": "Ako sa do rastliny dostane oxid uhličitý?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "From the air through the stomata in the leaves", "sk": "Zo vzduchu cez prieduchy v listoch" }, "misconception": null },
+          { "id": "B", "text": { "en": "From the soil through the roots, together with water", "sk": "Z pôdy cez korene, spolu s vodou" }, "misconception": "pm1" },
+          { "id": "C", "text": { "en": "From the water the plant drinks", "sk": "Z vody, ktorú rastlina pije" }, "misconception": null },
+          { "id": "D", "text": { "en": "Through the flowers", "sk": "Cez kvety" }, "misconception": null }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "k3a",
+        "concept": "c3",
+        "slots": ["c3a"],
+        "text": {
+          "en": "What does a plant use light for?",
+          "sk": "Na čo rastline slúži svetlo?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Light is its food, which it eats", "sk": "Svetlo je jej potrava, ktorú zje" }, "misconception": null },
+          { "id": "B", "text": { "en": "It only warms it, it makes sugar in the dark too", "sk": "Len ju zohrieva, cukor vyrába aj v tme" }, "misconception": "pm5" },
+          { "id": "C", "text": { "en": "It gives it energy to make sugar", "sk": "Dáva jej energiu na výrobu cukru" }, "misconception": null },
+          { "id": "D", "text": { "en": "It helps it take in soil", "sk": "Pomáha jej nasávať hlinu" }, "misconception": "pm1" }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "k3b",
+        "concept": "c3",
+        "slots": ["c3b"],
+        "levels": ["older", "advanced"],
+        "text": {
+          "en": "What in a plant captures the light?",
+          "sk": "Čo v rastline zachytáva svetlo?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "The roots in the soil", "sk": "Korene v pôde" }, "misconception": "pm8" },
+          { "id": "B", "text": { "en": "Green chlorophyll, mainly in the leaves", "sk": "Zelený chlorofyl, hlavne v listoch" }, "misconception": null },
+          { "id": "C", "text": { "en": "The flowers", "sk": "Kvety" }, "misconception": null },
+          { "id": "D", "text": { "en": "The bark on the stem", "sk": "Kôra na stonke" }, "misconception": null }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "k4a",
+        "concept": "c4",
+        "slots": ["c4a"],
+        "text": {
+          "en": "What is made in photosynthesis?",
+          "sk": "Čo vznikne pri fotosyntéze?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Only oxygen for people and animals", "sk": "Iba kyslík pre ľudí a zvieratá" }, "misconception": "pm6" },
+          { "id": "B", "text": { "en": "Carbon dioxide and water", "sk": "Oxid uhličitý a voda" }, "misconception": null },
+          { "id": "C", "text": { "en": "Soil and minerals", "sk": "Hlina a minerály" }, "misconception": "pm1" },
+          { "id": "D", "text": { "en": "Sugar (glucose) and oxygen", "sk": "Cukor (glukóza) a kyslík" }, "misconception": null }
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "k4b",
+        "concept": "c4",
+        "slots": ["c4b"],
+        "text": {
+          "en": "A plant made sugar during the day. What does it do with it?",
+          "sk": "Rastlina si cez deň vyrobila cukor. Čo s ním urobí?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Nothing, it makes it for animals and people", "sk": "Nič, vyrába ho pre zvieratá a ľudí" }, "misconception": "pm6" },
+          { "id": "B", "text": { "en": "It lets all of it out into the air at once", "sk": "Hneď ho celý vypustí do vzduchu" }, "misconception": null },
+          { "id": "C", "text": { "en": "It uses it for energy and for growing", "sk": "Použije ho na energiu a na rast" }, "misconception": null },
+          { "id": "D", "text": { "en": "It turns it back into soil", "sk": "Premení ho späť na hlinu" }, "misconception": "pm1" }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "k4c",
+        "concept": "c4",
+        "slots": ["c4c"],
+        "levels": ["advanced"],
+        "text": {
+          "en": "Which ingredient does the oxygen in photosynthesis come from?",
+          "sk": "Z ktorej suroviny vzniká kyslík pri fotosyntéze?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "From carbon dioxide", "sk": "Z oxidu uhličitého" }, "misconception": "pm4" },
+          { "id": "B", "text": { "en": "From water that was split", "sk": "Z vody, ktorá sa rozložila" }, "misconception": null },
+          { "id": "C", "text": { "en": "From sugar", "sk": "Z cukru" }, "misconception": null },
+          { "id": "D", "text": { "en": "From the soil", "sk": "Z pôdy" }, "misconception": "pm1" }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "k5a",
+        "concept": "c5",
+        "slots": ["c5a"],
+        "text": {
+          "en": "Do plants breathe?",
+          "sk": "Dýchajú rastliny?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "No, plants only do photosynthesis", "sk": "Nie, rastliny iba robia fotosyntézu" }, "misconception": "pm3" },
+          { "id": "B", "text": { "en": "Only in summer, when it is warm", "sk": "Iba v lete, keď je teplo" }, "misconception": null },
+          { "id": "C", "text": { "en": "Yes, they breathe all the time, day and night", "sk": "Áno, dýchajú stále, cez deň aj v noci" }, "misconception": null },
+          { "id": "D", "text": { "en": "Only when they are sick", "sk": "Iba keď sú choré" }, "misconception": null }
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "k5b",
+        "concept": "c5",
+        "slots": ["c5b"],
+        "text": {
+          "en": "When does a plant do photosynthesis?",
+          "sk": "Kedy rastlina robí fotosyntézu?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Only when it has light", "sk": "Iba keď má svetlo" }, "misconception": null },
+          { "id": "B", "text": { "en": "In the dark too, only slower", "sk": "Aj v tme, len pomalšie" }, "misconception": "pm5" },
+          { "id": "C", "text": { "en": "Only at night, in the day it breathes", "sk": "Iba v noci, cez deň dýcha" }, "misconception": "pm5" },
+          { "id": "D", "text": { "en": "All the time, just like it breathes", "sk": "Stále, rovnako ako dýcha" }, "misconception": "pm5" }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "k5c",
+        "concept": "c5",
+        "slots": ["c5c"],
+        "levels": ["older", "advanced"],
+        "text": {
+          "en": "It is a sunny day. Does a plant make more oxygen than it uses?",
+          "sk": "Je slnečný deň. Vyrobí rastlina viac kyslíka, než spotrebuje?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "No, it uses more by breathing", "sk": "Nie, dýchaním ho spotrebuje viac" }, "misconception": null },
+          { "id": "B", "text": { "en": "Yes, photosynthesis makes more than breathing uses", "sk": "Áno, fotosyntézou ho vyrobí viac, než dýchaním spotrebuje" }, "misconception": null },
+          { "id": "C", "text": { "en": "Yes, because it does not breathe at all during the day", "sk": "Áno, lebo cez deň vôbec nedýcha" }, "misconception": "pm3" },
+          { "id": "D", "text": { "en": "It makes exactly as much as it uses", "sk": "Vyrobí presne toľko, koľko spotrebuje" }, "misconception": null }
+        ],
+        "answer": "B"
+      },
+      {
+        "id": "k6a",
+        "concept": "c6",
+        "slots": ["c6a"],
+        "text": {
+          "en": "A cat eats only meat. Does it depend on photosynthesis too?",
+          "sk": "Mačka žerie iba mäso. Závisí aj ona od fotosyntézy?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "Yes, the mouse it eats ate plants", "sk": "Áno, myš, ktorú zje, jedla rastliny" }, "misconception": null },
+          { "id": "B", "text": { "en": "No, a cat does not eat plants", "sk": "Nie, mačka rastliny neje" }, "misconception": "pm7" },
+          { "id": "C", "text": { "en": "Only when it is hungry", "sk": "Iba keď je hladná" }, "misconception": null },
+          { "id": "D", "text": { "en": "No, photosynthesis is only for plants", "sk": "Nie, fotosyntéza je len pre rastliny" }, "misconception": "pm7" }
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "k6b",
+        "concept": "c6",
+        "slots": ["c6b"],
+        "text": {
+          "en": "Where does the energy in meat come from in the first place?",
+          "sk": "Odkiaľ pôvodne pochádza energia v mäse?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "From the meat itself, it has nothing to do with plants", "sk": "Z mäsa samotného, s rastlinami to nesúvisí" }, "misconception": "pm7" },
+          { "id": "B", "text": { "en": "From the water the animal drinks", "sk": "Z vody, ktorú zviera pije" }, "misconception": null },
+          { "id": "C", "text": { "en": "From the oxygen the animal breathes", "sk": "Z kyslíka, ktorý zviera dýcha" }, "misconception": null },
+          { "id": "D", "text": { "en": "From the sun, plants captured it and animals ate them", "sk": "Zo slnka, zachytili ju rastliny a zvieratá ich zjedli" }, "misconception": null }
+        ],
+        "answer": "D"
+      }
+    ]
+  },
   "gym": {
     "name": { "en": "Final exam: Photosynthesis", "sk": "Záverečná skúška: Fotosyntéza" },
     "questions": [
