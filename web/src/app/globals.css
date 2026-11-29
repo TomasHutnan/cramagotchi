@@ -119,18 +119,10 @@ body {
   line-height: 32px;
 }
 
-@keyframes bob {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(-8px) scale(1.03, 0.97); }
-}
 @keyframes wobble {
   0%, 100% { transform: rotate(0); }
   25% { transform: rotate(-8deg); }
   75% { transform: rotate(8deg); }
-}
-@keyframes think {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-3px) rotate(3deg); }
 }
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(8px) scale(0.96); }
@@ -144,9 +136,37 @@ body {
   0% { box-shadow: 0 0 0 0 rgb(182 241 91 / 0.7); }
   100% { box-shadow: 0 0 0 18px rgb(182 241 91 / 0); }
 }
-.cat-bob { animation: bob 2.4s ease-in-out infinite; }
-.cat-wobble { animation: wobble 0.5s ease-in-out 3; }
-.cat-think { animation: think 0.9s ease-in-out infinite; }
+/* Cat motions: one PNG (idle) plus a motion per expression, so every state still looks different (TASK6 part 2). */
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 0.988); }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-10px); }
+}
+@keyframes hop2 {
+  0%, 50%, 100% { transform: translateY(0); }
+  22%, 72% { transform: translateY(-12px); }
+}
+@keyframes pose-listening { to { transform: translateY(-4px) scale(1.03); } }
+@keyframes pose-curious { to { transform: rotate(-8deg); } }
+@keyframes pose-shrug { to { transform: rotate(6deg); } }
+@keyframes pose-sad { to { transform: translateY(6px); filter: brightness(0.9); } }
+.cat-motion { transform-origin: 50% 92%; }
+.cat-m-idle { animation: breathe 3s ease-in-out infinite; }
+.cat-m-listening { animation: pose-listening 0.25s ease-out forwards; }
+.cat-m-thinking { animation: sway 2.4s ease-in-out infinite; }
+.cat-m-gotit { animation: hop 0.3s ease-out 1; }
+.cat-m-curious { animation: pose-curious 0.3s ease-out forwards; }
+.cat-m-dizzy { animation: wobble 0.5s ease-in-out 3; }
+.cat-m-happy, .cat-m-proud { animation: hop2 0.7s ease-out 1; }
+.cat-m-sad { animation: pose-sad 0.4s ease-out forwards; }
+.cat-m-shrug { animation: pose-shrug 0.3s ease-out forwards; }
 .pop-in { animation: pop-in 0.35s ease-out both; }
 .sheet-up { animation: sheet-up 0.3s ease-out both; }
 @keyframes fade-in {

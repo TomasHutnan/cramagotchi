@@ -185,5 +185,41 @@
       "sk": "To už viem.",
       "en": "I know that already."
     }
-  ]
+  ],
+  "pet": [
+    {
+      "sk": "Hm?",
+      "en": "Hm?"
+    },
+    {
+      "sk": "Neruš, premýšľam.",
+      "en": "Don't disturb me, I'm thinking."
+    },
+    {
+      "sk": "Mňau. Teda... áno?",
+      "en": "Meow. I mean... yes?"
+    },
+    {
+      "sk": "Učiť sa budeme, alebo ma budeš hladkať?",
+      "en": "Are we going to learn, or just pet me?"
+    }
+  ],
+  "home": {
+    "new": {
+      "sk": "Ja neviem vôbec nič. Naučíš ma?",
+      "en": "I don't know anything at all. Will you teach me?"
+    },
+    "inProgress": {
+      "sk": "{topic}: mám {passed} z {total} krokov. Pokračujeme?",
+      "en": "{topic}: I have {passed} of {total} steps. Shall we go on?"
+    },
+    "ready": {
+      "sk": "Myslím, že som pripravená na skúšku.",
+      "en": "I think I'm ready for the exam."
+    },
+    "done": {
+      "sk": "Skúšku mám za sebou: {score} z {total}.",
+      "en": "Exam done: {score} of {total}."
+    }
+  }
 }
