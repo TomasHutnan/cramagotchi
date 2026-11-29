@@ -9,8 +9,8 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 2;
-const TABLES = ["embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
+export const SCHEMA_VERSION = 3;
+const TABLES = ["check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS cats (
@@ -56,6 +56,31 @@ CREATE INDEX IF NOT EXISTS notebook_cat ON notebook_entries (cat_id, concept_id,
 CREATE TABLE IF NOT EXISTS embedding_cache (
   key     TEXT PRIMARY KEY,
   vector  BLOB NOT NULL
+);
+
+-- A quick check of one step ('step') or the final exam ('exam'). Totals are computed in code.
+CREATE TABLE IF NOT EXISTS checks (
+  id          TEXT PRIMARY KEY,
+  cat_id      TEXT NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('step', 'exam')),
+  concept_id  TEXT,
+  score       INTEGER NOT NULL,
+  total       INTEGER NOT NULL,
+  passed      INTEGER NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS check_answers (
+  check_id          TEXT NOT NULL REFERENCES checks(id) ON DELETE CASCADE,
+  position          INTEGER NOT NULL,
+  question_id       TEXT NOT NULL,
+  choice            TEXT,
+  unknown           INTEGER NOT NULL,
+  correct           INTEGER NOT NULL,
+  misconception_id  TEXT,
+  cited_entry_ids   TEXT NOT NULL,
+  line              TEXT NOT NULL,
+  PRIMARY KEY (check_id, question_id)
 );
 `;
 

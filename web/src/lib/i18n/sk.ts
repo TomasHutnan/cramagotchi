@@ -51,8 +51,31 @@ export const sk = {
   lockedPage: "???",
   emptyPage: "Zatiaľ prázdne.",
 
-  // M2 placeholder
-  checkComingSoon: "Test príde čoskoro.",
+  // 4. Quick check / graded paper
+  checkRunning: "Píšem test…",
+  checkTitle: (n: number, name: string) => `Test · Krok ${n}: ${name}`,
+  unknownLine: "To ma nikto nenaučil.",
+  believedLine: "Tak som tomu verila.",
+  passedLine: "Hm. Nebolo to zlé.",
+  failedLine: "Hm. Niečo sme pokazili.",
+  score: (score: number, total: number) => `${score} / ${total}`,
+  seeMistakes: "Pozri chyby",
+  nextStep: "Ďalší krok",
+  toPath: "Na cestu",
+  checkError: "Test sa nepodaril. Skús to znova.",
+  tryAgain: "Skúsiť znova",
+
+  // 5. Result sheet
+  resultsTitle: "Čo sa stalo",
+  fromYou: "Toto mám od teba:",
+  teachAgain: "Nauč ma to znova",
+  nobodyTaught: (concept: string) => `To ma nikto nenaučil: ${concept}`,
+  teachMe: "Nauč ma to",
+  close: "Zavrieť",
+  rowCorrect: "Správne",
+  rowWrong: "Zle",
+  rowUnknown: "Nevedela",
+  catChose: "Vybrala som:",
 };
 
 export type Strings = typeof sk;

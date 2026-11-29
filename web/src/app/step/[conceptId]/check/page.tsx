@@ -1,18 +1,19 @@
-import Link from "next/link";
-import { Cat } from "@/components/Cat";
-import { t } from "@/lib/i18n";
+import { notFound, redirect } from "next/navigation";
+import { getDemoTopic, getStep } from "@/server/content/topics";
+import { getDb } from "@/server/db";
+import * as repo from "@/server/db/repo";
+import { getCurrentCat } from "@/server/session";
+import { CheckRunner } from "./CheckRunner";
 
-/** M1 placeholder. Section C (M2) replaces this with the quick check. */
-export default async function CheckPlaceholder({ params }: { params: Promise<{ conceptId: string }> }) {
+export const dynamic = "force-dynamic";
+
+/** "Otestuj ma!" lands here: the cat writes the test, then the graded paper opens. */
+export default async function CheckPage({ params }: { params: Promise<{ conceptId: string }> }) {
+  const cat = await getCurrentCat();
+  if (!cat) redirect("/");
   const { conceptId } = await params;
-  const s = t();
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 px-8">
-      <Cat expression="thinking" size={220} />
-      <p className="text-center text-2xl font-bold">{s.checkComingSoon}</p>
-      <Link href={`/step/${conceptId}`} className="rounded-2xl border-4 border-foreground bg-white px-8 py-4 text-xl font-extrabold">
-        {s.back}
-      </Link>
-    </main>
-  );
+  if (!getStep(getDemoTopic(), conceptId)) notFound();
+  const status = repo.getStepProgress(getDb(), cat.id, conceptId)?.status;
+  if (status !== "current" && status !== "passed") redirect("/path");
+  return <CheckRunner catId={cat.id} conceptId={conceptId} />;
 }

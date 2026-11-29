@@ -44,3 +44,12 @@ One line per decision. Newest last.
 - Notes: a message under 3 words is a claim when it has a verb-like word or two non-filler words ("Rastlina dýcha" yes, "ahoj mica" no).
 - Notes: `getDb` reopens its handle when `SCHEMA_VERSION` changes, so a running dev server never keeps the old tables after a hot reload.
 - Prompt: the follow-up must help answer the step goal (ask about the part of the goal not addressed yet, never other topics, even related ones); added a few-shot example where "fotosyntéza so slnkom a CO2" gets "A tú hlinu teda je, alebo nie?" instead of a question about what photosynthesis produces.
+- M2: the retrieval query is the question plus its four options, so a note about any option's idea (e.g. "z hliny") is found for that question.
+- M2: mock mode uses its own relevance threshold (0.05: any shared word stem), because bag-of-words cosine between a short note and a long question is low; live mode uses RELEVANCE_THRESHOLD (0.55, to be tuned by the eval in M4).
+- M2: the answer model sees notes under short ids (n1..n5); code maps them back to entry ids. Any cited id that was not retrieved is dropped; no valid citation or a choice outside the question's options counts as unknown. A failed or invalid answer call also counts as unknown.
+- M2: mock answers pick the option sharing the most word stems with the retrieved notes (none shared: null) and cite the notes that share a stem with that option.
+- M2: checks store each answer's cited entry ids; "Nauč ma to znova" sends only (checkId, questionId) and the server deactivates the stored cited ids, so a client cannot cross out arbitrary notes.
+- M2: reteach opens the teach screen of the question's own step (its `concept`).
+- M2: a passed step keeps its first `passed_at`; passing makes only the next locked step current. "Ďalší krok" goes to the current step, or the path when none is left.
+- M2: the stamp sound is synthesized with Web Audio (no sound file); if audio is blocked the stamps still land.
+- M2: mic support is read with `useSyncExternalStore` instead of setState in an effect (lint rule).

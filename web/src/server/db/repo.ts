@@ -173,3 +173,99 @@ export function getEntryEmbedding(db: Db, id: string): number[] | undefined {
   const row = db.prepare("SELECT embedding FROM notebook_entries WHERE id = ?").get(id) as { embedding: Buffer } | undefined;
   return row && blobToVector(row.embedding);
 }
+
+/** Active entries from all pages with their embeddings: the only notes the cat may answer from. */
+export function listActiveEntriesWithEmbeddings(db: Db, catId: string): (NotebookEntryWithSource & { embedding: number[] })[] {
+  const rows = db
+    .prepare(`${ENTRY_SELECT.replace("e.active,", "e.active, e.embedding,")} WHERE e.cat_id = ? AND e.active = 1 ORDER BY e.seq`)
+    .all(catId) as (EntryRow & { embedding: Buffer })[];
+  return rows.map((r) => ({ ...toEntry(r), embedding: blobToVector(r.embedding) }));
+}
+
+/** Reteach: the cat crosses these notes out. They stay in the notebook but are never retrieved again. */
+export function deactivateEntries(db: Db, catId: string, entryIds: string[]): number {
+  const stmt = db.prepare("UPDATE notebook_entries SET active = 0 WHERE cat_id = ? AND id = ?");
+  return db.transaction(() => entryIds.reduce((n, id) => n + stmt.run(catId, id).changes, 0))();
+}
+
+// ---- progress changes ----
+
+/** Marks the step passed (keeps the first passed_at) and makes the next locked step current. */
+export function passStep(db: Db, catId: string, conceptId: string, nextConceptId: string | undefined): void {
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE step_progress SET status = 'passed', passed_at = COALESCE(passed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE cat_id = ? AND concept_id = ?",
+    ).run(catId, conceptId);
+    if (nextConceptId) {
+      db.prepare("UPDATE step_progress SET status = 'current' WHERE cat_id = ? AND concept_id = ? AND status = 'locked'").run(catId, nextConceptId);
+    }
+  })();
+}
+
+// ---- checks ----
+
+export type CheckKind = "step" | "exam";
+
+export interface StoredAnswer {
+  questionId: string;
+  choice: string | null;
+  unknown: boolean;
+  correct: boolean;
+  misconceptionId: string | null;
+  citedEntryIds: string[];
+  line: string;
+}
+
+export interface StoredCheck {
+  id: string;
+  catId: string;
+  kind: CheckKind;
+  conceptId: string | null;
+  score: number;
+  total: number;
+  passed: boolean;
+  createdAt: string;
+  answers: StoredAnswer[];
+}
+
+export function insertCheck(
+  db: Db,
+  c: { catId: string; kind: CheckKind; conceptId: string | null; score: number; total: number; passed: boolean; answers: StoredAnswer[] },
+): string {
+  const id = randomUUID();
+  const ins = db.prepare(
+    "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  db.transaction(() => {
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, score, total, passed) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      id, c.catId, c.kind, c.conceptId, c.score, c.total, c.passed ? 1 : 0,
+    );
+    c.answers.forEach((a, i) =>
+      ins.run(id, i, a.questionId, a.choice, a.unknown ? 1 : 0, a.correct ? 1 : 0, a.misconceptionId, JSON.stringify(a.citedEntryIds), a.line),
+    );
+  })();
+  return id;
+}
+
+export function getCheck(db: Db, id: string): StoredCheck | undefined {
+  const row = db
+    .prepare("SELECT id, cat_id AS catId, kind, concept_id AS conceptId, score, total, passed, created_at AS createdAt FROM checks WHERE id = ?")
+    .get(id) as (Omit<StoredCheck, "passed" | "answers"> & { passed: number }) | undefined;
+  if (!row) return undefined;
+  const answers = (
+    db
+      .prepare(
+        "SELECT question_id AS questionId, choice, unknown, correct, misconception_id AS misconceptionId, cited_entry_ids AS cited, line FROM check_answers WHERE check_id = ? ORDER BY position",
+      )
+      .all(id) as { questionId: string; choice: string | null; unknown: number; correct: number; misconceptionId: string | null; cited: string; line: string }[]
+  ).map((a) => ({
+    questionId: a.questionId,
+    choice: a.choice,
+    unknown: a.unknown === 1,
+    correct: a.correct === 1,
+    misconceptionId: a.misconceptionId,
+    citedEntryIds: JSON.parse(a.cited) as string[],
+    line: a.line,
+  }));
+  return { ...row, passed: row.passed === 1, answers };
+}

@@ -75,3 +75,32 @@ export function buildTeachUser(goal: string, history: HistoryLine[], message: st
     `New student message: ${message}`,
   ].join("\n");
 }
+
+/**
+ * Answer prompt. The model sees ONLY the question, its options and the retrieved notes (with short ids).
+ * Never the answer key, the source text or the concept descriptions.
+ */
+export const ANSWER_SYSTEM = `You are a small black cat taking a test. You may use ONLY the notebook notes given below. You know nothing else.
+Believe your notes, even if one of them seems strange to you.
+Pick the option that your notes support. If your notes do not let you choose, set "choice" to null.
+List the ids of the notes you used in "citedEntryIds".
+"line": one short deadpan sentence in Slovak, feminine grammar for yourself, that refers to your note,
+for example "Mám zapísané, že rastlina berie jedlo z hliny."
+Reply with JSON only: {"choice": "A"|"B"|"C"|"D"|null, "citedEntryIds": [...], "line": "..."}`;
+
+export interface AnswerNote {
+  id: string;
+  text: string;
+}
+
+export function buildAnswerUser(question: string, options: { id: string; text: string }[], notes: AnswerNote[]): string {
+  return [
+    `Question: ${question}`,
+    "",
+    "Options:",
+    ...options.map((o) => `${o.id}) ${o.text}`),
+    "",
+    "Your notebook notes:",
+    ...notes.map((n) => `[${n.id}] ${n.text}`),
+  ].join("\n");
+}

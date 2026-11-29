@@ -66,3 +66,12 @@ body {
 .pop-in { animation: pop-in 0.35s ease-out both; }
 .sheet-up { animation: sheet-up 0.3s ease-out both; }
 .pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+/* Graded paper: red-pen stamps land one by one. */
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(2.4) rotate(-18deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-10deg); }
+}
+.stamp { animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.red-pen { color: #d62828; }

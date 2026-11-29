@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Cat, type CatExpression } from "@/components/Cat";
 import { BackIcon, MicIcon, NotebookIcon, SendIcon } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -35,6 +35,8 @@ function getSpeechCtor(): SpeechCtor | undefined {
   const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
+
+const noSubscribe = () => () => {};
 
 let localId = 0;
 const nextId = () => `local-${++localId}`;
@@ -84,7 +86,12 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [activeEntries, setActiveEntries] = useState(view.activeEntries);
   const [sheetOpen, setSheetOpen] = useState(!view.sourceSeen);
   const [sourceSeen, setSourceSeen] = useState(view.sourceSeen);
-  const [micSupported, setMicSupported] = useState(false);
+  // Server render: no mic. Browser: shown only when the Web Speech API exists.
+  const micSupported = useSyncExternalStore(
+    noSubscribe,
+    () => getSpeechCtor() !== undefined,
+    () => false,
+  );
   const [recording, setRecording] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [remindPulse, setRemindPulse] = useState(false);
@@ -99,7 +106,6 @@ export function TeachScreen({ view }: { view: StepView }) {
 
   // Block bodies on purpose: an effect must return nothing or a cleanup function.
   useEffect(() => {
-    setMicSupported(getSpeechCtor() !== undefined);
     return () => recRef.current?.stop();
   }, []);
   useEffect(() => {
