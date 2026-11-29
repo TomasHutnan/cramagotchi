@@ -82,6 +82,9 @@ export default async function OverviewPage() {
                       <span className="font-extrabold text-primary-text">{s.tomorrowOpener}</span>{" "}
                       {localize(qIndex.get(f.questionId)?.text ?? { en: f.questionId })}
                     </span>
+                    <Link href={`/teacher/projector/${f.misconceptionId}`} className="mt-1 w-fit text-sm font-extrabold text-name hover:underline" data-testid="projector-link">
+                      Spustiť na projektore →
+                    </Link>
                   </div>
                 </div>
               </li>

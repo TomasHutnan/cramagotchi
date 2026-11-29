@@ -35,6 +35,11 @@ export default async function MisconceptionsPage() {
                 <span className="tnum font-extrabold">{m.affected}</span>
                 <FixedOpenBar fixed={m.fixed} open={m.open} />
               </summary>
+              <div className="flex gap-3 px-9 pt-1">
+                <a href={`/teacher/projector/${m.misconceptionId}`} className="rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold text-primary-text" data-testid="projector-link">
+                  Spustiť na projektore
+                </a>
+              </div>
               <div className="grid grid-cols-[1.4fr_1fr] gap-6 px-9 pt-1 pb-5">
                 <div>
                   <h3 className="mb-2 text-sm font-black text-name">Vety žiakov</h3>
