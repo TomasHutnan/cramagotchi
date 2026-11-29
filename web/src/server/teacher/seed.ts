@@ -16,6 +16,7 @@ import { gradeFor } from "../game/grade";
 import { histogram } from "../game/stats";
 
 export const DEMO_CLASS = { id: DEMO_CLASS_ID, name: "8.B", subject: "Biológia" } as const;
+export const CLASS_8A = { id: "8a", name: "8.A", subject: "Biológia" } as const;
 /** Lea (exam-ready, for jurors who try the exam and the diploma) keeps a fixed id, so the switch link stays the same after a re-seed. */
 export const LEA_ID = "00000000-0000-4000-8000-000000000025";
 /** Reteach after a failed step check with this probability; otherwise the step stays done and the student moves on. */
@@ -282,6 +283,7 @@ interface StudentPlan {
   skill: number;
   finishes: boolean;
   stopAt: number; // index of the step where a non-finisher stopped studying (mid-step)
+  classId?: string;
 }
 
 function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: () => number, now: number, p: StudentPlan): number | null {
@@ -296,7 +298,7 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
 
   db.prepare(
     "INSERT INTO cats (id, name, level, created_at, class_id, seeded, student_label, leaderboard_opt_in) VALUES (?, ?, ?, ?, ?, 1, ?, 1)",
-  ).run(catId, p.name, LEVEL, createdAt, DEMO_CLASS.id, p.label);
+  ).run(catId, p.name, LEVEL, createdAt, p.classId ?? DEMO_CLASS.id, p.label);
   const prog = db.prepare("INSERT INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, 'locked')");
   for (const s of steps) prog.run(catId, s.id);
 
@@ -462,6 +464,17 @@ export function seedDemo(db: Db, now = Date.now()): SeedResult {
       if (score !== null) scores.push(score);
     }
     seedLea(db, topic, texts, rng, now);
+
+    // Class 8.A (TASK11): 16 strong students, almost every first try correct, so the material is too easy.
+    db.prepare(
+      "INSERT INTO classes (id, name, subject, simulated) VALUES (?, ?, ?, 1) ON CONFLICT(id) DO UPDATE SET name = excluded.name, subject = excluded.subject, simulated = 1",
+    ).run(CLASS_8A.id, CLASS_8A.name, CLASS_8A.subject);
+    db.prepare("DELETE FROM class_topic_level WHERE class_id IN (?, ?)").run(CLASS_8A.id, DEMO_CLASS.id);
+    const rngA = makeRng(43);
+    const namesA = shuffle(rngA, CAT_NAMES);
+    for (let i = 0; i < 16; i++) {
+      seedStudent(db, topic, texts, rngA, now, { label: `Žiak ${i + 1}`, name: namesA[i], skill: 0.995, finishes: true, stopAt: -1, classId: CLASS_8A.id });
+    }
   })();
 
   const total = questionsFor(topic, LEVEL).length;

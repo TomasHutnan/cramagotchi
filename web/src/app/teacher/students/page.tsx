@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getDb } from "@/server/db";
+import { teacherClassId } from "@/server/teacher/current";
 import { loadClass } from "@/server/teacher/classData";
 import { Card, daysAgo, PageTitle } from "../_components/ui";
 import { StudentsTable, type StudentRow } from "./StudentsTable";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ score?: string; risk?: string; forgetting?: string }> }) {
   const q = await searchParams;
-  const data = loadClass(getDb());
+  const data = loadClass(getDb(), await teacherClassId());
   if (!data) return null;
   const score = q.score !== undefined && /^\d+$/.test(q.score) ? Number(q.score) : null;
   const risk = q.risk === "1";

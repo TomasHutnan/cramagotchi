@@ -43,7 +43,7 @@ describe("seed:demo", () => {
     const before = count("SELECT COUNT(*) AS n FROM notebook_entries");
     seedDemo(db);
     expect(count("SELECT COUNT(*) AS n FROM notebook_entries")).toBe(before);
-    expect(count("SELECT COUNT(*) AS n FROM cats")).toBe(26);
+    expect(count("SELECT COUNT(*) AS n FROM cats")).toBe(42); // 24 in 8.B, Lea, 16 in 8.A, the live cat;
     expect(repo.getCat(db, live.id)).toBeDefined();
   });
 
@@ -73,12 +73,12 @@ describe("seed:demo", () => {
     seedDemo(db, now);
     const rows = db
       .prepare(
-        "SELECT c.id, SUM(p.status IN ('passed', 'done')) AS n, SUM(p.status = 'done') AS d FROM cats c JOIN step_progress p ON p.cat_id = c.id WHERE c.seeded = 1 AND c.id <> ? GROUP BY c.id",
+        "SELECT c.id, SUM(p.status IN ('passed', 'done')) AS n, SUM(p.status = 'done') AS d FROM cats c JOIN step_progress p ON p.cat_id = c.id WHERE c.seeded = 1 AND c.class_id = '8b' AND c.id <> ? GROUP BY c.id",
       )
       .all(LEA_ID) as { id: string; n: number; d: number }[];
     expect(rows.filter((p) => p.n === 6).length).toBe(17);
     expect(new Set(rows.filter((p) => p.n < 6).map((p) => p.n)).size).toBeGreaterThanOrEqual(4);
-    expect(count("SELECT COUNT(*) AS n FROM checks WHERE kind = 'exam'")).toBe(17);
+    expect(count("SELECT COUNT(*) AS n FROM checks c JOIN cats k ON k.id = c.cat_id WHERE c.kind = 'exam' AND k.class_id = '8b'")).toBe(17);
     expect(rows.reduce((a, r) => a + r.d, 0)).toBeGreaterThan(0);
     for (const r of rows.filter((x) => x.n < 6)) {
       const last = (db.prepare("SELECT MAX(created_at) AS t FROM messages WHERE cat_id = ?").get(r.id) as { t: string }).t;

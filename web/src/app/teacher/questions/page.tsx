@@ -1,13 +1,14 @@
 import { localize, type Question } from "@/server/content/topics";
 import { getDb } from "@/server/db";
+import { teacherClassId } from "@/server/teacher/current";
 import type { QuestionStat } from "@/server/game/stats";
 import { loadClass, misconceptionText, stepLabel, type ClassData } from "@/server/teacher/classData";
 import { Card, PageTitle, pct, ShareBar } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default function QuestionsPage() {
-  const data = loadClass(getDb());
+export default async function QuestionsPage() {
+  const data = loadClass(getDb(), await teacherClassId());
   if (!data) return null;
   const stats = new Map(data.questionStats.map((q) => [q.questionId, q]));
   return (
@@ -25,14 +26,15 @@ export default function QuestionsPage() {
 
 function QuestionTable({ questions, stats, data }: { questions: Question[]; stats: Map<string, QuestionStat>; data: ClassData }) {
   const order = new Map(data.steps.map((s) => [s.id, s.order]));
-  const rows = questions.slice().sort((a, b) => (order.get(a.concept) ?? 0) - (order.get(b.concept) ?? 0));
+  // Sorted by p (hardest first); questions without answers last.
+  const rows = questions.slice().sort((a, b) => (stats.get(a.id)?.firstTryRate ?? 2) - (stats.get(b.id)?.firstTryRate ?? 2) || (order.get(a.concept) ?? 0) - (order.get(b.concept) ?? 0));
   return (
     <table className="tt w-full text-sm">
       <thead>
         <tr className="text-left text-xs text-text-muted">
           <th className="pb-2 font-extrabold">Otázka</th>
           <th className="pb-2 font-extrabold">Krok</th>
-          <th className="pb-2 font-extrabold">Na prvý pokus</th>
+          <th className="pb-2 font-extrabold">Náročnosť (p)</th>
           <th className="pb-2 font-extrabold">Najčastejšia zlá odpoveď</th>
         </tr>
       </thead>
@@ -48,7 +50,9 @@ function QuestionTable({ questions, stats, data }: { questions: Question[]; stat
                 {st ? (
                   <>
                     <ShareBar value={st.firstTryRate} width={90} color={st.firstTryRate < 0.5 ? "bg-wrong" : "bg-primary-side"} />{" "}
-                    <span className="ml-1 font-extrabold">{pct(st.firstTryRate)}</span> <span className="text-text-muted">({st.students})</span>
+                    <span className="ml-1 font-extrabold">{st.firstTryRate.toFixed(2).replace(".", ",")}</span> <span className="text-text-muted">({st.students})</span>
+                    {st.firstTryRate > 0.85 && <span className="ml-2 rounded-full bg-sheet px-2 py-0.5 text-xs font-extrabold text-text-muted">ľahká</span>}
+                    {st.firstTryRate < 0.3 && <span className="ml-2 rounded-full bg-wrong-bg px-2 py-0.5 text-xs font-extrabold text-wrong">ťažká</span>}
                   </>
                 ) : (
                   <span className="text-text-muted">bez odpovedí</span>

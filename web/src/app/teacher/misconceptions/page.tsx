@@ -1,13 +1,14 @@
 import { localize } from "@/server/content/topics";
 import { getDb } from "@/server/db";
+import { teacherClassId } from "@/server/teacher/current";
 import { loadClass, misconceptionText, questionIndex, stepLabel } from "@/server/teacher/classData";
 import { Card, Chip, FixedOpenBar, PageTitle, Quote, shortDate } from "../_components/ui";
 
 export const dynamic = "force-dynamic";
 
 /** Every misconception the class taught, sorted by open count; a row expands to every sentence and the questions. */
-export default function MisconceptionsPage() {
-  const data = loadClass(getDb());
+export default async function MisconceptionsPage() {
+  const data = loadClass(getDb(), await teacherClassId());
   if (!data) return null;
   const qIndex = questionIndex(data.topic);
   const names = new Map(data.students.map((s) => [s.catId, s]));

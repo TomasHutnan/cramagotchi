@@ -252,6 +252,47 @@ export function coverage(students: CoverageStudent[], steps: string[]): Coverage
   });
 }
 
+// ---- difficulty (TASK11 part 2) ----
+
+/** Per student: the share of correct answers over the first attempt at each step check (retakes do not count). */
+export function firstTryScores(answers: AnswerRow[]): { catId: string; score: number }[] {
+  const first = new Map<string, { checkId: string; at: string }>();
+  for (const a of answers) {
+    if (a.kind !== "step") continue;
+    const k = `${a.catId}\u0000${a.conceptId}`;
+    const f = first.get(k);
+    if (!f || a.at < f.at) first.set(k, { checkId: a.checkId, at: a.at });
+  }
+  const firstIds = new Set([...first.values()].map((f) => f.checkId));
+  const per = new Map<string, { ok: number; n: number }>();
+  for (const a of answers) {
+    if (!firstIds.has(a.checkId)) continue;
+    const p = per.get(a.catId) ?? { ok: 0, n: 0 };
+    p.n++;
+    if (a.correct) p.ok++;
+    per.set(a.catId, p);
+  }
+  return [...per].map(([catId, p]) => ({ catId, score: p.n === 0 ? 0 : p.ok / p.n }));
+}
+
+/** Per question: p = the share of students who got it right on their first try. */
+export function itemDifficulty(answers: AnswerRow[]): { questionId: string; p: number; students: number }[] {
+  return questionStats(answers).map((q) => ({ questionId: q.questionId, p: q.firstTryRate, students: q.students }));
+}
+
+export type DifficultyVerdict = "ok" | "tooEasy" | "tooHard";
+
+/** scores 0..1 per student. tooEasy: mean 90 %+ or 70 %+ of students all correct; tooHard: mean under 40 %. */
+export function difficultyVerdict(scores: number[], _items: unknown[] = []): DifficultyVerdict {
+  void _items;
+  if (scores.length === 0) return "ok";
+  const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const perfect = scores.filter((s) => s >= 1).length / scores.length;
+  if (mean >= 0.9 || perfect >= 0.7) return "tooEasy";
+  if (mean < 0.4) return "tooHard";
+  return "ok";
+}
+
 // ---- grades ----
 
 export interface GradeDistribution {

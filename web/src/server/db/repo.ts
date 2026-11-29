@@ -53,6 +53,25 @@ export interface NotebookEntryWithSource extends NotebookEntry {
 
 // ---- cats and progress ----
 
+/** The class level for a topic (TASK11), or null. */
+export function getClassTopicLevel(db: Db, classId: string, topicId: string): string | null {
+  return (db.prepare("SELECT level FROM class_topic_level WHERE class_id = ? AND topic_id = ?").pluck().get(classId, topicId) as string | undefined) ?? null;
+}
+
+export function setClassTopicLevel(db: Db, classId: string, topicId: string, level: string): void {
+  db.prepare("INSERT INTO class_topic_level (class_id, topic_id, level) VALUES (?, ?, ?) ON CONFLICT(class_id, topic_id) DO UPDATE SET level = excluded.level").run(classId, topicId, level);
+}
+
+/** The level a cat's checks use for a topic: its class's level when the teacher set one. */
+export function classLevelForCat(db: Db, catId: string, topicId: string): string | null {
+  return (
+    (db
+      .prepare("SELECT l.level FROM class_topic_level l JOIN cats k ON k.class_id = l.class_id WHERE k.id = ? AND l.topic_id = ?")
+      .pluck()
+      .get(catId, topicId) as string | undefined) ?? null
+  );
+}
+
 /** The demo class (TASK8). A cat created in the app joins it when it exists, so live work shows up in the teacher app. */
 export const DEMO_CLASS_ID = "8b";
 export const LIVE_STUDENT_LABEL = "Naživo";
@@ -302,6 +321,8 @@ export function insertCheck(
     /** Default: the topic of `conceptId`, else the demo topic. */
     topicId?: string;
     grade?: number | null;
+    /** The content level the questions were asked at. */
+    level?: string | null;
     score: number;
     total: number;
     passed: boolean;
@@ -314,8 +335,8 @@ export function insertCheck(
     "INSERT INTO check_answers (check_id, position, question_id, choice, unknown, correct, misconception_id, cited_entry_ids, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   db.transaction(() => {
-    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, score, total, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
-      id, c.catId, c.kind, c.conceptId, topicId, c.grade ?? null, c.score, c.total, c.passed ? 1 : 0, nowIso(db),
+    db.prepare("INSERT INTO checks (id, cat_id, kind, concept_id, topic_id, grade, level, score, total, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+      id, c.catId, c.kind, c.conceptId, topicId, c.grade ?? null, c.level ?? null, c.score, c.total, c.passed ? 1 : 0, nowIso(db),
     );
     c.answers.forEach((a, i) =>
       ins.run(id, i, a.questionId, a.choice, a.unknown ? 1 : 0, a.correct ? 1 : 0, a.misconceptionId, JSON.stringify(a.citedEntryIds), a.line),

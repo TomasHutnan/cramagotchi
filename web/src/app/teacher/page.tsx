@@ -2,16 +2,18 @@ import Link from "next/link";
 import { teacherSk as s } from "@/lib/i18n/teacher";
 import { localize } from "@/server/content/topics";
 import { getDb } from "@/server/db";
+import { teacherClassId } from "@/server/teacher/current";
 import { loadClass, misconceptionText, questionIndex, stepLabel } from "@/server/teacher/classData";
 import { ExamHistogram } from "./_components/ExamHistogram";
 import { GradeChart } from "./_components/GradeChart";
+import { DifficultyCard } from "./_components/DifficultyCard";
 import { Heatmap } from "./_components/Heatmap";
 import { Card, FixedOpenBar, num, pct, Quote } from "./_components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default function OverviewPage() {
-  const data = loadClass(getDb());
+export default async function OverviewPage() {
+  const data = loadClass(getDb(), await teacherClassId());
   if (!data) return null;
   const { students, histogram: h, examTotal, steps, topic } = data;
   const live = students.filter((x) => x.live).length;
@@ -87,6 +89,8 @@ export default function OverviewPage() {
           </ol>
         </Card>
       </div>
+
+      <DifficultyCard data={data} />
 
       <Card
         title={s.wrongTitle}

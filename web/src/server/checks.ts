@@ -19,6 +19,11 @@ export function examPassed(score: number, total: number): boolean {
   return total > 0 && gradeFor(score, total).value < 5;
 }
 
+/** Checks and exams use the class's level for the topic when the teacher set one (TASK11), else the cat's own. */
+export function checkLevel(db: Db, cat: repo.Cat, topic: Topic): Level {
+  return levelIn(topic, (repo.classLevelForCat(db, cat.id, topic.id) as Level | null) ?? cat.level);
+}
+
 /** The quick check of a step: the step's check questions at the cat's level, in slot order. */
 export function stepQuestions(topic: Topic, conceptId: string, level: Level): Question[] {
   const concept = topic.concepts.find((c) => c.id === conceptId);
@@ -53,13 +58,13 @@ export async function runStepCheck(db: Db, catId: string, conceptId: string): Pr
   const cat = repo.getCat(db, catId);
   const status = repo.getStepProgress(db, catId, conceptId)?.status;
   if (!topic || !cat || !stepOpen(status)) return { ok: false, error: "locked" };
-  const level = levelIn(topic, cat.level);
+  const level = checkLevel(db, cat, topic);
   const questions = stepQuestions(topic, conceptId, level);
   if (questions.length === 0) return { ok: false, error: "noQuestions" };
 
   const answers = await answerAll(db, catId, questions, level);
   const sum = totals(answers);
-  const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, topicId: topic.id, score: sum.score, total: sum.total, passed: sum.passed, answers });
+  const checkId = repo.insertCheck(db, { catId, kind: "step", conceptId, topicId: topic.id, level, score: sum.score, total: sum.total, passed: sum.passed, answers });
 
   // Any finished check unlocks the next step (TASK7 part 2): passed when all correct, else done.
   const steps = getSteps(topic);
@@ -86,7 +91,7 @@ export async function runExam(db: Db, catId: string, topicId: string = DEMO_TOPI
   const cat = repo.getCat(db, catId);
   const topic = getTopic(topicId);
   if (!cat || !topic || !examUnlocked(db, catId, topicId)) return { ok: false, error: "locked" };
-  const level = levelIn(topic, cat.level);
+  const level = checkLevel(db, cat, topic);
   const questions = questionsFor(topic, level);
   if (questions.length === 0) return { ok: false, error: "noQuestions" };
 
@@ -95,6 +100,6 @@ export async function runExam(db: Db, catId: string, topicId: string = DEMO_TOPI
   const total = answers.length;
   const grade = gradeFor(score, total);
   const passed = grade.value < 5;
-  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, topicId, grade: grade.value, score, total, passed, answers });
+  const checkId = repo.insertCheck(db, { catId, kind: "exam", conceptId: null, topicId, grade: grade.value, level, score, total, passed, answers });
   return { ok: true, checkId, passed, score, total, grade: grade.value };
 }

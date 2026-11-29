@@ -126,6 +126,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+const LEVEL_TAG: Record<string, string> = { younger: "ľahšia", older: "bežná", advanced: "náročnejšia", university: "VŠ" };
+function LevelTag({ level }: { level: string | null }) {
+  if (!level) return null;
+  return <span className="ml-2 rounded-full bg-locked-circle px-2 py-0.5 text-[11px] font-extrabold text-text-muted">{LEVEL_TAG[level] ?? level}</span>;
+}
+
 function Event({ e, steps }: { e: TimelineEvent; steps: Parameters<typeof stepLabel>[0] }) {
   switch (e.kind) {
     case "teach":
@@ -141,6 +147,7 @@ function Event({ e, steps }: { e: TimelineEvent; steps: Parameters<typeof stepLa
           <span className={`tnum font-extrabold ${e.passed ? "text-primary-text" : "text-wrong"}`}>
             {e.passed ? "prešla" : "neprešla"} {e.score}/{e.total}
           </span>
+          <LevelTag level={e.level} />
         </span>
       );
     case "reteach":
@@ -154,6 +161,7 @@ function Event({ e, steps }: { e: TimelineEvent; steps: Parameters<typeof stepLa
         <span className="text-sm font-black">
           Záverečná skúška · <span className={`tnum ${e.passed ? "text-primary-text" : "text-wrong"}`}>{e.score}/{e.total}</span> ·{" "}
           <span className="tnum">známka {e.grade}</span>
+          <LevelTag level={e.level} />
         </span>
       );
   }

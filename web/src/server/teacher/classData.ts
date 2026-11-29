@@ -9,11 +9,13 @@ import { DEMO_CLASS_ID } from "../db/repo";
 import { bestGrade, gradeFor, type GradeValue } from "../game/grade";
 import { now as clockNow } from "../clock";
 import { slotFreshness } from "../freshness";
+import { topicLevels } from "../content/levels";
+import { getClassTopicLevel } from "../db/repo";
 import { catStreak } from "../path";
 import {
-  activity, atRisk, coverage, forTomorrow, gradeDistribution, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
+  activity, atRisk, coverage, difficultyVerdict, firstTryScores, forTomorrow, gradeDistribution, histogram, misconceptions, questionStats, riskLabel, selfCorrections,
   type AnswerRow, type CellState, type CoverageRow, type GradeDistribution, type ForTomorrowItem, type Histogram, type MisconceptionStat, type NoteRow,
-  type QuestionStat, type RiskReason, type SelfCorrections,
+  type DifficultyVerdict, type QuestionStat, type RiskReason, type SelfCorrections,
 } from "../game/stats";
 
 export interface ClassInfo {
@@ -71,6 +73,7 @@ export interface ClassData {
   questionStats: QuestionStat[];
   activity: { day: string; count: number }[];
   passedShare: number;
+  difficulty: { scores: number[]; verdict: DifficultyVerdict; mean: number; perfectShare: number; level: string | null; levels: string[] };
 }
 
 /** Every question of the topic by id: the per-slot checks first, then the exam. */
@@ -257,6 +260,18 @@ export function loadClass(db: Db, classId = DEMO_CLASS_ID, now = clockNow(db)): 
     forTomorrow: forTomorrow(mis, checkIds),
     questionStats: questionStats(answers),
     activity: activity(passEvents, 14, today),
+    difficulty: (() => {
+      const scores = firstTryScores(answers).map((x) => x.score);
+      const mean = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+      return {
+        scores,
+        verdict: difficultyVerdict(scores),
+        mean,
+        perfectShare: scores.length ? scores.filter((x) => x >= 1).length / scores.length : 0,
+        level: getClassTopicLevel(db, classId, topic.id),
+        levels: topicLevels(topic),
+      };
+    })(),
     passedShare: students.length === 0 ? 0 : students.reduce((a, s) => a + s.passed, 0) / (students.length * steps.length),
   };
 }

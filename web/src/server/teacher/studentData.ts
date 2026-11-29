@@ -26,9 +26,9 @@ export interface NotebookPage {
 
 export type TimelineEvent =
   | { kind: "teach"; at: string; conceptId: string; messages: number }
-  | { kind: "check"; at: string; conceptId: string; passed: boolean; score: number; total: number }
+  | { kind: "check"; at: string; conceptId: string; passed: boolean; score: number; total: number; level: string | null }
   | { kind: "reteach"; at: string; conceptId: string; note: string }
-  | { kind: "exam"; at: string; score: number; total: number; passed: boolean; grade: number };
+  | { kind: "exam"; at: string; score: number; total: number; passed: boolean; grade: number; level: string | null };
 
 export interface StudentDetail {
   summary: StudentSummary;
@@ -39,7 +39,8 @@ export interface StudentDetail {
 }
 
 export function loadStudent(db: Db, catId: string, now = clockNow(db)): StudentDetail | undefined {
-  const data = loadClass(db, DEMO_CLASS_ID, now);
+  const classId = (db.prepare("SELECT class_id FROM cats WHERE id = ?").pluck().get(catId) as string | null) ?? DEMO_CLASS_ID;
+  const data = loadClass(db, classId, now);
   const summary = data?.students.find((s) => s.catId === catId);
   if (!data || !summary) return undefined;
   const level = summary.level as Level;
@@ -91,13 +92,13 @@ function timeline(db: Db, catId: string, answers: AnswerRow[], notes: NoteRow[])
 
   // Checks and exams.
   const checks = db
-    .prepare("SELECT id, kind, concept_id AS conceptId, score, total, passed, grade, created_at AS at FROM checks WHERE cat_id = ? ORDER BY created_at")
-    .all(catId) as { id: string; kind: "step" | "exam"; conceptId: string | null; score: number; total: number; passed: number; grade: number | null; at: string }[];
+    .prepare("SELECT id, kind, concept_id AS conceptId, score, total, passed, grade, level, created_at AS at FROM checks WHERE cat_id = ? ORDER BY created_at")
+    .all(catId) as { id: string; kind: "step" | "exam"; conceptId: string | null; score: number; total: number; passed: number; grade: number | null; level: string | null; at: string }[];
   for (const c of checks) {
     if (c.kind === "exam") {
-      events.push({ kind: "exam", at: c.at, score: c.score, total: c.total, passed: c.passed === 1, grade: c.grade ?? gradeFor(c.score, c.total).value });
+      events.push({ kind: "exam", at: c.at, score: c.score, total: c.total, passed: c.passed === 1, grade: c.grade ?? gradeFor(c.score, c.total).value, level: c.level });
     }
-    else events.push({ kind: "check", at: c.at, conceptId: c.conceptId ?? "", passed: c.passed === 1, score: c.score, total: c.total });
+    else events.push({ kind: "check", at: c.at, conceptId: c.conceptId ?? "", passed: c.passed === 1, score: c.score, total: c.total, level: c.level });
   }
 
   // Reteaching: a crossed-out note that a wrong answer cited. It was crossed out after that answer,

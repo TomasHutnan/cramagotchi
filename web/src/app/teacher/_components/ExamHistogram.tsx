@@ -10,7 +10,8 @@ const PAD = { l: 36, r: 16, t: 24, b: 36 };
  * Exam histogram: one bar per score 0..max, a normal curve from the mean and standard deviation (scaled to counts),
  * and lines for the mean and median. Each bar links to the students with that score.
  */
-export function ExamHistogram({ h, max }: { h: Histogram; max: number }) {
+/** `percentBins`: bins are tenths (0..10), labeled in %, and bars do not link to students. */
+export function ExamHistogram({ h, max, percentBins = false }: { h: Histogram; max: number; percentBins?: boolean }) {
   const cw = (W - PAD.l - PAD.r) / (max + 1);
   const x = (score: number) => PAD.l + (score + 0.5) * cw;
   const pdf = (v: number) => (h.sd > 0 ? (h.n / (h.sd * Math.sqrt(2 * Math.PI))) * Math.exp(-((v - h.mean) ** 2) / (2 * h.sd ** 2)) : 0);
@@ -38,7 +39,7 @@ export function ExamHistogram({ h, max }: { h: Histogram; max: number }) {
         </g>
       ))}
       {h.bins.map((count, score) => (
-        <a key={score} href={`/teacher/students?score=${score}`}>
+        <a key={score} href={percentBins ? undefined : `/teacher/students?score=${score}`}>
           <title>{`${score} z ${max}: ${count}`}</title>
           <rect x={x(score) - cw * 0.38} y={PAD.t} width={cw * 0.76} height={H - PAD.t - PAD.b} fill="transparent" />
           <rect
@@ -56,7 +57,7 @@ export function ExamHistogram({ h, max }: { h: Histogram; max: number }) {
             </text>
           )}
           <text x={x(score)} y={H - PAD.b + 18} textAnchor="middle" className="tnum fill-text text-[12px] font-extrabold">
-            {score}
+            {percentBins ? score * 10 : score}
           </text>
         </a>
       ))}
@@ -65,11 +66,11 @@ export function ExamHistogram({ h, max }: { h: Histogram; max: number }) {
         <>
           <line x1={x(h.mean)} x2={x(h.mean)} y1={PAD.t - 8} y2={H - PAD.b} stroke="#1F1B16" strokeWidth={1.5} strokeDasharray="5 4" />
           <text x={x(h.mean) - 5} y={PAD.t - 10} textAnchor="end" className="fill-outline text-[11px] font-extrabold">
-            {s.histMean} {num(h.mean)}
+            {s.histMean} {percentBins ? `${Math.round(h.mean * 10)} %` : num(h.mean)}
           </text>
           <line x1={x(h.median)} x2={x(h.median)} y1={PAD.t + 6} y2={H - PAD.b} stroke="#E5484D" strokeWidth={1.5} strokeDasharray="2 3" />
           <text x={x(h.median) + 5} y={PAD.t + 14} className="fill-wrong text-[11px] font-extrabold">
-            {s.histMedian} {num(h.median, h.median % 1 === 0 ? 0 : 1)}
+            {s.histMedian} {percentBins ? `${Math.round(h.median * 10)} %` : num(h.median, h.median % 1 === 0 ? 0 : 1)}
           </text>
         </>
       )}
