@@ -83,7 +83,8 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
 
   const text = input.text.trim();
   const history = repo.listStepMessages(db, input.catId, input.conceptId, HISTORY_MESSAGES);
-  const turn = history.filter((m) => m.role === "cat").length;
+  // All cat replies in the step, not just the recent history window, so mock follow-ups keep rotating.
+  const turn = repo.listStepMessages(db, input.catId, input.conceptId).filter((m) => m.role === "cat").length;
   const studentMessage = repo.insertMessage(db, input.catId, input.conceptId, "student", text);
 
   let reply: TeachReply;

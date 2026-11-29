@@ -25,3 +25,7 @@ One line per decision. Newest last.
 - M1: after a pasted or too-long refusal the field is cleared, so the student restarts in their own words.
 - M1: Caveat comes from `@fontsource/caveat` (served locally, latin-ext), so the app needs no network for fonts.
 - M1: React effects use block bodies; Chrome's `scrollIntoView` now returns a Promise, which crashed React when returned as an effect cleanup.
+- Fixes: the teach screen is header (shrink-0) / chat (only scroll container) / footer (shrink-0); with messages the header is a 64 px cat plus a one-line goal that expands on tap.
+- Fixes: cat names are saved with the first letter capitalized (`formatCatName`), the rest as typed.
+- Fixes: mock follow-ups rotate by all cat replies in the step, not by the 6-message history window (they got stuck after 3 turns).
+- Fixes: `devIndicators: false` in `next.config.ts`.

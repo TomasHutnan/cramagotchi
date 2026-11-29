@@ -85,6 +85,9 @@ export function TeachScreen({ view }: { view: StepView }) {
   const [sourceSeen, setSourceSeen] = useState(view.sourceSeen);
   const [micSupported, setMicSupported] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  // Once there is a conversation, the header shrinks so the chat gets the room.
+  const compact = items.length > 0;
 
   const pastedRef = useRef(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
@@ -221,29 +224,48 @@ export function TeachScreen({ view }: { view: StepView }) {
   }
 
   return (
+    // Column layout: header, chat (the only scroll container), footer. Nothing is positioned over the chat.
     <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center justify-between gap-2 px-3 pt-3">
-        <Link href="/path" aria-label={s.back} className="flex size-12 items-center justify-center rounded-full active:bg-black/5">
-          <BackIcon className="size-8" />
-        </Link>
-        <span className="truncate text-lg font-extrabold">
-          {s.stepLabel(view.order)} · {view.name}
-        </span>
-        <button
-          type="button"
-          onClick={openSheet}
-          className="shrink-0 rounded-full border-2 border-foreground bg-white px-3 py-2 text-sm font-bold active:translate-y-0.5"
-        >
-          {s.remindMe}
-        </button>
-      </header>
-
-      <section className="flex flex-col items-center px-5">
-        <Cat expression={expression} size={128} />
-        <div className="mt-1 w-full rounded-2xl border-4 border-foreground bg-amber-100 px-4 py-3 text-center text-xl leading-snug font-bold" data-testid="goal">
-          {view.goal}
+      <header className="shrink-0 border-b-2 border-foreground/10 pb-2" data-testid="teach-header">
+        <div className="flex items-center justify-between gap-2 px-3 pt-3">
+          <Link href="/path" aria-label={s.back} className="flex size-12 shrink-0 items-center justify-center rounded-full active:bg-black/5">
+            <BackIcon className="size-8" />
+          </Link>
+          <span className="truncate text-lg font-extrabold">
+            {s.stepLabel(view.order)} · {view.name}
+          </span>
+          <button
+            type="button"
+            onClick={openSheet}
+            data-testid="remind-me"
+            className="shrink-0 rounded-full border-2 border-foreground bg-white px-3 py-2 text-sm font-bold active:translate-y-0.5"
+          >
+            {s.remindMe}
+          </button>
         </div>
-      </section>
+
+        {compact ? (
+          <div className="flex items-center gap-2 px-4">
+            <Cat expression={expression} size={64} />
+            <button
+              type="button"
+              onClick={() => setGoalOpen((o) => !o)}
+              aria-expanded={goalOpen}
+              className={`min-w-0 flex-1 rounded-2xl border-[3px] border-foreground bg-amber-100 px-3 py-2 text-left text-base leading-snug font-bold ${goalOpen ? "" : "truncate"}`}
+              data-testid="goal"
+            >
+              {view.goal}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center px-5">
+            <Cat expression={expression} size={128} />
+            <div className="mt-1 w-full rounded-2xl border-4 border-foreground bg-amber-100 px-4 py-3 text-center text-xl leading-snug font-bold" data-testid="goal">
+              {view.goal}
+            </div>
+          </div>
+        )}
+      </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" data-testid="chat">
         {items.map((item) => {
@@ -265,7 +287,7 @@ export function TeachScreen({ view }: { view: StepView }) {
         <div ref={chatEndRef} />
       </div>
 
-      <footer className="flex flex-col gap-2 border-t-4 border-foreground/10 bg-background px-3 pt-2 pb-4">
+      <footer className="flex shrink-0 flex-col gap-2 border-t-4 border-foreground/10 bg-background px-3 pt-2 pb-4">
         {activeEntries > 0 && (
           <Link
             href={`/step/${view.conceptId}/check`}

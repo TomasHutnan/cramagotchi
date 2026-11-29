@@ -102,11 +102,14 @@ describe("teach: accepted message", () => {
     expect(stored()).toEqual({ messages: 2, entries: 0 });
   });
 
-  it("follow-ups rotate across turns", async () => {
-    const a = await teach(db, { catId, conceptId: "c1", goal, text: "Prvá veta.", pasted: false });
-    const b = await teach(db, { catId, conceptId: "c1", goal, text: "Druhá veta.", pasted: false });
-    if (!a.ok || !b.ok) throw new Error("expected ok");
-    expect(a.followUp).not.toBe(b.followUp);
+  it("follow-ups rotate across turns, also past the history window", async () => {
+    const followUps: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const r = await teach(db, { catId, conceptId: "c1", goal, text: `Rastlina má korene číslo ${i}.`, pasted: false });
+      if (!r.ok) throw new Error("expected ok");
+      followUps.push(r.followUp);
+    }
+    for (let i = 1; i < followUps.length; i++) expect(followUps[i]).not.toBe(followUps[i - 1]);
   });
 });
 

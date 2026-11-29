@@ -58,7 +58,7 @@ export default async function PathPage() {
 
   return (
     <main className="flex flex-1 flex-col overflow-hidden">
-      <header className="flex items-center justify-between border-b-4 border-foreground/10 px-6 py-4">
+      <header className="flex shrink-0 items-center justify-between border-b-4 border-foreground/10 px-6 py-4">
         <span className="text-2xl font-extrabold">{view.catName}</span>
         <span className="flex items-center gap-1 text-2xl font-extrabold" aria-label={s.streak}>
           <FlameIcon className="size-8" />
@@ -85,7 +85,7 @@ export default async function PathPage() {
         </div>
       </div>
 
-      <footer className="border-t-4 border-foreground/10 p-4">
+      <footer className="shrink-0 border-t-4 border-foreground/10 p-4">
         <Link
           href="/notebook"
           className="flex items-center justify-center gap-3 rounded-2xl border-4 border-foreground bg-white py-4 text-2xl font-extrabold shadow-[0_5px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
