@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { teacherSk as s } from "@/lib/i18n/teacher";
+import { calendarDaysBetween } from "@/server/game/stats";
 
 export function Card({ title, action, children, className = "" }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -101,7 +102,7 @@ export function shortDate(iso: string | null): string {
 
 export function daysAgo(iso: string | null, now = Date.now()): string {
   if (!iso) return "nikdy";
-  const days = Math.floor((now - Date.parse(iso)) / 86_400_000);
+  const days = calendarDaysBetween(iso, new Date(now).toISOString());
   if (days <= 0) return "dnes";
   if (days === 1) return "včera";
   return `pred ${days} dňami`;

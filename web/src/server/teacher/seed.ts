@@ -254,12 +254,13 @@ function scheduleDays(rng: () => number, passes: number, streak: number, lastDay
   const before = passes - inStreak;
   const earliest = lastDay + streak + 1; // one free day breaks the streak
   const earlier = Array.from({ length: before }, () => int(rng, earliest, Math.max(earliest, 13))).sort((a, b) => b - a);
-  const passDays = [...earlier, ...streakDays.slice(streak - inStreak)];
+  // Step passes take the oldest streak days; the newer streak days get review re-checks of passed steps.
+  const passDays = [...earlier, ...streakDays.slice(0, inStreak)];
   if (passes > 0 && streak === 0) {
     // No streak: the last pass is on lastDay at the earliest (lastDay >= 2 gives streak 0).
     passDays[passDays.length - 1] = Math.min(passDays[passDays.length - 1], lastDay);
   }
-  const reviewDays = streakDays.slice(0, streak - inStreak);
+  const reviewDays = streakDays.slice(inStreak);
   return { passDays: passDays.sort((a, b) => b - a), reviewDays };
 }
 
@@ -326,13 +327,17 @@ function seedStudent(db: Db, topic: Topic, texts: Map<string, SlotTexts>, rng: (
       check = w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
     }
     w.passStep(step, check.createdAt);
+    if (i === passes - 1) review(reviewDays);
   }
+  if (passes === 0) review(reviewDays);
 
-  // Review re-checks on passed steps keep the streak going on days without a new step.
-  for (const d of reviewDays) {
-    const step = steps[int(rng, 0, Math.max(0, passes - 1))];
-    w.day(d);
-    w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
+  // Review re-checks of passed steps keep the streak going on days without a new step (in time order).
+  function review(days: number[]): void {
+    for (const d of days) {
+      const step = steps[int(rng, 0, Math.max(0, passes - 1))];
+      w.day(d);
+      w.check("step", step.id, fillLines(stepAnswers(topic, step, w.notes), w.notes));
+    }
   }
 
   if (!p.finishes) return null;

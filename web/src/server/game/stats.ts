@@ -259,10 +259,19 @@ export type RiskReason = { kind: "inactive"; days: number } | { kind: "exam"; sc
 
 const DAY_MS = 86_400_000;
 
+/** Calendar days between two times (local days): yesterday 23:00 to today 07:00 is 1. */
+export function calendarDaysBetween(fromIso: string, toIso: string): number {
+  const a = new Date(fromIso);
+  const b = new Date(toIso);
+  a.setHours(0, 0, 0, 0);
+  b.setHours(0, 0, 0, 0);
+  return Math.round((b.getTime() - a.getTime()) / DAY_MS);
+}
+
 /** Why a student needs help, or null. Inactivity first, then a weak exam, then open misconceptions. */
 export function atRisk(s: RiskInput): RiskReason | null {
   if (!s.finished) {
-    const days = s.lastActivity ? Math.floor((Date.parse(s.now) - Date.parse(s.lastActivity)) / DAY_MS) : Number.POSITIVE_INFINITY;
+    const days = s.lastActivity ? calendarDaysBetween(s.lastActivity, s.now) : Number.POSITIVE_INFINITY;
     if (days >= 4) return { kind: "inactive", days: Number.isFinite(days) ? days : 4 };
   }
   if (s.exam && s.exam.score * 2 < s.exam.total) return { kind: "exam", score: s.exam.score, total: s.exam.total };
