@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { findQuestion } from "@/server/content/levels";
 import { getDemoTopic } from "@/server/content/topics";
 import { getDb } from "@/server/db";
 import * as repo from "@/server/db/repo";
@@ -19,7 +20,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const db = getDb();
   const check = repo.getCheck(db, parsed.data.checkId);
   const answer = check?.catId === id ? check.answers.find((a) => a.questionId === parsed.data.questionId) : undefined;
-  const question = getDemoTopic().gym.questions.find((q) => q.id === parsed.data.questionId);
+  const question = findQuestion(getDemoTopic(), parsed.data.questionId);
   if (!answer || !question) return Response.json({ error: "unknown check or question" }, { status: 404 });
 
   const crossedOut = answer.correct ? 0 : repo.deactivateEntries(db, id, answer.citedEntryIds);

@@ -43,8 +43,8 @@ describe("levels", () => {
   it("questions are filtered by level", () => {
     expect(questionsFor(topic, "younger").map((q) => q.id)).not.toContain("q9");
     expect(questionsFor(topic, "older").map((q) => q.id)).toContain("q9");
-    expect(stepQuestionsFor(topic, getStep(topic, "c4")!, "older").map((q) => q.id)).toEqual(["q5"]);
-    expect(stepQuestionsFor(topic, getStep(topic, "c4")!, "advanced").map((q) => q.id)).toEqual(["q4", "q5"]);
+    expect(stepQuestionsFor(topic, getStep(topic, "c4")!, "older").map((q) => q.id)).toEqual(["k4a", "k4b"]);
+    expect(stepQuestionsFor(topic, getStep(topic, "c4")!, "advanced").map((q) => q.id)).toEqual(["k4a", "k4b", "k4c"]);
   });
 });
 
@@ -82,6 +82,52 @@ describe("slot schema rules", () => {
     const t = clone(topic);
     delete t.gym.questions[0].slots;
     expect(checkSlots(t).join()).toMatch(/question q1: missing slots/);
+  });
+});
+
+describe("check question rules (TASK5 part 2)", () => {
+  const k = (t: ReturnType<typeof clone>, id: string) => t.checks!.questions.find((q) => q.id === id)!;
+
+  it("a path topic without checks is rejected", () => {
+    const t = clone(topic);
+    delete t.checks;
+    expect(checkTopicIntegrity(t).join()).toMatch(/topic has slots but no checks.questions/);
+  });
+
+  it("question ids are unique across checks and gym", () => {
+    const t = clone(topic);
+    k(t, "k1a").id = "q1";
+    expect(checkTopicIntegrity(t).join()).toMatch(/duplicate question id "q1"/);
+  });
+
+  it("answers and misconception ids are validated in checks too", () => {
+    const t = clone(topic);
+    k(t, "k1a").options = k(t, "k1a").options.filter((o) => o.id !== k(t, "k1a").answer);
+    k(t, "k1b").options[0].misconception = "nope";
+    const problems = checkTopicIntegrity(t).join();
+    expect(problems).toMatch(/question k1a: answer "B" must match exactly one option \(found 0\)/);
+    expect(problems).toMatch(/question k1b option A: unknown misconception "nope"/);
+  });
+
+  it("a check question names exactly one slot", () => {
+    const t = clone(topic);
+    k(t, "k1a").slots = ["c1a", "c1b"];
+    expect(checkSlots(t).join()).toMatch(/check question k1a: must name exactly one slot \(found 2\)/);
+  });
+
+  it("the slot belongs to the check question's concept", () => {
+    const t = clone(topic);
+    k(t, "k1a").slots = ["c2a"];
+    expect(checkSlots(t).join()).toMatch(/check question k1a: slot "c2a" is not a slot of concept c1/);
+  });
+
+  it("every slot at every level has exactly one check question of that level", () => {
+    const missing = clone(topic);
+    k(missing, "k1c").levels = ["advanced"];
+    expect(checkSlots(missing).join()).toMatch(/slot c1c: needs exactly one check question at level older \(found 0\)/);
+    const twice = clone(topic);
+    twice.checks!.questions.push({ ...k(twice, "k1a"), id: "k1a2" });
+    expect(checkSlots(twice).join()).toMatch(/slot c1a: needs exactly one check question at level younger \(found 2\)/);
   });
 });
 

@@ -1,4 +1,5 @@
 /** What the graded paper and the result sheet show. Never includes the correct answer of a missed question. */
+import { findQuestion } from "./content/levels";
 import { getDemoTopic, getStep, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
@@ -43,7 +44,7 @@ export function getCheckView(db: Db, checkId: string): CheckView | undefined {
   const showKeys = getSwitches().showKeys;
 
   const rows: CheckRow[] = check.answers.map((a) => {
-    const q = topic.gym.questions.find((x) => x.id === a.questionId)!;
+    const q = findQuestion(topic, a.questionId)!;
     const option = a.choice ? q.options.find((o) => o.id === a.choice) : undefined;
     const concept = topic.concepts.find((c) => c.id === q.concept)!;
     const status = a.unknown ? "unknown" : a.correct ? "correct" : "wrong";

@@ -47,9 +47,20 @@ export function questionsFor(topic: Topic, level: Level): Question[] {
   return topic.gym.questions.filter((q) => questionExistsAt(q, level));
 }
 
-/** The quick check of a step at this level. */
+/** The quick check of a step at this level: one check question per slot of that level, in slot order. */
 export function stepQuestionsFor(topic: Topic, concept: Concept, level: Level): Question[] {
-  return questionsFor(topic, level).filter((q) => q.concept === concept.id);
+  const checks = (topic.checks?.questions ?? []).filter((q) => q.concept === concept.id && questionExistsAt(q, level));
+  const order = (concept.slots ?? []).map((s) => s.id);
+  const pos = (q: Question) => {
+    const i = order.indexOf(q.slots?.[0] ?? "");
+    return i === -1 ? order.length : i;
+  };
+  return checks.slice().sort((a, b) => pos(a) - pos(b));
+}
+
+/** A question by id: the check questions first, then the exam. Old stored checks (exam ids) still resolve. */
+export function findQuestion(topic: Topic, id: string): Question | undefined {
+  return topic.checks?.questions.find((q) => q.id === id) ?? topic.gym.questions.find((q) => q.id === id);
 }
 
 /**
@@ -57,8 +68,10 @@ export function stepQuestionsFor(topic: Topic, concept: Concept, level: Level): 
  * - slot ids are unique in the topic, and slot/question levels are levels of the topic;
  * - every question of a step names slots, and they exist in the question's own concept;
  * - every step has at least one slot at every level;
- * - at every level, every slot of that level is used by at least one question of that level,
- *   so a wrong note in any slot can be caught by the step's quick check.
+ * - at every level, every slot of that level is used by at least one exam question of that level;
+ * - path topics have `checks`: each check question names exactly one slot of its own concept, and at every
+ *   level every slot of that level has exactly one check question of that level, so the quick check tests
+ *   each slot's notes on their own and a wrong note can never be outvoted by correct notes in other slots.
  */
 export function checkSlots(topic: Topic): string[] {
   const problems: string[] = [];
@@ -70,6 +83,19 @@ export function checkSlots(topic: Topic): string[] {
   for (const d of [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))]) problems.push(`duplicate slot id "${d}"`);
   for (const s of allSlots) {
     for (const l of s.levels ?? []) if (!levels.includes(l)) problems.push(`slot ${s.id}: level "${l}" is not a topic level`);
+  }
+
+  const checks = topic.checks?.questions;
+  const hasSlots = topic.concepts.some((c) => c.slots);
+  if (hasSlots && !checks) problems.push("topic has slots but no checks.questions");
+  for (const q of checks ?? []) {
+    for (const l of q.levels ?? []) if (!levels.includes(l)) problems.push(`check question ${q.id}: level "${l}" is not a topic level`);
+    const concept = topic.concepts.find((c) => c.id === q.concept);
+    if (q.slots?.length !== 1) {
+      problems.push(`check question ${q.id}: must name exactly one slot (found ${q.slots?.length ?? 0})`);
+      continue;
+    }
+    if (!concept?.slots?.some((s) => s.id === q.slots![0])) problems.push(`check question ${q.id}: slot "${q.slots[0]}" is not a slot of concept ${q.concept}`);
   }
 
   for (const q of topic.gym.questions) {
@@ -94,6 +120,10 @@ export function checkSlots(topic: Topic): string[] {
       for (const s of slots) {
         if (!questions.some((q) => q.slots?.includes(s.id))) {
           problems.push(`slot ${s.id}: no question at level ${level} uses it`);
+        }
+        if (checks) {
+          const n = checks.filter((q) => q.slots?.length === 1 && q.slots[0] === s.id && questionExistsAt(q, level)).length;
+          if (n !== 1) problems.push(`slot ${s.id}: needs exactly one check question at level ${level} (found ${n})`);
         }
       }
     }

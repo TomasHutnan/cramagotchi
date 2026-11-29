@@ -1,89 +1,144 @@
-/** The M2 done-check as an integration test (mock mode): teach wrong, fail, see the sentence, reteach, pass, unlock. */
-import { beforeEach, describe, expect, it } from "vitest";
-import { teach } from "@/server/ai/teach";
+/**
+ * The quick check (TASK5 part 2): one check question per slot, so each slot's notes are tested on their own.
+ * The answer model is replaced by a spy with fixed choices, so the outcome is deterministic.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { llm, type ChatJsonRequest } from "@/server/ai/client";
 import { runStepCheck, stepQuestions } from "@/server/checks";
 import { getCheckView } from "@/server/checkView";
-import { getDemoTopic, getSteps, localize } from "@/server/content/topics";
+import { findQuestion, stepQuestionsFor } from "@/server/content/levels";
+import { getDemoTopic, getStep, localize, type OptionId, type Question } from "@/server/content/topics";
 import { resetDbForTests, type Db } from "@/server/db";
 import * as repo from "@/server/db/repo";
-import { openStep, reopenEmptySlots } from "@/server/dialogueState";
+import { injectAnswer, newCat } from "@/server/debug/actions";
+import { reopenEmptySlots } from "@/server/dialogueState";
 
 const topic = getDemoTopic();
-const steps = getSteps(topic);
-const WRONG = "Rastlina berie jedlo z hliny cez korene.";
-const RIGHT = "Nie, cukor si vyrobí sama, hmota je hlavne z oxidu uhličitého zo vzduchu a z vody.";
 let db: Db;
 let catId: string;
-
-const teachC1 = (text: string) => teach(db, { catId, conceptId: "c1", text, pasted: false });
 const status = (c: string) => repo.getStepProgress(db, catId, c)?.status;
+const ids = (qs: Question[]) => qs.map((q) => q.id);
 
 beforeEach(() => {
   db = resetDbForTests();
-  catId = repo.createCat(db, "Mica", steps.map((s) => s.id)).id;
-  openStep(db, catId, "c1");
+  catId = newCat(db, "Mica", "older").id;
+});
+afterEach(() => vi.restoreAllMocks());
+
+/** The question a prompt is about (its text is in the user message). */
+function questionOf(user: string): Question {
+  const all = [...(topic.checks?.questions ?? []), ...topic.gym.questions];
+  return all.find((q) => user.includes(localize(q.text)))!;
+}
+const wrongOption = (q: Question): OptionId => q.options.find((o) => o.id !== q.answer && o.misconception)!.id;
+
+/** Spy: the cat answers every question correctly, except the ids in `wrong`, citing the first note. */
+function answerSpy(wrong: string[] = []) {
+  return vi.spyOn(llm, "chatJson").mockImplementation((async (req: ChatJsonRequest<unknown>) => {
+    if (req.kind !== "answer") return req.mock();
+    const q = questionOf(req.user);
+    return { choice: wrong.includes(q.id) ? wrongOption(q) : q.answer, citedEntryIds: ["n1"], line: "Mám zapísané." };
+  }) as typeof llm.chatJson);
+}
+
+describe("check questions per step", () => {
+  it("at level older the c1 check is k1a, k1b, k1c; at younger k1a, k1b", () => {
+    expect(ids(stepQuestions(topic, "c1", "older"))).toEqual(["k1a", "k1b", "k1c"]);
+    expect(ids(stepQuestions(topic, "c1", "younger"))).toEqual(["k1a", "k1b"]);
+    expect(ids(stepQuestions(topic, "c4", "advanced"))).toEqual(["k4a", "k4b", "k4c"]);
+    expect(ids(stepQuestionsFor(topic, getStep(topic, "c4")!, "older"))).toEqual(["k4a", "k4b"]);
+  });
+
+  it("each check question names exactly one slot", () => {
+    for (const q of topic.checks!.questions) expect(q.slots).toHaveLength(1);
+  });
+
+  it("findQuestion looks in checks, then the exam", () => {
+    expect(findQuestion(topic, "k1a")?.slots).toEqual(["c1a"]);
+    expect(findQuestion(topic, "q1")?.id).toBe("q1");
+    expect(findQuestion(topic, "nope")).toBeUndefined();
+  });
 });
 
 describe("quick check", () => {
-  it("uses only the questions of that step", () => {
-    expect(stepQuestions(topic, "c1", "older").map((q) => q.id)).toEqual(["q1"]);
-    expect(stepQuestions(topic, "c4", "older").map((q) => q.id)).toEqual(["q5"]);
-    expect(stepQuestions(topic, "c4", "advanced").map((q) => q.id)).toEqual(["q4", "q5"]);
-  });
-
   it("a locked step cannot be checked", async () => {
     expect(await runStepCheck(db, catId, "c2")).toEqual({ ok: false, error: "locked" });
   });
 
-  it("with nothing taught, the step fails with an unknown answer", async () => {
+  it("with nothing taught: every question unknown, no LLM call, the step fails", async () => {
+    const spy = vi.spyOn(llm, "chatJson");
     const r = await runStepCheck(db, catId, "c1");
     if (!r.ok) throw new Error("expected ok");
-    const view = getCheckView(db, r.checkId)!;
-    expect(view.rows[0]).toMatchObject({ status: "unknown", chosen: null, conceptName: localize(steps[0].name) });
+    expect(r).toMatchObject({ passed: false, score: 0, total: 3 });
+    expect(getCheckView(db, r.checkId)!.rows.map((x) => x.status)).toEqual(["unknown", "unknown", "unknown"]);
+    expect(spy).not.toHaveBeenCalled();
     expect(status("c1")).toBe("current");
   });
 
-  it("teach wrong -> fail on the oak question -> see the sentence -> reteach -> pass -> step 2 unlocks", async () => {
-    await teachC1(WRONG);
-    const first = await runStepCheck(db, catId, "c1");
-    if (!first.ok) throw new Error("expected ok");
-    expect(first).toMatchObject({ passed: false, score: 0, total: 1 });
+  it("the k1c prompt contains the c1c note and none of the c1a or c1b notes", async () => {
+    const a = injectAnswer(db, catId, "c1", "c1a", "correct")!;
+    const b = injectAnswer(db, catId, "c1", "c1b", "wrong")!;
+    const c = injectAnswer(db, catId, "c1", "c1c", "correct")!;
+    const spy = answerSpy();
+    await runStepCheck(db, catId, "c1");
+    const k1c = spy.mock.calls.map((call) => call[0]).find((req) => questionOf(req.user).id === "k1c")!;
+    expect(k1c.user).toContain(c.text);
+    expect(k1c.user).not.toContain(a.text);
+    expect(k1c.user).not.toContain(b.text);
+    expect(spy).toHaveBeenCalledTimes(3);
+  });
 
-    const stored = repo.getCheck(db, first.checkId)!;
-    expect(stored.answers[0]).toMatchObject({ questionId: "q1", choice: "A", correct: false, misconceptionId: "pm1" });
+  it("a wrong answer on k1a only: 2 of 3, the step fails, and the k1a row cites the c1a note and its raw message", async () => {
+    const wrongNote = injectAnswer(db, catId, "c1", "c1a", "wrong")!;
+    injectAnswer(db, catId, "c1", "c1b", "correct");
+    injectAnswer(db, catId, "c1", "c1c", "correct");
+    answerSpy(["k1a"]);
+    const r = await runStepCheck(db, catId, "c1");
+    if (!r.ok) throw new Error("expected ok");
+    expect(r).toMatchObject({ passed: false, score: 2, total: 3 });
+    expect(status("c1")).toBe("current");
 
-    const view = getCheckView(db, first.checkId)!;
-    const row = view.rows[0];
+    const view = getCheckView(db, r.checkId)!;
+    const row = view.rows.find((x) => x.questionId === "k1a")!;
     expect(row.status).toBe("wrong");
-    expect(row.cited.map((c) => c.sourceText)).toEqual([WRONG]); // "Toto mám od teba: '...'"
+    expect(row.cited.map((x) => x.entryId)).toEqual([wrongNote.id]);
+    expect(row.cited[0].sourceText).toBe("áno, rastlina je hlinu cez korene"); // "Toto mám od teba: '...'"
     // The sheet never carries the correct answer of a missed question.
-    expect(JSON.stringify(view)).not.toContain(localize(topic.gym.questions[0].options[1].text));
+    const k1a = findQuestion(topic, "k1a")!;
+    expect(JSON.stringify(row)).not.toContain(localize(k1a.options.find((o) => o.id === k1a.answer)!.text));
 
-    // "Nauč ma to znova": the cited note is crossed out (kept, inactive).
-    expect(repo.deactivateEntries(db, catId, stored.answers[0].citedEntryIds)).toBe(1);
-    expect(repo.listEntries(db, catId).map((e) => e.active)).toEqual([false]);
-    // Its question reopens, so the cat asks it again.
+    // "Nauč ma to znova": the cited note is crossed out and only its slot reopens.
+    const stored = repo.getCheck(db, r.checkId)!.answers.find((x) => x.questionId === "k1a")!;
+    expect(repo.deactivateEntries(db, catId, stored.citedEntryIds)).toBe(1);
     expect(reopenEmptySlots(db, catId, "c1")).toEqual(["c1a"]);
-    expect(repo.getSlotProgress(db, catId, "c1")[0].status).toBe("open");
 
-    await teachC1(RIGHT);
+    injectAnswer(db, catId, "c1", "c1a", "correct");
+    vi.restoreAllMocks();
+    answerSpy();
     const second = await runStepCheck(db, catId, "c1");
-    if (!second.ok) throw new Error("expected ok");
-    expect(second).toMatchObject({ passed: true, score: 1, total: 1 });
+    expect(second).toMatchObject({ ok: true, passed: true, score: 3, total: 3 });
     expect(status("c1")).toBe("passed");
     expect(status("c2")).toBe("current");
-    expect(repo.getSlotProgress(db, catId, "c2").map((r) => r.status)).toEqual(["open", "open"]);
+    expect(repo.getSlotProgress(db, catId, "c2").map((s) => s.status)).toEqual(["open", "open"]);
     expect(status("c3")).toBe("locked");
-    expect(repo.getStepProgress(db, catId, "c1")?.passedAt).toBeTruthy();
-    expect(getCheckView(db, second.checkId)!.nextHref).toBe("/step/c2");
   });
 
   it("passing again keeps the first passed_at and does not unlock further", async () => {
-    await teachC1(RIGHT);
+    for (const s of ["c1a", "c1b", "c1c"]) injectAnswer(db, catId, "c1", s, "correct");
+    answerSpy();
     await runStepCheck(db, catId, "c1");
     const firstPassedAt = repo.getStepProgress(db, catId, "c1")?.passedAt;
+    expect(firstPassedAt).toBeTruthy();
     await runStepCheck(db, catId, "c1");
     expect(repo.getStepProgress(db, catId, "c1")?.passedAt).toBe(firstPassedAt);
     expect(status("c3")).toBe("locked");
+  });
+
+  it("an old stored check that points to the exam question q1 still renders", () => {
+    const id = repo.insertCheck(db, {
+      catId, kind: "step", conceptId: "c1", score: 0, total: 1, passed: false,
+      answers: [{ questionId: "q1", choice: null, unknown: true, correct: false, misconceptionId: null, citedEntryIds: [], line: "x" }],
+    });
+    expect(getCheckView(db, id)!.rows[0]).toMatchObject({ questionId: "q1", status: "unknown" });
   });
 });
