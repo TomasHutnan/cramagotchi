@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { getEnv } from "../env";
+import { checkSlots } from "./levels";
 
 export const LocalizedText = z.object({ en: z.string().min(1), sk: z.string().min(1).optional() });
 export type LocalizedText = z.infer<typeof LocalizedText>;
@@ -15,22 +16,48 @@ const OptionSchema = z.object({
   misconception: z.string().nullable(),
 });
 
+export const LEVELS = ["younger", "older", "advanced"] as const;
+export type Level = (typeof LEVELS)[number];
+export const LevelSchema = z.enum(LEVELS);
+/** Per-level overrides of a text; missing levels use the default wording. */
+const ByLevel = z.object({ younger: LocalizedText.optional(), older: LocalizedText.optional(), advanced: LocalizedText.optional() });
+
 const QuestionSchema = z.object({
   id: z.string().min(1),
   concept: z.string().min(1),
   text: LocalizedText,
   options: z.array(OptionSchema).min(2).max(4),
   answer: z.enum(OPTION_IDS),
+  /** The slots this question depends on (path topics). */
+  slots: z.array(z.string().min(1)).min(1).optional(),
+  /** Levels this question exists for; missing = all levels. */
+  levels: z.array(LevelSchema).min(1).optional(),
 });
 
-/** `order`, `goal` and `source` are the step fields. A concept with all three is one step of the path. */
+export const PROBES = ["why", "how", "example"] as const;
+export type Probe = (typeof PROBES)[number];
+
+/** A question the cat asks in a step. Questions only: never answers or hints. */
+const SlotSchema = z.object({
+  id: z.string().min(1),
+  ask: LocalizedText,
+  askSimple: LocalizedText,
+  askByLevel: ByLevel.optional(),
+  probe: z.enum(PROBES).nullable(),
+  levels: z.array(LevelSchema).min(1).optional(),
+});
+
+/** `order`, `goal`, `source` and `slots` are the step fields. A concept with all four is one step of the path. */
 const ConceptSchema = z.object({
   id: z.string().min(1),
   name: LocalizedText,
   description: LocalizedText,
   order: z.number().int().positive().optional(),
   goal: LocalizedText.optional(),
+  goalByLevel: ByLevel.optional(),
   source: LocalizedText.optional(),
+  sourceByLevel: ByLevel.optional(),
+  slots: z.array(SlotSchema).min(1).optional(),
 });
 
 export const TopicSchema = z.object({
@@ -38,6 +65,8 @@ export const TopicSchema = z.object({
   level: z.string().min(1),
   subject: z.string().min(1),
   title: LocalizedText,
+  levels: z.array(LevelSchema).min(1).optional(),
+  defaultLevel: LevelSchema.optional(),
   concepts: z.array(ConceptSchema).min(1),
   misconceptions: z.array(z.object({ id: z.string().min(1), text: LocalizedText })),
   gym: z.object({ name: LocalizedText, questions: z.array(QuestionSchema).min(1) }),
@@ -46,10 +75,11 @@ export const TopicSchema = z.object({
 export type Topic = z.infer<typeof TopicSchema>;
 export type Question = Topic["gym"]["questions"][number];
 export type Concept = Topic["concepts"][number];
-export type StepConcept = Concept & { order: number; goal: LocalizedText; source: LocalizedText };
+export type Slot = z.infer<typeof SlotSchema>;
+export type StepConcept = Concept & { order: number; goal: LocalizedText; source: LocalizedText; slots: Slot[] };
 
 export function isStepConcept(c: Concept): c is StepConcept {
-  return c.order !== undefined && c.goal !== undefined && c.source !== undefined;
+  return c.order !== undefined && c.goal !== undefined && c.source !== undefined && c.slots !== undefined;
 }
 
 /** A path topic has the step fields on every concept. Only path topics reach the student UI. */
@@ -97,8 +127,8 @@ export function checkTopicIntegrity(topic: Topic): string[] {
 
   const stepConcepts = topic.concepts.filter(isStepConcept);
   for (const c of topic.concepts) {
-    const set = [c.order, c.goal, c.source].filter((f) => f !== undefined).length;
-    if (set !== 0 && set !== 3) problems.push(`concept ${c.id}: order, goal and source must all be set or all be missing`);
+    const set = [c.order, c.goal, c.source, c.slots].filter((f) => f !== undefined).length;
+    if (set !== 0 && set !== 4) problems.push(`concept ${c.id}: order, goal, source and slots must all be set or all be missing`);
   }
   if (stepConcepts.length > 0) {
     const orders = stepConcepts.map((c) => c.order).sort((a, b) => a - b);
@@ -108,6 +138,7 @@ export function checkTopicIntegrity(topic: Topic): string[] {
     for (const c of stepConcepts) {
       if (!topic.gym.questions.some((q) => q.concept === c.id)) problems.push(`step concept ${c.id} has no question`);
     }
+    problems.push(...checkSlots(topic));
   }
   return problems;
 }

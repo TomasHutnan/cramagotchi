@@ -26,7 +26,7 @@ Do not start the next milestone before the current one runs on `main`.
 - Done when: you can teach step 1 and see faithful notes, including wrong ones.
 
 ### M2: Quick check and result sheet
-- Retrieval gate, answering, citation validation, grading in code.
+- Slot gate, answering, citation validation, grading in code.
 - Graded paper with stamps, result sheet with "Toto mám od teba: '...'", reteach, pass, next step unlocks.
 - Done when: teach wrong, fail, see the sentence, reteach, pass.
 
@@ -38,7 +38,7 @@ Do not start the next milestone before the current one runs on `main`.
 - Share card saved as PNG.
 
 ### M4: Evals
-- `eval:hallucination` and `eval:faithfulness`, results in `docs/EVALS.md`. Tune `RELEVANCE_THRESHOLD`.
+- `eval:classifier` and `eval:leak`, results in `docs/EVALS.md`.
 
 ### M5: Teacher dashboard
 - Seeded simulated class, histogram, misconceptions with example notes, coverage grid.

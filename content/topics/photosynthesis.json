@@ -2,6 +2,8 @@
   "id": "photosynthesis",
   "level": "middle-school",
   "subject": "biology",
+  "levels": ["younger", "older", "advanced"],
+  "defaultLevel": "older",
   "title": { "en": "Photosynthesis", "sk": "Fotosyntéza" },
   "concepts": [
     {
@@ -16,10 +18,62 @@
         "en": "A plant in a pot keeps growing and growing. Does it eat the soil? Where does it get its food?",
         "sk": "Rastlina v kvetináči rastie a rastie. Je hlinu? Odkiaľ berie jedlo?"
       },
+      "goalByLevel": {
+        "younger": {
+          "en": "The plant in the pot keeps growing. Does it munch the soil? Where does it get food?",
+          "sk": "Rastlinka v kvetináči stále rastie. Papá hlinu? Odkiaľ má jedlo?"
+        },
+        "advanced": {
+          "en": "A potted plant keeps gaining mass. Does it get it from the soil? Where does its food come from?",
+          "sk": "Rastlina v kvetináči neustále priberá na hmotnosti. Získava ju z pôdy? Odkiaľ pochádza jej potrava?"
+        }
+      },
       "source": {
         "en": "Plants do not eat soil. They make their own food, a sugar called glucose, by photosynthesis. When the scientist van Helmont grew a willow tree in a pot for five years, the tree gained over 70 kg, but the soil lost only about 60 grams. Most of a plant's mass comes from carbon dioxide in the air and from water.",
         "sk": "Rastliny nejedia hlinu. Svoju potravu, cukor glukózu, si vyrábajú samy pri fotosyntéze. Keď vedec van Helmont pestoval vŕbu päť rokov v kvetináči, vŕba pribrala vyše 70 kg, ale hliny ubudlo len asi 60 gramov. Väčšina hmoty rastliny pochádza z oxidu uhličitého zo vzduchu a z vody."
-      }
+      },
+      "sourceByLevel": {
+        "younger": {
+          "en": "Plants do not eat soil. They make their own food: from air, water and light they make sugar. A scientist once grew a willow in a pot for 5 years. The willow gained more than 70 kilos, but the soil almost did not get smaller at all.",
+          "sk": "Rastliny nejedia hlinu. Jedlo si vyrábajú samy: zo vzduchu, z vody a zo svetla si urobia cukor. Vedec raz pestoval vŕbu 5 rokov v kvetináči. Vŕba pribrala vyše 70 kíl, ale hliny skoro vôbec neubudlo."
+        },
+        "advanced": {
+          "en": "Plants are autotrophs: they synthesize organic matter (glucose) from inorganic substances, carbon dioxide and water, using the energy of light. Van Helmont's experiment showed that a willow gained over 70 kg in five years while the soil lost only about 60 g. Most of a plant's dry mass comes from carbon taken from atmospheric CO2.",
+          "sk": "Rastliny sú autotrofné: organickú látku (glukózu) si syntetizujú z anorganických látok, oxidu uhličitého a vody, pomocou energie svetla. Van Helmontov pokus ukázal, že vŕba za päť rokov pribrala vyše 70 kg, kým pôdy ubudlo len asi 60 g. Väčšina sušiny rastliny pochádza z uhlíka z atmosférického CO₂."
+        }
+      },
+      "slots": [
+        {
+          "id": "c1a",
+          "ask": { "en": "Does the plant eat the soil?", "sk": "Je rastlina hlinu?" },
+          "askSimple": { "en": "Do you think the plant eats the soil in its pot?", "sk": "Myslíš, že rastlina papá hlinu z kvetináča?" },
+          "askByLevel": {
+            "younger": { "en": "Does the plant munch the soil in its pot?", "sk": "Papá rastlina hlinu z kvetináča?" },
+            "advanced": { "en": "Does the plant get its food from the soil?", "sk": "Získava rastlina potravu z pôdy?" }
+          },
+          "probe": "why"
+        },
+        {
+          "id": "c1b",
+          "ask": { "en": "So where does it get its food?", "sk": "Tak odkiaľ berie jedlo?" },
+          "askSimple": { "en": "How does a plant feed itself?", "sk": "Ako sa rastlina naje?" },
+          "askByLevel": {
+            "younger": { "en": "So how does the plant eat?", "sk": "Tak ako sa rastlina naje?" },
+            "advanced": { "en": "So how does a plant get its food?", "sk": "Ako si teda rastlina zabezpečuje potravu?" }
+          },
+          "probe": "how"
+        },
+        {
+          "id": "c1c",
+          "ask": { "en": "What is most of a plant's mass made of?", "sk": "Z čoho je väčšina hmoty rastliny?" },
+          "askSimple": { "en": "When a plant grows and gets heavier, where does that come from?", "sk": "Keď rastlina rastie a je ťažšia, odkiaľ sa to vzalo?" },
+          "askByLevel": {
+            "advanced": { "en": "Where does most of the mass a growing plant gains come from?", "sk": "Odkiaľ pochádza väčšina hmoty, ktorú rastlina pri raste priberie?" }
+          },
+          "probe": null,
+          "levels": ["older", "advanced"]
+        }
+      ]
     },
     {
       "id": "c2",
@@ -36,7 +90,21 @@
       "source": {
         "en": "For photosynthesis a plant needs carbon dioxide and water. It takes carbon dioxide from the air through tiny openings in its leaves, called stomata. It takes water from the soil through its roots, and the water travels up the stem to the leaves.",
         "sk": "Na fotosyntézu potrebuje rastlina oxid uhličitý a vodu. Oxid uhličitý prijíma zo vzduchu cez drobné otvory na listoch, prieduchy. Vodu nasáva koreňmi z pôdy a tá putuje stonkou až do listov."
-      }
+      },
+      "slots": [
+        {
+          "id": "c2a",
+          "ask": { "en": "What does a plant need to make its food?", "sk": "Čo všetko rastlina potrebuje, aby si vyrobila jedlo?" },
+          "askSimple": { "en": "What does a plant cook its food from?", "sk": "Z čoho si rastlina varí svoje jedlo?" },
+          "probe": null
+        },
+        {
+          "id": "c2b",
+          "ask": { "en": "Where does it get those things? And how do they get inside?", "sk": "Odkiaľ tie veci berie? A cez čo sa dostanú dnu?" },
+          "askSimple": { "en": "How do those things get into the plant?", "sk": "Ako sa tie veci dostanú do rastliny?" },
+          "probe": null
+        }
+      ]
     },
     {
       "id": "c3",
@@ -53,7 +121,22 @@
       "source": {
         "en": "Photosynthesis needs light. Light is not food; it is the energy that powers the making of sugar. The green pigment chlorophyll captures it, inside chloroplasts, mostly in the leaves. Without light a plant cannot make sugar, even if it has water and carbon dioxide.",
         "sk": "Fotosyntéza potrebuje svetlo. Svetlo nie je potrava, ale energia, ktorá poháňa výrobu cukru. Zachytáva ho zelené farbivo chlorofyl v chloroplastoch, najmä v listoch. Bez svetla rastlina nevyrobí cukor, ani keď má vodu a oxid uhličitý."
-      }
+      },
+      "slots": [
+        {
+          "id": "c3a",
+          "ask": { "en": "Why does a plant need light?", "sk": "Prečo rastlina potrebuje svetlo?" },
+          "askSimple": { "en": "What is the sun good for, for a plant?", "sk": "Načo je rastline slnko?" },
+          "probe": "why"
+        },
+        {
+          "id": "c3b",
+          "ask": { "en": "Which part of the plant catches the light?", "sk": "Ktorá časť rastliny to svetlo zachytáva?" },
+          "askSimple": { "en": "Where on the plant does the light do its work?", "sk": "Kde na rastline svetlo robí svoju prácu?" },
+          "probe": null,
+          "levels": ["older", "advanced"]
+        }
+      ]
     },
     {
       "id": "c4",
@@ -70,7 +153,28 @@
       "source": {
         "en": "Photosynthesis produces the sugar glucose and oxygen. The plant uses glucose as a source of energy and as building material, and stores extra as starch. Oxygen is a by-product that the plant releases into the air. This oxygen comes from split water, not from carbon dioxide.",
         "sk": "Pri fotosyntéze vzniká cukor glukóza a kyslík. Glukózu rastlina používa ako zdroj energie a ako stavebný materiál, zásoby si ukladá ako škrob. Kyslík je vedľajší produkt a rastlina ho vypúšťa do vzduchu. Tento kyslík pochádza z rozloženej vody, nie z oxidu uhličitého."
-      }
+      },
+      "slots": [
+        {
+          "id": "c4a",
+          "ask": { "en": "What is made during photosynthesis?", "sk": "Čo pri fotosyntéze vzniká?" },
+          "askSimple": { "en": "What does the plant make in photosynthesis?", "sk": "Čo rastlina pri fotosyntéze vyrobí?" },
+          "probe": null
+        },
+        {
+          "id": "c4b",
+          "ask": { "en": "What does the plant do with what it makes?", "sk": "Čo rastlina s tým, čo vyrobí, robí?" },
+          "askSimple": { "en": "What is it good for, for the plant?", "sk": "Na čo je to rastline dobré?" },
+          "probe": null
+        },
+        {
+          "id": "c4c",
+          "ask": { "en": "And what exactly is the gas the plant releases made from?", "sk": "A z čoho presne vzniká plyn, ktorý rastlina vypúšťa?" },
+          "askSimple": { "en": "Where does the gas that comes out of the plant come from?", "sk": "Odkiaľ sa berie plyn, ktorý z rastliny vychádza?" },
+          "probe": null,
+          "levels": ["advanced"]
+        }
+      ]
     },
     {
       "id": "c5",
@@ -87,7 +191,28 @@
       "source": {
         "en": "Plants respire all the time, day and night. To get energy, they use oxygen and sugar and release carbon dioxide. Photosynthesis only happens in light. In the daytime a plant makes more oxygen by photosynthesis than it uses by respiring; at night it only uses oxygen.",
         "sk": "Rastliny dýchajú stále, cez deň aj v noci. Aby získali energiu, spotrebúvajú kyslík a cukor a uvoľňujú oxid uhličitý. Fotosyntéza prebieha len na svetle. Cez deň rastlina fotosyntézou vyrobí viac kyslíka, než dýchaním spotrebuje, v noci kyslík iba spotrebúva."
-      }
+      },
+      "slots": [
+        {
+          "id": "c5a",
+          "ask": { "en": "Does a plant breathe?", "sk": "Dýcha rastlina?" },
+          "askSimple": { "en": "Does a plant need to breathe like you?", "sk": "Potrebuje rastlina dýchať ako ty?" },
+          "probe": "why"
+        },
+        {
+          "id": "c5b",
+          "ask": { "en": "When does a plant breathe, and when does it photosynthesize?", "sk": "Kedy rastlina dýcha a kedy robí fotosyntézu?" },
+          "askSimple": { "en": "What does a plant do during the day, and what at night?", "sk": "Čo robí rastlina cez deň a čo v noci?" },
+          "probe": null
+        },
+        {
+          "id": "c5c",
+          "ask": { "en": "During the day a plant breathes and photosynthesizes at once. Which one wins?", "sk": "Cez deň rastlina naraz dýcha aj robí fotosyntézu. Čo z toho vyhráva?" },
+          "askSimple": { "en": "During the day, does the plant make more oxygen or use more?", "sk": "Vyrobí rastlina cez deň viac kyslíka, alebo ho viac spotrebuje?" },
+          "probe": null,
+          "levels": ["older", "advanced"]
+        }
+      ]
     },
     {
       "id": "c6",
@@ -104,7 +229,21 @@
       "source": {
         "en": "Plants are producers. The sugar from photosynthesis is the start of almost every food chain: a rabbit eats grass, a fox eats the rabbit. So even a meat-eater lives, indirectly, on energy that plants captured from the sun. And the oxygen we breathe also comes from photosynthesis.",
         "sk": "Rastliny sú producenti. Cukor z fotosyntézy je začiatkom takmer každého potravového reťazca: zajac zje trávu, líška zje zajaca. Aj mäsožravec teda nepriamo žije z energie, ktorú rastliny zachytili zo slnka. A aj kyslík, ktorý dýchame, pochádza z fotosyntézy."
-      }
+      },
+      "slots": [
+        {
+          "id": "c6a",
+          "ask": { "en": "I eat meat. Photosynthesis has nothing to do with me, right?", "sk": "Ja jem mäso. Mňa sa fotosyntéza netýka, nie?" },
+          "askSimple": { "en": "Does the mouse I eat have anything to do with plants?", "sk": "Má myš, ktorú zjem, niečo spoločné s rastlinami?" },
+          "probe": "why"
+        },
+        {
+          "id": "c6b",
+          "ask": { "en": "Where does the energy in my food come from?", "sk": "Odkiaľ pochádza energia v jedle, ktoré jem?" },
+          "askSimple": { "en": "Where did the mouse get its energy?", "sk": "Odkiaľ má energiu tá myš?" },
+          "probe": null
+        }
+      ]
     }
   ],
   "misconceptions": [
@@ -114,7 +253,8 @@
     { "id": "pm4", "text": { "en": "The oxygen from photosynthesis comes from carbon dioxide.", "sk": "Kyslík z fotosyntézy pochádza z oxidu uhličitého." } },
     { "id": "pm5", "text": { "en": "Photosynthesis also happens in the dark.", "sk": "Fotosyntéza prebieha aj v tme." } },
     { "id": "pm6", "text": { "en": "Plants photosynthesize for people and animals, not for themselves.", "sk": "Rastliny robia fotosyntézu pre ľudí a zvieratá, nie pre seba." } },
-    { "id": "pm7", "text": { "en": "Meat-eaters do not depend on photosynthesis.", "sk": "Mäsožravce od fotosyntézy nezávisia." } }
+    { "id": "pm7", "text": { "en": "Meat-eaters do not depend on photosynthesis.", "sk": "Mäsožravce od fotosyntézy nezávisia." } },
+    { "id": "pm8", "text": { "en": "Photosynthesis happens mainly in the roots.", "sk": "Fotosyntéza prebieha hlavne v koreňoch." } }
   ],
   "gym": {
     "name": { "en": "Final exam: Photosynthesis", "sk": "Záverečná skúška: Fotosyntéza" },
@@ -122,6 +262,7 @@
       {
         "id": "q1",
         "concept": "c1",
+        "slots": ["c1a", "c1b", "c1c"],
         "text": {
           "en": "An oak tree weighing several tonnes grew from a small acorn. What is most of its mass made from?",
           "sk": "Dub, ktorý váži niekoľko ton, vyrástol z malého žaluďa. Z čoho je väčšina jeho hmoty?"
@@ -137,6 +278,7 @@
       {
         "id": "q2",
         "concept": "c2",
+        "slots": ["c2a", "c2b"],
         "text": {
           "en": "You put a plant under a glass cover with light and water, but the air inside has no carbon dioxide. What happens to photosynthesis?",
           "sk": "Rastlinu dáš pod sklenený zvon, kde má svetlo aj vodu, ale vzduch vo vnútri neobsahuje oxid uhličitý. Čo sa stane s fotosyntézou?"
@@ -152,6 +294,7 @@
       {
         "id": "q3",
         "concept": "c3",
+        "slots": ["c3a"],
         "text": {
           "en": "Two identical plants get the same water. One stands on a windowsill, the other in a dark cupboard. Why does the one in the cupboard grow weak?",
           "sk": "Dve rovnaké rastliny dostávajú rovnako vody. Jedna stojí na okne, druhá v tmavej skrini. Prečo tá v skrini slabne?"
@@ -165,8 +308,27 @@
         "answer": "A"
       },
       {
+        "id": "q9",
+        "concept": "c3",
+        "slots": ["c3b"],
+        "levels": ["older", "advanced"],
+        "text": {
+          "en": "Which part of a plant does most of the photosynthesis?",
+          "sk": "Ktorá časť rastliny robí najviac fotosyntézy?"
+        },
+        "options": [
+          { "id": "A", "text": { "en": "The roots, because they are in contact with the soil", "sk": "Korene, lebo sú v kontakte s pôdou" }, "misconception": "pm8" },
+          { "id": "B", "text": { "en": "The flowers", "sk": "Kvety" }, "misconception": null },
+          { "id": "C", "text": { "en": "The leaves, because they have the most chlorophyll", "sk": "Listy, lebo majú najviac chlorofylu" }, "misconception": null },
+          { "id": "D", "text": { "en": "The stem", "sk": "Stonka" }, "misconception": null }
+        ],
+        "answer": "C"
+      },
+      {
         "id": "q4",
         "concept": "c4",
+        "slots": ["c4c"],
+        "levels": ["advanced"],
         "text": {
           "en": "Where does the oxygen that a plant releases during photosynthesis come from?",
           "sk": "Odkiaľ pochádza kyslík, ktorý rastlina uvoľní pri fotosyntéze?"
@@ -182,6 +344,7 @@
       {
         "id": "q5",
         "concept": "c4",
+        "slots": ["c4a", "c4b"],
         "text": {
           "en": "What does a plant use the sugar it makes for?",
           "sk": "Na čo rastlina používa cukor, ktorý si vyrobí?"
@@ -197,6 +360,7 @@
       {
         "id": "q6",
         "concept": "c5",
+        "slots": ["c5a", "c5b"],
         "text": {
           "en": "What does a plant do at night?",
           "sk": "Čo robí rastlina v noci?"
@@ -212,6 +376,8 @@
       {
         "id": "q7",
         "concept": "c5",
+        "slots": ["c5b", "c5c"],
+        "levels": ["older", "advanced"],
         "text": {
           "en": "Why does a plant release more oxygen during the day than it uses?",
           "sk": "Prečo rastlina cez deň vypustí viac kyslíka, než spotrebuje?"
@@ -227,6 +393,7 @@
       {
         "id": "q8",
         "concept": "c6",
+        "slots": ["c6a", "c6b"],
         "text": {
           "en": "A fox eats only meat. How is its food connected to photosynthesis?",
           "sk": "Líška žerie iba mäso. Ako súvisí jej potrava s fotosyntézou?"

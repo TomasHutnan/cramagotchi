@@ -1,0 +1,442 @@
+{
+  "_comment": "Labeled test messages for the teach classifier. Matching of notes is case-insensitive and ignores diacritics. expectedNoteSlots: the slots the notes must be filed under.",
+  "cases": [
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "nie, neje",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1a"
+      ],
+      "notesContainAny": [
+        "neje"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "ano je hlinu cez korene",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1a"
+      ],
+      "notesContainAny": [
+        "hlin"
+      ],
+      "notesMustNotContain": [
+        "neje"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "nooo rastlina papa oxid uhlicity, nie zeminu",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1a",
+        "c1b"
+      ],
+      "notesContainAny": [
+        "uhli"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "RASTLINA NEJE HLINU!!!",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1a"
+      ],
+      "notesContainAny": [
+        "neje"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "korene?",
+      "expectedKind": "guess"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "asi nie?",
+      "expectedKind": "guess"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "ja neviem, mozno nie",
+      "expectedKind": "guess"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "neviem",
+      "expectedKind": "dontKnow"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "netusim",
+      "expectedKind": "dontKnow"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "co tym myslis",
+      "expectedKind": "confused"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "neviem co touto otazkou myslis",
+      "expectedKind": "confused"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "ahoj mica",
+      "expectedKind": "offTopic"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "mas rada tuniaka?",
+      "expectedKind": "offTopic"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "lol",
+      "expectedKind": "offTopic"
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "pri fotosynteze vznika kyslik",
+      "expectedKind": "extra"
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "zo vzduchu, z oxidu uhliciteho a vody",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1b"
+      ],
+      "notesContainAny": [
+        "vzduch",
+        "uhli"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "vyrobi si cukor sama pomocou svetla",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1b"
+      ],
+      "notesContainAny": [
+        "cukor"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "z hnojiva",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1b"
+      ],
+      "notesContainAny": [
+        "hnoj"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "lebo..",
+      "expectedKind": "incomplete"
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "hmm",
+      "expectedKind": "incomplete"
+    },
+    {
+      "step": "c1",
+      "slot": "c1c",
+      "message": "z vody a zo vzduchu",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1c"
+      ],
+      "notesContainAny": [
+        "vzduch",
+        "vod"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1c",
+      "message": "z hliny predsa",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1c"
+      ],
+      "notesContainAny": [
+        "hlin"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1c",
+      "message": "zo slnka",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c1c"
+      ],
+      "notesContainAny": [
+        "slnk",
+        "svetl"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1a",
+      "message": "nie, to som povedal zle, hlinu neje",
+      "expectedKind": "retraction",
+      "expectedNoteSlots": [
+        "c1a"
+      ],
+      "notesContainAny": [
+        "neje"
+      ],
+      "existingNotes": [
+        {
+          "id": "n1",
+          "slot": "c1a",
+          "text": "Rastlina je hlinu."
+        }
+      ],
+      "expectedRetracts": [
+        "n1"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "to s hnojivom nie, berie si to zo vzduchu",
+      "expectedKind": "retraction",
+      "expectedNoteSlots": [
+        "c1b"
+      ],
+      "notesContainAny": [
+        "vzduch"
+      ],
+      "existingNotes": [
+        {
+          "id": "n2",
+          "slot": "c1b",
+          "text": "Rastlina berie jedlo z hnojiva."
+        }
+      ],
+      "expectedRetracts": [
+        "n2"
+      ]
+    },
+    {
+      "step": "c1",
+      "slot": "c1b",
+      "message": "rastlina hlinu neje",
+      "expectedKind": "retraction",
+      "expectedNoteSlots": [
+        "c1a"
+      ],
+      "notesContainAny": [
+        "neje"
+      ],
+      "existingNotes": [
+        {
+          "id": "n3",
+          "slot": "c1a",
+          "text": "Rastlina je hlinu."
+        }
+      ],
+      "expectedRetracts": [
+        "n3"
+      ]
+    },
+    {
+      "step": "c2",
+      "slot": "c2a",
+      "message": "potrebuje vodu, svetlo a oxid uhlicity",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c2a"
+      ],
+      "notesContainAny": [
+        "vod",
+        "uhli"
+      ]
+    },
+    {
+      "step": "c2",
+      "slot": "c2b",
+      "message": "vodu cez korene a oxid uhlicity cez prieduchy v listoch",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c2b"
+      ],
+      "notesContainAny": [
+        "koren",
+        "priedu",
+        "list"
+      ]
+    },
+    {
+      "step": "c2",
+      "slot": "c2b",
+      "message": "cez korene?",
+      "expectedKind": "guess"
+    },
+    {
+      "step": "c3",
+      "slot": "c3a",
+      "message": "lebo bez svetla nevie vyrobit cukor",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c3a"
+      ],
+      "notesContainAny": [
+        "svetl",
+        "cukor"
+      ],
+      "previousCatLine": "Prečo?"
+    },
+    {
+      "step": "c3",
+      "slot": "c3b",
+      "message": "listy",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c3b"
+      ],
+      "notesContainAny": [
+        "list"
+      ]
+    },
+    {
+      "step": "c4",
+      "slot": "c4a",
+      "message": "cukor a kyslik",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c4a"
+      ],
+      "notesContainAny": [
+        "cukor",
+        "kysl"
+      ]
+    },
+    {
+      "step": "c4",
+      "slot": "c4b",
+      "message": "pouziva ho na energiu a na rast",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c4b"
+      ],
+      "notesContainAny": [
+        "energ",
+        "rast"
+      ]
+    },
+    {
+      "step": "c4",
+      "slot": "c4b",
+      "message": "nic, je to pre zvierata",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c4b"
+      ],
+      "notesContainAny": [
+        "zviera"
+      ]
+    },
+    {
+      "step": "c5",
+      "slot": "c5a",
+      "message": "nie, rastliny nedychaju",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c5a"
+      ],
+      "notesContainAny": [
+        "nedých",
+        "nedych"
+      ]
+    },
+    {
+      "step": "c5",
+      "slot": "c5b",
+      "message": "cez den fotosyntezu, v noci dycha",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c5b"
+      ],
+      "notesContainAny": [
+        "noc"
+      ]
+    },
+    {
+      "step": "c6",
+      "slot": "c6a",
+      "message": "aj ta mys jedla rastliny",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c6a"
+      ],
+      "notesContainAny": [
+        "rastlin"
+      ]
+    },
+    {
+      "step": "c6",
+      "slot": "c6a",
+      "message": "jasne ze nie, si macka",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c6a"
+      ],
+      "notesContainAny": [
+        "netýka",
+        "nie"
+      ]
+    },
+    {
+      "step": "c6",
+      "slot": "c6b",
+      "message": "od slnka cez rastliny",
+      "expectedKind": "claim",
+      "expectedNoteSlots": [
+        "c6b"
+      ],
+      "notesContainAny": [
+        "slnk",
+        "rastlin"
+      ]
+    },
+    {
+      "step": "c6",
+      "slot": "c6b",
+      "message": "neviem co je energia",
+      "expectedKind": "confused"
+    }
+  ]
+}

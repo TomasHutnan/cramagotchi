@@ -1,0 +1,169 @@
+{
+  "_comment": "Lines the cat says. Code picks one per situation. The cat is feminine in Slovak; the student is always addressed without gendered verb forms. {ask} is replaced by the current slot question.",
+  "ack": [
+    {
+      "sk": "Dobre.",
+      "en": "Okay."
+    },
+    {
+      "sk": "Hm.",
+      "en": "Hm."
+    },
+    {
+      "sk": "Zapísané.",
+      "en": "Written down."
+    },
+    {
+      "sk": "Jasné.",
+      "en": "Got it."
+    },
+    {
+      "sk": "Okej, to si pamätám.",
+      "en": "Okay, I'll remember that."
+    }
+  ],
+  "probe": {
+    "why": [
+      {
+        "sk": "Prečo?",
+        "en": "Why?"
+      },
+      {
+        "sk": "A prečo to tak je?",
+        "en": "And why is that?"
+      },
+      {
+        "sk": "Hm. A prečo?",
+        "en": "Hm. And why?"
+      }
+    ],
+    "how": [
+      {
+        "sk": "A ako to robí?",
+        "en": "And how does it do that?"
+      },
+      {
+        "sk": "Ako to funguje?",
+        "en": "How does that work?"
+      }
+    ],
+    "example": [
+      {
+        "sk": "Daj mi príklad.",
+        "en": "Give me an example."
+      },
+      {
+        "sk": "Máš na to príklad?",
+        "en": "Do you have an example?"
+      }
+    ]
+  },
+  "probeSkipped": [
+    {
+      "sk": "Nevadí. Ďalej:",
+      "en": "Never mind. Next:"
+    },
+    {
+      "sk": "Dobre, nechajme to. Ďalej:",
+      "en": "Fine, let's leave it. Next:"
+    }
+  ],
+  "guess": [
+    {
+      "sk": "Pýtaš sa ma, alebo mi to hovoríš?",
+      "en": "Are you asking me or telling me?"
+    },
+    {
+      "sk": "Ja sa pýtam teba. Tak ako to je?",
+      "en": "I'm asking you. So how is it?"
+    },
+    {
+      "sk": "Znie to ako otázka. Povedz mi to naisto.",
+      "en": "That sounds like a question. Tell me for sure."
+    }
+  ],
+  "dontKnow": [
+    {
+      "sk": "Ani ja nie. Pozri si Pripomeň mi a potom mi to povedz.",
+      "en": "Me neither. Check Remind me and then tell me."
+    },
+    {
+      "sk": "Tak sa pozri do Pripomeň mi. Počkám.",
+      "en": "Then look at Remind me. I'll wait."
+    }
+  ],
+  "dontKnowAgain": [
+    {
+      "sk": "Ak nevieš, môžeme to preskočiť. Ale potom to nebudem vedieť ani ja.",
+      "en": "If you don't know, we can skip it. But then I won't know it either."
+    }
+  ],
+  "confused": [
+    {
+      "sk": "Poviem to jednoduchšie:",
+      "en": "Let me say it more simply:"
+    },
+    {
+      "sk": "Inak:",
+      "en": "Put differently:"
+    }
+  ],
+  "retraction": [
+    {
+      "sk": "Dobre, prečiarkujem.",
+      "en": "Okay, I'll cross it out."
+    },
+    {
+      "sk": "Prečiarknuté.",
+      "en": "Crossed out."
+    }
+  ],
+  "offTopic": [
+    {
+      "sk": "Hm. Späť k veci:",
+      "en": "Hm. Back to the point:"
+    },
+    {
+      "sk": "Zaujímavé. Ale teraz ma zaujíma toto:",
+      "en": "Interesting. But right now I want to know this:"
+    }
+  ],
+  "extra": [
+    {
+      "sk": "To mi povieš neskôr. Teraz ma zaujíma:",
+      "en": "Tell me that later. Right now I want to know:"
+    }
+  ],
+  "ready": [
+    {
+      "sk": "Myslím, že to mám. Otestuj ma!",
+      "en": "I think I've got it. Test me!"
+    },
+    {
+      "sk": "Dobre. Som pripravená. Otestuj ma.",
+      "en": "Okay. I'm ready. Test me."
+    }
+  ],
+  "refusedPaste": [
+    {
+      "sk": "Príliš veľa veľkých slov naraz. Zatočila sa mi hlava. Povedz to po svojom?",
+      "en": "Too many big words at once. I got dizzy. Tell me in your own words?"
+    }
+  ],
+  "skipped": [
+    {
+      "sk": "Dobre, preskočíme. Ďalej:",
+      "en": "Okay, we'll skip it. Next:"
+    }
+  ],
+  "incomplete": [
+    {
+      "sk": "Lebo čo?",
+      "en": "Because what?"
+    },
+    {
+      "sk": "A? Dokonči to.",
+      "en": "And? Finish it."
+    }
+  ]
+}

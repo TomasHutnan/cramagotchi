@@ -64,7 +64,7 @@ describe("path topics", () => {
   it("a concept with only some step fields is rejected", () => {
     const t = clone(photosynthesis);
     delete t.concepts[2].source;
-    expect(checkTopicIntegrity(t).join()).toMatch(/concept c3: order, goal and source/);
+    expect(checkTopicIntegrity(t).join()).toMatch(/concept c3: order, goal, source and slots/);
     expect(isPathTopic(t)).toBe(false);
   });
 });
