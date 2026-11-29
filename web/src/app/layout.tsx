@@ -5,6 +5,7 @@ import "@fontsource/nunito/900.css";
 import "@fontsource/caveat/500.css";
 import "@fontsource/caveat/700.css";
 import "./globals.css";
+import { DebugMenu } from "@/components/DebugMenu";
 import { LOCALE, t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-stone-200">
         <div className="app-column relative mx-auto flex h-dvh w-full max-w-[440px] flex-col overflow-hidden bg-background shadow-xl">
           {children}
+          {process.env.NEXT_PUBLIC_DEBUG_TOOLS === "1" && <DebugMenu />}
         </div>
       </body>
     </html>

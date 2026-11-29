@@ -6,6 +6,7 @@
 import { t } from "@/lib/i18n";
 import { getCatLines } from "../content/catLines";
 import { getDemoTopic, getStep } from "../content/topics";
+import { getSwitches } from "../debug/switches";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
 import { loadSlots, saveSlots } from "../dialogueState";
@@ -72,7 +73,7 @@ function refusalLine(r: TeachRefusal, seed: LineSeed): string {
 const slotStates = (slots: DialogueSlot[]): SlotState[] => slots.map((s) => ({ id: s.id, status: s.status }));
 
 /** Before the first message of a step, the opening question is stored so the chat history reads in order. */
-function ensureOpening(db: Db, catId: string, conceptId: string, slots: DialogueSlot[]): void {
+export function ensureOpening(db: Db, catId: string, conceptId: string, slots: DialogueSlot[]): void {
   if (repo.listStepMessages(db, catId, conceptId, 1).length > 0) return;
   const line = openingLine(slots, getCatLines(), { catId, conceptId, messageCount: 0 });
   repo.insertMessage(db, catId, conceptId, "cat", line, { slotId: currentSlot(slots)?.id ?? null });
@@ -84,7 +85,8 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   const step = getStep(getDemoTopic(), conceptId);
   const status = cat && step ? repo.getStepProgress(db, catId, conceptId)?.status : undefined;
   const countBefore = repo.listStepMessages(db, catId, conceptId).length;
-  const refusal = validateTeach(input.text, input.pasted, status);
+  // Debug switch "Allow paste" turns off the paste refusal only; the length limit stays.
+  const refusal = validateTeach(input.text, input.pasted && !getSwitches().allowPaste, status);
   if (refusal || !cat || !step) {
     const r = refusal ?? "locked";
     return { ok: false, refusal: r, line: refusalLine(r, { catId, conceptId, messageCount: countBefore }) };
@@ -109,7 +111,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
       previousCatLine,
       notes: activeNotes.map((n) => ({ id: n.id, slotId: n.slotId, text: n.text })),
       message: text,
-    });
+    }, catId);
   } catch (err) {
     // chatJson already retried. Safe fallback: no notes, the cat asks to finish the thought.
     console.warn(`[teach] classifier failed, treating as incomplete: ${String(err)}`);

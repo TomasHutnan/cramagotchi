@@ -7,11 +7,19 @@
  *
  * Live mode: timeouts (25 s chat, 10 s embeddings), one retry on network errors and 5xx,
  * JSON mode with a fallback for gateways that reject `response_format`, robust JSON parsing,
- * and one log line per call (kind, model, latency, ok or error). Never the key, never prompts.
+ * and one log line per call (kind, model, latency, ok or error, cached or live). Never the key, never prompts.
+ *
+ * LLM_CACHE=record saves every successful live reply to web/data/llm-cache.json; replay answers from it
+ * first (a miss calls live and saves). The debug menu can override LLM_MODE and LLM_CACHE at runtime.
  */
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import OpenAI, { APIConnectionError, APIError } from "openai";
 import type { z } from "zod";
-import { getEnv } from "../env";
+import { getSwitches } from "../debug/switches";
+import { getEnv, type LlmCacheMode, type LlmMode } from "../env";
+import { recordCall, type CallTrace } from "./callLog";
 
 export interface ChatJsonRequest<T> {
   /** Short label for the log line, e.g. "teach" or "answer". */
@@ -23,6 +31,10 @@ export interface ChatJsonRequest<T> {
   mock: () => T;
   /** 0.3 for teach, 0 for answering. */
   temperature: number;
+  /** The cat this call is for (debug menu: "Last AI calls"). */
+  catId?: string | null;
+  /** Gets the recorded trace, so the caller can add the overrides it applied. */
+  onTrace?: (trace: CallTrace) => void;
 }
 
 export const MOCK_EMBED_DIM = 256;
@@ -47,7 +59,7 @@ function logModeOnce(): void {
   if (modeLogged) return;
   modeLogged = true;
   const env = getEnv();
-  log(`LLM_MODE=${env.llmMode}${env.llmMode === "live" ? ` chat=${env.chatModel} embed=${env.embedModel}` : ""}`);
+  log(`LLM_MODE=${env.llmMode} LLM_CACHE=${env.llmCache}${env.llmMode === "live" ? ` chat=${env.chatModel} embed=${env.embedModel}` : ""}`);
 }
 
 export function getOpenAI(): OpenAI {
@@ -148,28 +160,112 @@ export async function rawChat(system: string, user: string, temperature: number)
   return res.choices[0]?.message?.content ?? "";
 }
 
+/** The LLM mode in effect: the debug override first (TASK4), then LLM_MODE. */
+export function effectiveLlmMode(): LlmMode {
+  return getSwitches().llmMode ?? getEnv().llmMode;
+}
+
+/** The cache mode in effect: the debug override first, then LLM_CACHE. */
+export function effectiveCacheMode(): LlmCacheMode {
+  return getSwitches().cacheMode ?? getEnv().llmCache;
+}
+
+// ---- demo cache (LLM_CACHE=off|record|replay) ----
+
+type CacheFile = Record<string, { kind: string; reply: unknown; savedAt: string }>;
+const cacheState = globalThis as unknown as { __catLlmCache?: { file: string; entries: CacheFile } };
+
+export function cacheFilePath(): string {
+  return process.env.LLM_CACHE_FILE || path.resolve(process.cwd(), "data", "llm-cache.json");
+}
+
+function loadCache(): CacheFile {
+  const file = cacheFilePath();
+  if (cacheState.__catLlmCache?.file === file) return cacheState.__catLlmCache.entries;
+  let entries: CacheFile = {};
+  try {
+    entries = JSON.parse(fs.readFileSync(file, "utf8")) as CacheFile;
+  } catch {
+    entries = {};
+  }
+  cacheState.__catLlmCache = { file, entries };
+  return entries;
+}
+
+/** Atomic: write a temp file next to the cache, then rename over it. */
+function saveCache(entries: CacheFile): void {
+  const file = cacheFilePath();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(entries, null, 1));
+  fs.renameSync(tmp, file);
+}
+
+/** SHA-256 of the request parts that decide the reply. */
+export function cacheKey(req: { kind: string; system: string; user: string; temperature: number }, model: string): string {
+  const payload = JSON.stringify({ kind: req.kind, model, system: req.system, user: req.user, temperature: req.temperature });
+  return createHash("sha256").update(payload).digest("hex");
+}
+
+/** Tests: forget the in-memory copy of the cache file. */
+export function resetLlmCacheForTests(): void {
+  delete cacheState.__catLlmCache;
+}
+
 async function chatJson<T>(req: ChatJsonRequest<T>): Promise<T> {
   logModeOnce();
   const env = getEnv();
-  if (env.llmMode === "mock") return req.schema.parse(req.mock());
+  const started = Date.now();
+  const trace = (t: Pick<CallTrace, "source" | "ok" | "output" | "error">) => {
+    const recorded = recordCall({ catId: req.catId ?? null, kind: req.kind, at: new Date().toISOString(), latencyMs: Date.now() - started, overrides: [], ...t });
+    req.onTrace?.(recorded);
+  };
+
+  if (effectiveLlmMode() === "mock") {
+    const data = req.schema.parse(req.mock());
+    trace({ source: "mock", ok: true, output: data, error: null });
+    return data;
+  }
+
+  const cacheMode = effectiveCacheMode();
+  const key = cacheMode === "off" ? "" : cacheKey(req, env.chatModel);
+  if (cacheMode === "replay") {
+    const hit = loadCache()[key];
+    const parsed = hit ? req.schema.safeParse(hit.reply) : undefined;
+    // An invalid entry counts as a miss.
+    if (parsed?.success) {
+      log(`chat kind=${req.kind} model=${env.chatModel} 0ms ok cached`);
+      trace({ source: "cached", ok: true, output: parsed.data, error: null });
+      return parsed.data;
+    }
+  }
 
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const started = Date.now();
+    const attemptStarted = Date.now();
     try {
       const content = await rawChat(req.system, req.user, req.temperature);
       if (content.trim() === "") throw new Error("empty content (reasoning used the token budget?)");
-      const parsed = req.schema.safeParse(parseJsonObject(content));
+      const raw = parseJsonObject(content);
+      const parsed = req.schema.safeParse(raw);
       if (!parsed.success) throw new Error(`JSON shape invalid: ${parsed.error.issues[0]?.message ?? "?"}`);
-      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - started}ms ok`);
+      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - attemptStarted}ms ok live`);
+      if (cacheMode !== "off") {
+        // Only successful replies are cached; failures never are.
+        const entries = loadCache();
+        entries[key] = { kind: req.kind, reply: raw, savedAt: new Date().toISOString() };
+        saveCache(entries);
+      }
+      trace({ source: "live", ok: true, output: parsed.data, error: null });
       return parsed.data;
     } catch (err) {
       lastError = describeError(err);
-      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - started}ms error=${lastError} attempt=${attempt}`);
+      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - attemptStarted}ms error=${lastError} attempt=${attempt} live`);
       // Transport errors were already retried once inside rawChat; only bad output gets a second try here.
       if (err instanceof APIError) break;
     }
   }
+  trace({ source: "live", ok: false, output: null, error: lastError });
   throw new Error(`LLM call "${req.kind}" failed: ${lastError}`);
 }
 
@@ -211,7 +307,7 @@ async function embed(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   logModeOnce();
   const env = getEnv();
-  if (env.llmMode === "mock") return texts.map(mockEmbedding);
+  if (effectiveLlmMode() === "mock") return texts.map(mockEmbedding);
 
   const started = Date.now();
   try {

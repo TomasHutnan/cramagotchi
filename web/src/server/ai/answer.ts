@@ -84,6 +84,7 @@ export async function answerQuestion(db: Db, catId: string, q: Question, level: 
   try {
     reply = await llm.chatJson({
       kind: "answer",
+      catId,
       temperature: 0,
       system: ANSWER_SYSTEM,
       user: buildAnswerUser(localize(q.text), options, notes.map((n) => ({ id: n.alias, text: n.text }))),

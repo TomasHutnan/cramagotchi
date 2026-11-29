@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Level } from "../content/topics";
 import { MESSAGE_KINDS, type ClassifiedMessage, type ClassifiedNote, type MessageKind } from "../game/dialogue";
 import { isDontKnow, isNoClaim, MAX_NOTES_PER_MESSAGE, MIN_NOTE_CHARS, noteKey, stripFiller, tidyNote } from "../game/notes";
+import type { CallTrace } from "./callLog";
 import { llm } from "./client";
 
 export interface ClassifySlot {
@@ -171,37 +172,65 @@ export function mockClassify(input: ClassifyInput): ClassifierOutput {
  * - retract aliases are mapped back to note ids; unknown ones are dropped;
  * - a claim with no valid notes becomes incomplete.
  */
-export function applyOverrides(raw: ClassifierOutput, input: ClassifyInput): ClassifiedMessage {
+export interface OverriddenMessage extends ClassifiedMessage {
+  /** Which code rules changed the model output, for the debug menu. */
+  overrides: string[];
+}
+
+export function applyOverrides(raw: ClassifierOutput, input: ClassifyInput): OverriddenMessage {
+  const overrides: string[] = [];
   let kind: MessageKind = raw.kind;
-  if (input.message.trim().endsWith("?") && (kind === "claim" || kind === "retraction")) kind = "guess";
-  if (kind !== "claim" && kind !== "retraction") return { kind, notes: [], retracts: [] };
+  if (input.message.trim().endsWith("?") && (kind === "claim" || kind === "retraction")) {
+    overrides.push(`? rule: ${kind} to guess`);
+    kind = "guess";
+  }
+  if (kind !== "claim" && kind !== "retraction") return { kind, notes: [], retracts: [], overrides };
 
   const map = aliases(input.notes);
   const realIds = new Set(input.notes.map((n) => n.id));
-  const retracts = [...new Set(raw.retracts.map((r) => map.get(r) ?? (realIds.has(r) ? r : undefined)).filter((r): r is string => !!r))];
+  const retracts: string[] = [];
+  for (const r of raw.retracts) {
+    const id = map.get(r) ?? (realIds.has(r) ? r : undefined);
+    if (!id) overrides.push(`unknown retract id "${r}" dropped`);
+    else if (!retracts.includes(id)) retracts.push(id);
+  }
 
   const slotIds = new Set(input.slots.map((s) => s.id));
   const retracted = new Set(retracts);
   const seen = new Set(input.notes.filter((n) => !retracted.has(n.id)).map((n) => noteKey(n.text)));
   const notes: ClassifiedNote[] = [];
   for (const n of raw.notes) {
-    if (!slotIds.has(n.slot)) continue;
+    if (!slotIds.has(n.slot)) {
+      overrides.push(`note dropped: slot "${n.slot}" is not in this step`);
+      continue;
+    }
     const text = tidyNote(n.text);
-    if (text.length < MIN_NOTE_CHARS) continue;
+    if (text.length < MIN_NOTE_CHARS) {
+      overrides.push("note dropped: too short");
+      continue;
+    }
     const key = noteKey(text);
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      overrides.push("note dropped: duplicate");
+      continue;
+    }
     seen.add(key);
     notes.push({ slot: n.slot, text });
     if (notes.length === MAX_NOTES_PER_MESSAGE) break;
   }
 
-  if (kind === "claim" && notes.length === 0) return { kind: "incomplete", notes: [], retracts: [] };
-  return { kind, notes, retracts: kind === "retraction" ? retracts : [] };
+  if (kind === "claim" && notes.length === 0) {
+    overrides.push("claim without notes to incomplete");
+    return { kind: "incomplete", notes: [], retracts: [], overrides };
+  }
+  return { kind, notes, retracts: kind === "retraction" ? retracts : [], overrides };
 }
 
 /** The raw classifier output (live or mock), before the overrides. Used by the eval. */
-export function classifyRaw(input: ClassifyInput): Promise<ClassifierOutput> {
+export function classifyRaw(input: ClassifyInput, trace?: { catId?: string; onTrace?: (t: CallTrace) => void }): Promise<ClassifierOutput> {
   return llm.chatJson({
+    catId: trace?.catId ?? null,
+    onTrace: trace?.onTrace,
     kind: "classify",
     system: CLASSIFY_SYSTEM,
     user: buildClassifyUser(input),
@@ -211,6 +240,9 @@ export function classifyRaw(input: ClassifyInput): Promise<ClassifierOutput> {
   });
 }
 
-export async function classify(input: ClassifyInput): Promise<ClassifiedMessage> {
-  return applyOverrides(await classifyRaw(input), input);
+export async function classify(input: ClassifyInput, catId?: string): Promise<OverriddenMessage> {
+  let call: CallTrace | undefined;
+  const out = applyOverrides(await classifyRaw(input, { catId, onTrace: (t) => (call = t) }), input);
+  if (call) call.overrides.push(...out.overrides);
+  return out;
 }

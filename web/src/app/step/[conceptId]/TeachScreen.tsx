@@ -204,7 +204,8 @@ export function TeachScreen({ view }: { view: StepView }) {
     setPhase("thinking");
     const studentItem: LocalItem = { kind: "student", id: nextId(), text: message.trim() };
     const typing: LocalItem = { kind: "typing", id: nextId() };
-    setItems((prev) => [...prev, studentItem, typing]);
+    // A refusal bubble is temporary: the next message replaces it.
+    setItems((prev) => [...prev.filter((i) => i.kind !== "refusal"), studentItem, typing]);
     setText("");
     pastedRef.current = false;
 

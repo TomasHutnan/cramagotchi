@@ -3,6 +3,7 @@ import { goalFor, sourceFor } from "./content/levels";
 import { getDemoTopic, getStep, localize } from "./content/topics";
 import type { Db } from "./db";
 import * as repo from "./db/repo";
+import { getSwitches } from "./debug/switches";
 import { loadSlots } from "./dialogueState";
 import { isReady, openingLine } from "./game/dialogue";
 
@@ -69,7 +70,8 @@ export function getStepView(db: Db, catId: string, conceptId: string): StepView 
     goal: localize(goalFor(step, cat.level)),
     source: localize(sourceFor(step, cat.level)),
     status: progress.status,
-    sourceSeen: progress.sourceSeen,
+    // Debug switch "Skip reading sheet": the sheet does not open by itself.
+    sourceSeen: progress.sourceSeen || getSwitches().skipReading,
     activeEntries: entries.filter((e) => e.active).length,
     slots: slots.map((s) => ({ id: s.id, status: s.status })),
     ready: isReady(slots),

@@ -23,7 +23,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("deterministic overrides", () => {
   it('a message ending with "?" can never be a claim or retraction', () => {
     const out = applyOverrides({ kind: "claim", notes: [{ slot: "c1a", text: "Rastlina je korene." }], retracts: [] }, withMsg("korene?"));
-    expect(out).toEqual({ kind: "guess", notes: [], retracts: [] });
+    expect(out).toEqual({ kind: "guess", notes: [], retracts: [], overrides: ["? rule: claim to guess"] });
     const r = applyOverrides({ kind: "retraction", notes: [{ slot: "c1a", text: "Rastlina neje hlinu." }], retracts: ["n1"] }, withMsg("neje?"));
     expect(r.kind).toBe("guess");
   });
@@ -120,7 +120,7 @@ describe("mock classifier", () => {
   it("classify() in mock mode applies the overrides and uses temperature 0", async () => {
     const spy = vi.spyOn(llm, "chatJson");
     const out = await classify(withMsg("ano je hlinu cez korene"));
-    expect(out).toEqual({ kind: "claim", notes: [{ slot: "c1a", text: "Ano je hlinu cez korene." }], retracts: [] });
+    expect(out).toEqual({ kind: "claim", notes: [{ slot: "c1a", text: "Ano je hlinu cez korene." }], retracts: [], overrides: [] });
     expect(spy.mock.calls[0][0]).toMatchObject({ kind: "classify", temperature: 0 });
   });
 });
