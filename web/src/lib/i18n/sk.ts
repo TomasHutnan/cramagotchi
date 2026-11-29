@@ -115,6 +115,7 @@ export const sk = {
   boardYou: "ty",
   boardEmpty: "Zatiaľ tu nikto nie je.",
   notInClass: "Zatiaľ nie si v triede.",
+  assignmentLine: (topic: string, due: string) => `Úloha: ${topic} · do ${due}`,
 };
 
 export type Strings = typeof sk;

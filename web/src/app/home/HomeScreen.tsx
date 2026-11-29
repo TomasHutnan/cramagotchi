@@ -8,7 +8,7 @@ import { Stage } from "@/components/ui/Stage";
 import { t } from "@/lib/i18n";
 
 /** Home: the cat on the stage with a status bubble; a tap pets it (a `pet` line for 2 s, lines in turn). */
-export function HomeScreen({ homeLine, petLines }: { homeLine: string; petLines: string[] }) {
+export function HomeScreen({ homeLine, petLines, assignment }: { homeLine: string; petLines: string[]; assignment?: string | null }) {
   const s = t();
   const [pet, setPet] = useState<{ line: string; n: number } | null>(null);
   const next = useRef(0);
@@ -43,6 +43,11 @@ export function HomeScreen({ homeLine, petLines }: { homeLine: string; petLines:
         </button>
       </Stage>
       <div className="shrink-0 bg-band px-6 pt-6 pb-9">
+        {assignment && (
+          <p className="mb-4 rounded-[16px] border-2 border-bar-track bg-white px-4 py-2 text-center text-lg font-extrabold text-name" data-testid="assignment">
+            {assignment}
+          </p>
+        )}
         <Button href="/topics" block icon={<CapIcon className="size-8" />}>
           {s.startTeaching}
         </Button>
