@@ -9,14 +9,36 @@ export type Db = Database.Database;
  * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
  * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
-export const SCHEMA_VERSION = 4;
-const TABLES = ["slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
+export const SCHEMA_VERSION = 5;
+const TABLES = [
+  "assignments", "slot_progress", "check_answers", "checks", "embedding_cache", "notebook_entries", "messages", "step_progress", "cats", "classes",
+];
 
 const SCHEMA = `
+-- A school class (TASK8). The demo class "8b" is written by the seed and labeled as simulated.
+CREATE TABLE IF NOT EXISTS classes (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  subject    TEXT NOT NULL,
+  simulated  INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS cats (
+  id                  TEXT PRIMARY KEY,
+  name                TEXT NOT NULL,
+  level               TEXT NOT NULL DEFAULT 'older' CHECK (level IN ('younger', 'older', 'advanced')),
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  class_id            TEXT REFERENCES classes(id) ON DELETE SET NULL,
+  seeded              INTEGER NOT NULL DEFAULT 0,
+  student_label       TEXT,
+  leaderboard_opt_in  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS assignments (
   id          TEXT PRIMARY KEY,
-  name        TEXT NOT NULL,
-  level       TEXT NOT NULL DEFAULT 'older' CHECK (level IN ('younger', 'older', 'advanced')),
+  class_id    TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  topic_id    TEXT NOT NULL,
+  due_date    TEXT NOT NULL,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -132,5 +154,6 @@ export function getDb(): Db {
 export function resetDbForTests(): Db {
   g.__catDb?.close();
   g.__catDb = openDb(":memory:");
+  g.__catDbVersion = SCHEMA_VERSION; // so getDb() in route handlers uses this handle
   return g.__catDb;
 }

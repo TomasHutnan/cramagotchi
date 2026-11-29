@@ -23,6 +23,11 @@ function localDay(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Days in a row with a pass (a step's first pass or a passed quick check), in local days. */
+export function catStreak(db: Db, catId: string, now = new Date()): number {
+  return computeStreak(repo.listPassTimes(db, catId).map(localDay), localDay(now.toISOString()));
+}
+
 export function getPathView(db: Db, cat: repo.Cat): PathView {
   const topic = getDemoTopic();
   const progress = new Map(repo.getProgress(db, cat.id).map((p) => [p.conceptId, p]));
@@ -32,11 +37,10 @@ export function getPathView(db: Db, cat: repo.Cat): PathView {
     name: localize(s.name),
     status: progress.get(s.id)?.status ?? "locked",
   }));
-  const passedDays = [...progress.values()].flatMap((p) => (p.passedAt ? [localDay(p.passedAt)] : []));
   return {
     catName: cat.name,
     topicTitle: localize(topic.title),
-    streak: computeStreak(passedDays, localDay(new Date().toISOString())),
+    streak: catStreak(db, cat.id),
     steps,
     examUnlocked: steps.every((s) => s.status === "passed"),
   };

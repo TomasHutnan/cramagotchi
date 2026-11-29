@@ -50,12 +50,19 @@ export interface NotebookEntryWithSource extends NotebookEntry {
 
 // ---- cats and progress ----
 
+/** The demo class (TASK8). A cat created in the app joins it when it exists, so live work shows up in the teacher app. */
+export const DEMO_CLASS_ID = "8b";
+export const LIVE_STUDENT_LABEL = "Naživo";
+
 /** Creates the cat; the first step in `stepIds` becomes current, the rest locked. */
 export function createCat(db: Db, name: string, stepIds: string[], level: CatLevel = "older"): Cat {
   const id = randomUUID();
   const insertProgress = db.prepare("INSERT INTO step_progress (cat_id, concept_id, status) VALUES (?, ?, ?)");
   db.transaction(() => {
-    db.prepare("INSERT INTO cats (id, name, level) VALUES (?, ?, ?)").run(id, name, level);
+    const inClass = db.prepare("SELECT 1 FROM classes WHERE id = ?").get(DEMO_CLASS_ID) !== undefined;
+    db.prepare("INSERT INTO cats (id, name, level, class_id, student_label) VALUES (?, ?, ?, ?, ?)").run(
+      id, name, level, inClass ? DEMO_CLASS_ID : null, inClass ? LIVE_STUDENT_LABEL : null,
+    );
     stepIds.forEach((conceptId, i) => insertProgress.run(id, conceptId, i === 0 ? "current" : "locked"));
   })();
   return getCat(db, id)!;
@@ -78,6 +85,20 @@ export function getProgress(db: Db, catId: string): StepProgress[] {
     .prepare("SELECT concept_id AS conceptId, status, source_seen AS sourceSeen, passed_at AS passedAt FROM step_progress WHERE cat_id = ?")
     .all(catId) as ProgressRow[];
   return rows.map((r) => ({ ...r, sourceSeen: r.sourceSeen === 1 }));
+}
+
+/**
+ * Times of every pass: first passes of steps and passed quick checks (a passed step can be checked again).
+ * The streak counts days with at least one of these.
+ */
+export function listPassTimes(db: Db, catId: string): string[] {
+  return (
+    db
+      .prepare(
+        "SELECT passed_at AS t FROM step_progress WHERE cat_id = ? AND passed_at IS NOT NULL UNION ALL SELECT created_at FROM checks WHERE cat_id = ? AND kind = 'step' AND passed = 1",
+      )
+      .all(catId, catId) as { t: string }[]
+  ).map((r) => r.t);
 }
 
 export function getStepProgress(db: Db, catId: string, conceptId: string): StepProgress | undefined {
