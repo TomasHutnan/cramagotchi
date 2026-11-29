@@ -14,7 +14,30 @@ export const sk = {
     { level: "advanced", label: "Stredná škola" },
   ] as const,
 
-  // 2. Path
+  // 2. Home
+  startTeaching: "Začať učiť",
+
+  // 2b. Topics
+  subjects: { biology: "Biológia", programming: "Programovanie" } as Record<string, string>,
+  topicStart: "Štart",
+  addTopic: "+ Pridaj",
+  moreTopics: "Ďalšie témy",
+  comingSoon: "Čoskoro",
+  moreTopicList: ["Bunka", "Dýchanie rastlín", "Potravové reťazce", "Kolobeh vody"],
+
+  // 2c. Path
+  stepKicker: (n: number) => `Krok ${n}`,
+  teachStep: "Učiť",
+  repeatStep: "Zopakovať",
+
+  // Exam hall
+  examHallTitle: "Záverečná skúška",
+  examHallInfo: (n: number, name: string) => `${n} otázok · ${name} odpovedá len zo zošita. Pomôcť jej už nemôžeš.`,
+  examStart: "Štart",
+  examLocked: "Najprv dokonči všetky kroky",
+  examNotReady: "Skúška ešte nie je pripravená.",
+
+  // Path
   topicTitle: "Fotosyntéza",
   streak: "Séria dní",
   finalExam: "Záverečná skúška",

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackIcon } from "@/components/icons";
 import { t } from "@/lib/i18n";
@@ -8,14 +8,21 @@ import type { NotebookPage } from "@/server/notebookView";
 
 export function NotebookScreen({ catName, pages }: { catName: string; pages: NotebookPage[] }) {
   const s = t();
+  const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
+
+  // Back to the screen that opened the notebook (Home, Topics, Path), or Home when there is none.
+  function back() {
+    if (window.history.length > 1) router.back();
+    else router.push("/home");
+  }
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-center gap-2 px-3 py-3">
-        <Link href="/path" aria-label={s.back} className="flex size-12 items-center justify-center rounded-full active:bg-black/5">
+        <button type="button" onClick={back} aria-label={s.back} className="flex size-12 items-center justify-center rounded-full active:bg-black/5">
           <BackIcon className="size-8" />
-        </Link>
+        </button>
         <h1 className="text-2xl font-extrabold">
           {s.notebookTitle} · {catName}
         </h1>

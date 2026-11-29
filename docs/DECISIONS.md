@@ -74,3 +74,7 @@ One line per decision. Newest last.
 - TASK4: "Reset everything" keeps cats with `seeded = 1` once TASK8 adds that column, so the demo class survives a reset; "Go to step N" also empties step N and every later step, so the jump always lands in the same state.
 - TASK4: LLM_CACHE is built in TASK4 (the cache switch needs it). Replay keys are SHA-256 of kind, model, system, user and temperature; only successful live replies are saved.
 - TASK4: "Show answer keys" needs both DEBUG_TOOLS=1 and the switch; the key is added to the check view only then (field `debugKey`), never otherwise.
+- TASK6: the large cat uses next/image `preload`, not `priority` (deprecated in Next 16).
+- TASK6: the header progress bar is (passed steps + 1 if the latest exam passed) / (steps + 1).
+- TASK6: the `pet` and `home` pools load through `getScreenLines()`, separate from the dialogue pools, so the dialogue code and its tests do not change.
+- TASK6: the notebook back arrow uses browser history (Home, Topics or Path) and falls back to /home; done in part 3 so the notebook icon round-trips from all three screens.

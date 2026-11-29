@@ -158,6 +158,12 @@ body {
 @keyframes pose-shrug { to { transform: rotate(6deg); } }
 @keyframes pose-sad { to { transform: translateY(6px); filter: brightness(0.9); } }
 .cat-motion { transform-origin: 50% 92%; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+.shake { animation: shake 0.3s ease-in-out 1; }
 .cat-m-idle { animation: breathe 3s ease-in-out infinite; }
 .cat-m-listening { animation: pose-listening 0.25s ease-out forwards; }
 .cat-m-thinking { animation: sway 2.4s ease-in-out infinite; }

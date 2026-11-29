@@ -84,6 +84,16 @@ export function StreakBadge({ streak }: { streak: number }) {
   );
 }
 
+/** The right slot of Home, Topics and Path. One place, so a new icon (the trophy, TASK8) shows up on all three. */
+export function HeaderActions({ streak }: { streak: number }) {
+  return (
+    <>
+      <StreakBadge streak={streak} />
+      <NotebookButton />
+    </>
+  );
+}
+
 export function NotebookButton() {
   const s = t();
   return (

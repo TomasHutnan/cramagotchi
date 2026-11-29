@@ -39,6 +39,21 @@ export const SendIcon = ({ className }: P) => (
   </svg>
 );
 
+export const CapIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+    <path d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3Z" />
+    <path d="M5.5 12.6v3.9C7.2 18.2 9.5 19 12 19s4.8-.8 6.5-2.5v-3.9L12 15.8l-6.5-3.2Z" />
+  </svg>
+);
+
+/** School building: the final exam. */
+export const SchoolIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+    <path d="M12 2 4 6.5V9h16V6.5L12 2Zm0 2.3a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z" />
+    <path d="M5 10h2.5v8H5zM10.75 10h2.5v8h-2.5zM16.5 10H19v8h-2.5zM3 19h18v2.5H3z" />
+  </svg>
+);
+
 export const BackIcon = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M15 5l-7 7 7 7" />
