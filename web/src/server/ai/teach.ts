@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import type { Db } from "../db";
 import * as repo from "../db/repo";
 import { llm } from "./client";
+import { embedTexts } from "./embeddings";
 import { buildTeachUser, TEACH_SYSTEM } from "./prompts";
 
 export const MAX_TEACH_CHARS = 300;
@@ -90,6 +91,8 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
   let reply: TeachReply;
   try {
     reply = await llm.chatJson({
+      kind: "teach",
+      temperature: 0.3,
       system: TEACH_SYSTEM,
       user: buildTeachUser(input.goal, history, text),
       schema: TeachReplySchema,
@@ -101,7 +104,7 @@ export async function teach(db: Db, input: TeachInput): Promise<TeachResult> {
     reply = { understood: [], followUp: t().fallbackFollowUp, mood: "confused" };
   }
 
-  const embeddings = await llm.embed(reply.understood);
+  const embeddings = await embedTexts(db, reply.understood);
   const entries = db.transaction(() => {
     const stored = repo.insertEntries(
       db,

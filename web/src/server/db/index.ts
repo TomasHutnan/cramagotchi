@@ -6,9 +6,12 @@ import { getEnv } from "../env";
 export type Db = Database.Database;
 
 /**
- * Local dev database: the schema is created on open. When the schema changes,
- * delete `web/data/app.db` and it is recreated. Section C (M2) adds checks tables.
+ * Local dev database: the schema is created on open. When SCHEMA_VERSION changes, the old tables are
+ * dropped and recreated (dev data only, no migrations). Section C (M2) adds checks tables.
  */
+export const SCHEMA_VERSION = 2;
+const TABLES = ["embedding_cache", "notebook_entries", "messages", "step_progress", "cats"];
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS cats (
   id          TEXT PRIMARY KEY,
@@ -42,12 +45,18 @@ CREATE TABLE IF NOT EXISTS notebook_entries (
   concept_id         TEXT NOT NULL,
   text               TEXT NOT NULL,
   source_message_id  TEXT NOT NULL REFERENCES messages(id),
-  embedding          TEXT NOT NULL,
+  embedding          BLOB NOT NULL,
   active             INTEGER NOT NULL DEFAULT 1,
   created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   seq                INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS notebook_cat ON notebook_entries (cat_id, concept_id, seq);
+
+-- Embeddings by hash of (mode, model, text): question texts and repeated notes are embedded once.
+CREATE TABLE IF NOT EXISTS embedding_cache (
+  key     TEXT PRIMARY KEY,
+  vector  BLOB NOT NULL
+);
 `;
 
 export function openDb(file: string): Db {
@@ -55,6 +64,12 @@ export function openDb(file: string): Db {
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
+  if (db.pragma("user_version", { simple: true }) !== SCHEMA_VERSION) {
+    db.pragma("foreign_keys = OFF");
+    for (const t of TABLES) db.exec(`DROP TABLE IF EXISTS ${t}`);
+    db.pragma("foreign_keys = ON");
+    db.pragma(`user_version = ${SCHEMA_VERSION}`);
+  }
   db.exec(SCHEMA);
   return db;
 }

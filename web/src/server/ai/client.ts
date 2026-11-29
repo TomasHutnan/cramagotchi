@@ -4,49 +4,148 @@
  * LLM_MODE=mock: no network. Chat calls return the caller's deterministic `mock` value,
  * embeddings are a hashed bag of words (similar words -> similar vectors), so the
  * retrieval gate behaves sensibly offline.
+ *
+ * Live mode: timeouts (25 s chat, 10 s embeddings), one retry on network errors and 5xx,
+ * JSON mode with a fallback for gateways that reject `response_format`, robust JSON parsing,
+ * and one log line per call (kind, model, latency, ok or error). Never the key, never prompts.
  */
-import OpenAI from "openai";
+import OpenAI, { APIConnectionError, APIError } from "openai";
 import type { z } from "zod";
 import { getEnv } from "../env";
 
 export interface ChatJsonRequest<T> {
+  /** Short label for the log line, e.g. "teach" or "answer". */
+  kind: string;
   system: string;
   user: string;
   schema: z.ZodType<T>;
   /** Deterministic fake response used in mock mode. */
   mock: () => T;
-  temperature?: number;
+  /** 0.3 for teach, 0 for answering. */
+  temperature: number;
 }
 
 export const MOCK_EMBED_DIM = 256;
+export const CHAT_TIMEOUT_MS = 25_000;
+export const EMBED_TIMEOUT_MS = 10_000;
+/** A reasoning model can spend its budget thinking and return empty content; keep this generous. */
+export const CHAT_MAX_TOKENS = 1024;
+/** Generic client name, so proxies that block unknown clients let us through. No personal data. */
+export const DEFAULT_USER_AGENT = "teach-the-cat/0.1";
 
 let openaiClient: OpenAI | null = null;
 let modeLogged = false;
+/** Set once the gateway rejects `response_format`; later calls go without it. */
+let jsonModeUnsupported = false;
+
+function log(line: string): void {
+  if (!process.env.VITEST) console.info(`[llm] ${line}`);
+}
 
 /** The mode is logged on the server, never shown on a screen. */
 function logModeOnce(): void {
-  if (modeLogged || process.env.VITEST) return;
+  if (modeLogged) return;
   modeLogged = true;
   const env = getEnv();
-  console.info(`[llm] LLM_MODE=${env.llmMode}${env.llmMode === "live" ? ` chat=${env.chatModel} embed=${env.embedModel}` : ""}`);
+  log(`LLM_MODE=${env.llmMode}${env.llmMode === "live" ? ` chat=${env.chatModel} embed=${env.embedModel}` : ""}`);
 }
 
-function getOpenAI(): OpenAI {
+export function getOpenAI(): OpenAI {
   if (openaiClient) return openaiClient;
   const env = getEnv();
   if (!env.llmBaseUrl || !env.llmApiKey) {
-    throw new Error("LLM_MODE=live needs LLM_BASE_URL and LLM_API_KEY (see .env.example)");
+    throw new Error("LLM_MODE=live needs LLM_BASE_URL and LLM_API_KEY in web/.env.local (see .env.example)");
   }
-  openaiClient = new OpenAI({ baseURL: env.llmBaseUrl, apiKey: env.llmApiKey });
+  openaiClient = new OpenAI({
+    baseURL: env.llmBaseUrl,
+    apiKey: env.llmApiKey,
+    maxRetries: 0, // retries are done below, with our own rules
+    defaultHeaders: { "User-Agent": process.env.LLM_USER_AGENT || DEFAULT_USER_AGENT },
+  });
   return openaiClient;
 }
 
-function extractJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start === -1 || end <= start) throw new Error("LLM reply contains no JSON object");
-  return JSON.parse(trimmed.slice(start, end + 1));
+/** Network failures and 5xx are worth one retry; 4xx are not (wrong key, model or request). */
+export function isRetryable(err: unknown): boolean {
+  if (err instanceof APIConnectionError) return true;
+  if (err instanceof APIError) return typeof err.status === "number" && err.status >= 500;
+  return false;
+}
+
+function isResponseFormatRejected(err: unknown): boolean {
+  return err instanceof APIError && err.status === 400 && /response_format|json_object/i.test(String(err.message));
+}
+
+/** Short, key-free description of an error for logs. */
+export function describeError(err: unknown): string {
+  if (err instanceof APIError && err.status) return `HTTP ${err.status}`;
+  if (err instanceof APIConnectionError) return err.constructor.name;
+  return err instanceof Error ? err.message.slice(0, 120) : String(err).slice(0, 120);
+}
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!isRetryable(err)) throw err;
+    return fn();
+  }
+}
+
+/**
+ * Takes the first balanced `{...}` block out of a model reply: strips code fences and any text
+ * around the object, and ignores braces inside strings. Throws when there is no object.
+ */
+export function parseJsonObject(text: string): unknown {
+  const cleaned = text.replace(/```(?:json)?/gi, "");
+  const start = cleaned.indexOf("{");
+  if (start === -1) throw new Error("reply contains no JSON object");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return JSON.parse(cleaned.slice(start, i + 1));
+  }
+  throw new Error("reply has an unclosed JSON object");
+}
+
+/** One raw chat completion (live only). Used by chatJson and by `npm run llm:check`. */
+export async function rawChat(system: string, user: string, temperature: number): Promise<string> {
+  const env = getEnv();
+  const client = getOpenAI();
+  const call = (jsonMode: boolean) =>
+    withRetry(() =>
+      client.chat.completions.create(
+        {
+          model: env.chatModel,
+          temperature,
+          max_tokens: CHAT_MAX_TOKENS,
+          ...(jsonMode ? { response_format: { type: "json_object" as const } } : {}),
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        },
+        { timeout: CHAT_TIMEOUT_MS },
+      ),
+    );
+  let res;
+  try {
+    res = await call(!jsonModeUnsupported);
+  } catch (err) {
+    if (jsonModeUnsupported || !isResponseFormatRejected(err)) throw err;
+    jsonModeUnsupported = true;
+    log("gateway rejected response_format, sending without it from now on");
+    res = await call(false);
+  }
+  return res.choices[0]?.message?.content ?? "";
 }
 
 async function chatJson<T>(req: ChatJsonRequest<T>): Promise<T> {
@@ -54,27 +153,24 @@ async function chatJson<T>(req: ChatJsonRequest<T>): Promise<T> {
   const env = getEnv();
   if (env.llmMode === "mock") return req.schema.parse(req.mock());
 
-  const client = getOpenAI();
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await client.chat.completions.create({
-      model: env.chatModel,
-      temperature: req.temperature ?? 0.2,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: req.system },
-        { role: "user", content: req.user },
-      ],
-    });
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const started = Date.now();
     try {
-      const parsed = req.schema.safeParse(extractJson(res.choices[0]?.message?.content ?? ""));
-      if (parsed.success) return parsed.data;
-      lastError = parsed.error;
+      const content = await rawChat(req.system, req.user, req.temperature);
+      if (content.trim() === "") throw new Error("empty content (reasoning used the token budget?)");
+      const parsed = req.schema.safeParse(parseJsonObject(content));
+      if (!parsed.success) throw new Error(`JSON shape invalid: ${parsed.error.issues[0]?.message ?? "?"}`);
+      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - started}ms ok`);
+      return parsed.data;
     } catch (err) {
-      lastError = err;
+      lastError = describeError(err);
+      log(`chat kind=${req.kind} model=${env.chatModel} ${Date.now() - started}ms error=${lastError} attempt=${attempt}`);
+      // Transport errors were already retried once inside rawChat; only bad output gets a second try here.
+      if (err instanceof APIError) break;
     }
   }
-  throw new Error(`LLM returned invalid JSON twice: ${String(lastError)}`);
+  throw new Error(`LLM call "${req.kind}" failed: ${lastError}`);
 }
 
 function tokenize(text: string): string[] {
@@ -95,6 +191,11 @@ function hashWord(word: string): number {
   return h >>> 0;
 }
 
+export function normalize(v: number[]): number[] {
+  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+  return norm === 0 ? v : v.map((x) => x / norm);
+}
+
 export function mockEmbedding(text: string): number[] {
   const v = new Array<number>(MOCK_EMBED_DIM).fill(0);
   for (const word of tokenize(text)) {
@@ -102,18 +203,34 @@ export function mockEmbedding(text: string): number[] {
     const stem = word.length > 4 ? word.slice(0, 5) : word;
     v[hashWord(stem) % MOCK_EMBED_DIM] += 1;
   }
-  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
-  return norm === 0 ? v : v.map((x) => x / norm);
+  return normalize(v);
 }
 
+/** Raw embeddings, unit length. Callers normally go through `embeddings.ts`, which caches by text. */
 async function embed(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   logModeOnce();
   const env = getEnv();
   if (env.llmMode === "mock") return texts.map(mockEmbedding);
 
-  const res = await getOpenAI().embeddings.create({ model: env.embedModel, input: texts });
-  return res.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+  const started = Date.now();
+  try {
+    const res = await withRetry(() =>
+      getOpenAI().embeddings.create({ model: env.embedModel, input: texts }, { timeout: EMBED_TIMEOUT_MS }),
+    );
+    const vectors = res.data.sort((a, b) => a.index - b.index).map((d) => normalize(d.embedding));
+    log(`embed n=${texts.length} model=${env.embedModel} ${Date.now() - started}ms ok`);
+    return vectors;
+  } catch (err) {
+    log(`embed n=${texts.length} model=${env.embedModel} ${Date.now() - started}ms error=${describeError(err)}`);
+    throw err;
+  }
+}
+
+/** Tests: forget the cached client and the JSON-mode flag (e.g. after changing LLM_BASE_URL). */
+export function resetLlmClientForTests(): void {
+  openaiClient = null;
+  jsonModeUnsupported = false;
 }
 
 /** Exported as one object so tests can `vi.spyOn(llm, "chatJson")`. */

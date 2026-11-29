@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "check:topics": "tsx scripts/check-topics.ts"
+    "check:topics": "tsx scripts/check-topics.ts",
+    "llm:check": "tsx scripts/llm-check.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.0",

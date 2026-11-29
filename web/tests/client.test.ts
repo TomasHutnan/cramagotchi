@@ -10,6 +10,8 @@ describe("ai client in mock mode", () => {
 
   it("chatJson returns the validated mock value", async () => {
     const out = await llm.chatJson({
+      kind: "test",
+      temperature: 0,
       system: "s",
       user: "u",
       schema: z.object({ mood: z.enum(["gotIt", "curious", "confused"]) }),
@@ -20,7 +22,7 @@ describe("ai client in mock mode", () => {
 
   it("chatJson rejects a mock that breaks the schema", async () => {
     await expect(
-      llm.chatJson({ system: "s", user: "u", schema: z.object({ n: z.number() }), mock: () => ({ n: "x" }) as never }),
+      llm.chatJson({ kind: "test", temperature: 0, system: "s", user: "u", schema: z.object({ n: z.number() }), mock: () => ({ n: "x" }) as never }),
     ).rejects.toThrow();
   });
 

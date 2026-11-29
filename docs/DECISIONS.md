@@ -29,3 +29,10 @@ One line per decision. Newest last.
 - Fixes: cat names are saved with the first letter capitalized (`formatCatName`), the rest as typed.
 - Fixes: mock follow-ups rotate by all cat replies in the step, not by the 6-message history window (they got stuck after 3 turns).
 - Fixes: `devIndicators: false` in `next.config.ts`.
+- Live: retries are our own (SDK `maxRetries: 0`): one retry on network errors and 5xx inside a call, plus one retry on empty or invalid output; 4xx are never retried.
+- Live: if the gateway rejects `response_format` (400), the client drops it for the rest of the process.
+- Live: requests send a generic `User-Agent: teach-the-cat/0.1`; `LLM_USER_AGENT` overrides it when a proxy blocks it.
+- Live: `chatJson` takes a `kind` (for the log line) and a required `temperature` (teach 0.3, answering 0 in M2).
+- Live: embeddings are normalized, stored as Float32 blobs and cached in `embedding_cache` by sha256 of (mode, model, text).
+- Live: `PRAGMA user_version` holds the schema version; a mismatch drops and recreates the dev tables (no migrations, dev data only).
+- Live: the client's live path is tested offline against a fake OpenAI-compatible server on 127.0.0.1 (no network, no key).

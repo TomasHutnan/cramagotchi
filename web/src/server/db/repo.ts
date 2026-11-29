@@ -1,6 +1,7 @@
 /** Typed repository over plain SQL. Every function takes the db handle, so tests can pass an in-memory one. */
 import { randomUUID } from "node:crypto";
 import type { Db } from "./index";
+import { blobToVector, vectorToBlob } from "./vectors";
 
 export type StepStatus = "locked" | "current" | "passed";
 export type MessageRole = "student" | "cat";
@@ -119,7 +120,7 @@ export function insertEntries(db: Db, catId: string, conceptId: string, sourceMe
   const ids = db.transaction(() =>
     entries.map((e) => {
       const id = randomUUID();
-      stmt.run(id, catId, conceptId, e.text, sourceMessageId, JSON.stringify(e.embedding));
+      stmt.run(id, catId, conceptId, e.text, sourceMessageId, vectorToBlob(e.embedding));
       return id;
     }),
   )();
@@ -165,4 +166,10 @@ export function countActiveEntries(db: Db, catId: string, conceptId: string): nu
 
 export function countMessages(db: Db, catId: string): number {
   return (db.prepare("SELECT COUNT(*) AS n FROM messages WHERE cat_id = ?").get(catId) as { n: number }).n;
+}
+
+/** The stored embedding of one entry (unit length, float32 precision). */
+export function getEntryEmbedding(db: Db, id: string): number[] | undefined {
+  const row = db.prepare("SELECT embedding FROM notebook_entries WHERE id = ?").get(id) as { embedding: Buffer } | undefined;
+  return row && blobToVector(row.embedding);
 }
