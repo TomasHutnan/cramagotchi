@@ -34,28 +34,36 @@ export function NotebookScreen({ catName, pages }: { catName: string; pages: Not
             </h2>
             {page.locked ? (
               <p className="hand py-4 text-center text-5xl text-stone-400">{s.lockedPage}</p>
-            ) : page.notes.length === 0 ? (
-              <p className="hand text-[26px] text-stone-400">{s.emptyPage}</p>
             ) : (
-              <ul>
-                {page.notes.map((note) => (
-                  <li key={note.id}>
-                    <button
-                      type="button"
-                      onClick={() => setOpen(open === note.id ? null : note.id)}
-                      aria-expanded={open === note.id}
-                      className={`hand w-full text-left text-[28px] ${note.active ? "" : "line-through opacity-50"}`}
-                    >
-                      {note.text}
-                    </button>
-                    {open === note.id && (
-                      <p className="pop-in mb-2 rounded-xl bg-white px-4 py-3 text-lg leading-snug font-medium shadow" data-testid="your-words">
-                        {s.yourWords(note.sourceText)}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              page.slots.map((slot) => (
+                <div key={slot.id} className="mt-3" data-testid="notebook-slot" data-slot={slot.id}>
+                  <h3 className="text-lg leading-snug font-bold text-stone-700">{slot.question}</h3>
+                  {slot.notes.length === 0 ? (
+                    <p className="hand text-[24px] text-stone-400">{slot.skipped ? s.skippedSlot : "…"}</p>
+                  ) : (
+                    <ul>
+                      {slot.notes.map((note) => (
+                        <li key={note.id}>
+                          <button
+                            type="button"
+                            onClick={() => setOpen(open === note.id ? null : note.id)}
+                            aria-expanded={open === note.id}
+                            className={`hand w-full text-left text-[28px] leading-tight ${note.active ? "" : "line-through opacity-50"}`}
+                          >
+                            {note.text}
+                          </button>
+                          {open === note.id && (
+                            <p className="pop-in mb-2 rounded-xl bg-white px-4 py-3 text-lg leading-snug font-medium shadow" data-testid="your-words">
+                              {s.yourWords(note.sourceText)}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                      {slot.skipped && <li className="hand text-[24px] text-stone-400">{s.skippedSlot}</li>}
+                    </ul>
+                  )}
+                </div>
+              ))
             )}
           </section>
         ))}

@@ -49,6 +49,7 @@ export const sk = {
   yourWords: (text: string) => `Tvoje slová: '${text}'`,
   lockedPage: "???",
   emptyPage: "Zatiaľ prázdne.",
+  skippedSlot: "(preskočené)",
 
   // 4. Quick check / graded paper
   checkRunning: "Píšem test…",
