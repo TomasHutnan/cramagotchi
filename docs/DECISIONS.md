@@ -100,3 +100,4 @@ One line per decision. Newest last.
 - TASK7 part 4: forgotten slots reopen when the step view is built (the teach page and its GET route both use getStepView); the old notes stay active but are ignored by the gate until a new note makes the slot fresh.
 - TASK10 part 4: no extra seed data for forgetting: the students who stopped studying 4 to 9 days ago already have notes 7+ days old, which gives 6 students in Zabúdajú.
 - TASK11 part 2: the class level applies to step checks and exams only (teaching keeps the cat's own slots), as the task says; the teacher's class is a cookie set by the sidebar switcher.
+- TASK11 part 3: the projector shows 2 right sentences when the class has 2 different ones; the seeded students all teach the same right sentence, so wrong ones fill up to 4.

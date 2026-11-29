@@ -22,7 +22,7 @@ export function projectorView(db: Db, classId: string, misconceptionId: string):
   const qid = m.questionIds.find((id) => qIndex.get(id)?.isCheck) ?? m.questionIds[0];
   const q = qIndex.get(qid)!;
   const notes = new Map(data.notes.map((n) => [n.id, n]));
-  const pick = (correct: boolean) => {
+  const pick = (correct: boolean, max: number) => {
     const out: string[] = [];
     for (const a of data.answers) {
       if (a.questionId !== qid || a.correct !== correct || (!correct && a.misconceptionId !== misconceptionId)) continue;
@@ -31,9 +31,11 @@ export function projectorView(db: Db, classId: string, misconceptionId: string):
         if (t && !out.includes(t)) out.push(t);
       }
     }
-    return out.slice(0, 2);
+    return out.slice(0, max);
   };
-  const sentences = [...pick(false).map((text) => ({ text, wrong: true })), ...pick(true).map((text) => ({ text, wrong: false }))];
+  // 2 right and 2 wrong; when the class has fewer different right sentences, more wrong ones fill up to 4.
+  const right = pick(true, 2);
+  const sentences = [...pick(false, 4 - right.length).map((text) => ({ text, wrong: true })), ...right.map((text) => ({ text, wrong: false }))];
   // Deterministic shuffle, so a reload shows the same order.
   const rng = makeRng([...misconceptionId].reduce((h, c) => h * 31 + c.charCodeAt(0), 7));
   for (let i = sentences.length - 1; i > 0; i--) {

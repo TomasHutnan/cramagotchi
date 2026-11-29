@@ -11,8 +11,9 @@ it("projector view for the top misconception", () => {
   const c = loadClass(db, "8b")!;
   const v = projectorView(db, "8b", c.misconceptions[0].misconceptionId)!;
   expect(v.options.length).toBe(4);
-  expect(v.sentences.filter((s) => s.wrong).length).toBe(2);
-  expect(v.sentences.filter((s) => !s.wrong).length).toBe(2);
+  expect(v.sentences.length).toBe(4);
+  expect(v.sentences.filter((s) => s.wrong).length).toBeGreaterThanOrEqual(2);
+  expect(v.sentences.filter((s) => !s.wrong).length).toBeGreaterThanOrEqual(1);
   const text = JSON.stringify(v);
   for (const s of c.students) {
     expect(text).not.toContain(s.label + " ");
